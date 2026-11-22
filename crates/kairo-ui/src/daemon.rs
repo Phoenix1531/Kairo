@@ -1,28 +1,39 @@
 //! Calls from the UI to kairod and the desktop portals.
 
 use std::future::Future;
+use std::sync::OnceLock;
 
-use gtk::gio;
 use kairo_ipc::DaemonProxy;
 use kairo_platform::Portals;
 
 /// Runs async zbus code off the GTK main thread and awaits the result there.
-/// zbus is built on tokio, so each call gets a small current-thread runtime.
+///
+/// Everything shares one tokio runtime that lives as long as the process.
+/// ashpd keeps a single D-Bus connection in a global; its background task
+/// runs on the runtime that first opened it, so a runtime per call would
+/// leave every later portal request on a dead connection, waiting forever.
 pub async fn run_async<F>(future: F) -> Option<F::Output>
 where
     F: Future + Send + 'static,
     F::Output: Send + 'static,
 {
-    gio::spawn_blocking(move || {
-        tokio::runtime::Builder::new_current_thread()
-            .enable_all()
-            .build()
-            .map(|rt| rt.block_on(future))
-            .ok()
-    })
-    .await
-    .ok()
-    .flatten()
+    // A JoinHandle can be awaited from any executor, here GLib's.
+    runtime()?.spawn(future).await.ok()
+}
+
+fn runtime() -> Option<&'static tokio::runtime::Runtime> {
+    static RUNTIME: OnceLock<Option<tokio::runtime::Runtime>> = OnceLock::new();
+    RUNTIME
+        .get_or_init(|| {
+            tokio::runtime::Builder::new_multi_thread()
+                .worker_threads(1)
+                .thread_name("kairo-dbus")
+                .enable_all()
+                .build()
+                .inspect_err(|e| eprintln!("kairo: could not start the D-Bus runtime: {e}"))
+                .ok()
+        })
+        .as_ref()
 }
 
 /// Best effort: if the daemon is not running it reads the file on start.
