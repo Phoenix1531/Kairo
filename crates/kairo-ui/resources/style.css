@@ -1,0 +1,265 @@
+/* Kairo — Eclipse palette.
+ *
+ *   Obsidian     #15191F  window & sidebar base
+ *   Graphite     #222832  cards, raised surfaces
+ *   Muted Slate  #343C48  borders, chips, hover
+ *   Iris         #A78BFA  accent
+ *   Mineral Teal #42C7B7  secondary accent, "available" states
+ *   Mist         #D9DEE8  text
+ *
+ * Overriding libadwaita's named colors restyles every stock widget; the
+ * classes below only cover Kairo's own components.
+ */
+
+@define-color obsidian #15191F;
+@define-color graphite #222832;
+@define-color slate #343C48;
+@define-color iris #A78BFA;
+@define-color teal #42C7B7;
+@define-color mist #D9DEE8;
+
+@define-color accent_bg_color @iris;
+@define-color accent_fg_color @obsidian;
+@define-color accent_color #B9A3FC;
+
+@define-color window_bg_color @obsidian;
+@define-color window_fg_color @mist;
+@define-color view_bg_color @obsidian;
+@define-color view_fg_color @mist;
+@define-color headerbar_bg_color @obsidian;
+@define-color headerbar_fg_color @mist;
+@define-color headerbar_backdrop_color @obsidian;
+@define-color headerbar_shade_color transparent;
+@define-color sidebar_bg_color #181C23;
+@define-color sidebar_fg_color @mist;
+@define-color sidebar_backdrop_color #181C23;
+@define-color sidebar_shade_color alpha(black, 0.25);
+@define-color secondary_sidebar_bg_color @obsidian;
+@define-color secondary_sidebar_fg_color @mist;
+@define-color card_bg_color @graphite;
+@define-color card_fg_color @mist;
+@define-color card_shade_color alpha(black, 0.3);
+@define-color popover_bg_color @graphite;
+@define-color popover_fg_color @mist;
+@define-color dialog_bg_color @graphite;
+@define-color dialog_fg_color @mist;
+@define-color thumbnail_bg_color @graphite;
+@define-color success_color @teal;
+@define-color success_bg_color #2FA597;
+
+/* ---------- Shell ---------- */
+
+.sidebar-pane {
+  border-right: 1px solid alpha(@slate, 0.6);
+}
+
+.brand-title {
+  font-weight: 700;
+  font-size: 1.05em;
+}
+
+.brand-subtitle {
+  font-size: 0.8em;
+  color: alpha(@mist, 0.6);
+}
+
+.sidebar-search {
+  margin: 4px 12px 10px 12px;
+  min-height: 36px;
+  border-radius: 10px;
+  background: alpha(@slate, 0.45);
+}
+
+.navigation-sidebar.kairo-nav {
+  padding: 0 8px;
+}
+
+.navigation-sidebar.kairo-nav > row {
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 10px;
+  margin: 2px 0;
+}
+
+.navigation-sidebar.kairo-nav > row:selected {
+  background: alpha(@iris, 0.16);
+  box-shadow: inset 3px 0 @iris;
+}
+
+.navigation-sidebar.kairo-nav > row:selected label {
+  color: white;
+}
+
+.navigation-sidebar.kairo-nav > row:selected image {
+  -gtk-icon-filter: brightness(1.35);
+}
+
+.page-heading {
+  font-size: 1.15em;
+  font-weight: 700;
+  margin-top: 8px;
+}
+
+.page-subtitle {
+  color: alpha(@mist, 0.6);
+}
+
+/* ---------- Hero ---------- */
+
+.hero {
+  border-radius: 16px;
+  border: 1px solid alpha(@slate, 0.7);
+}
+
+.hero-title {
+  font-size: 2.3em;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+}
+
+.hero-tagline {
+  font-size: 1.15em;
+  color: alpha(@mist, 0.78);
+}
+
+/* ---------- Cards ---------- */
+
+flowbox.card-grid > flowboxchild {
+  padding: 0;
+  background: none;
+  border-radius: 12px;
+}
+
+flowbox.card-grid > flowboxchild:focus-visible {
+  outline: 2px solid alpha(@iris, 0.7);
+  outline-offset: 2px;
+}
+
+.kairo-card {
+  background: @graphite;
+  border: 1px solid alpha(@slate, 0.8);
+  border-radius: 12px;
+  padding: 14px 16px;
+  transition: border-color 150ms ease, background 150ms ease;
+}
+
+button.quick-action {
+  padding: 14px 16px;
+  box-shadow: none;
+  font-weight: normal;
+}
+
+button.quick-action:hover,
+flowboxchild:hover .kairo-card {
+  border-color: alpha(@iris, 0.75);
+  background: shade(@graphite, 1.06);
+}
+
+button.quick-action:active {
+  background: shade(@graphite, 0.95);
+}
+
+.kairo-card.disabled-utility .card-title,
+.kairo-card.disabled-utility .card-body {
+  opacity: 0.55;
+}
+
+.card-title {
+  font-weight: 700;
+}
+
+.card-body {
+  font-size: 0.92em;
+  color: alpha(@mist, 0.68);
+}
+
+.icon-tile {
+  background: alpha(@iris, 0.10);
+  border-radius: 10px;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.icon-tile.large {
+  border-radius: 14px;
+  min-width: 56px;
+  min-height: 56px;
+}
+
+.shortcut-chip {
+  background: @slate;
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-size: 0.85em;
+  color: alpha(@mist, 0.85);
+}
+
+.planned-pill {
+  background: alpha(@teal, 0.12);
+  color: @teal;
+  border-radius: 999px;
+  padding: 1px 10px;
+  font-size: 0.8em;
+  font-weight: 600;
+}
+
+/* ---------- Lists & detail pages ---------- */
+
+.boxed-list {
+  background: @graphite;
+  border: 1px solid alpha(@slate, 0.8);
+  box-shadow: none;
+}
+
+.boxed-list > row:not(:last-child) {
+  border-bottom: 1px solid alpha(@slate, 0.6);
+}
+
+row.planned {
+  opacity: 0.6;
+}
+
+.subnav-pane {
+  border-right: 1px solid alpha(@slate, 0.6);
+}
+
+.detail-title {
+  font-size: 1.35em;
+  font-weight: 700;
+}
+
+.status-good {
+  color: @teal;
+}
+
+.status-limited {
+  color: #E8C07A;
+}
+
+.status-bad {
+  color: #F08A8A;
+}
+
+.command {
+  font-family: monospace;
+  background: @obsidian;
+  border: 1px solid alpha(@slate, 0.8);
+  border-radius: 8px;
+  padding: 6px 10px;
+}
+
+.about-logo {
+  margin-top: 24px;
+}
+
+switch {
+  min-width: 44px;
+}
+
+switch:checked {
+  background: @iris;
+}
+
+switch:checked > slider {
+  background: white;
+}

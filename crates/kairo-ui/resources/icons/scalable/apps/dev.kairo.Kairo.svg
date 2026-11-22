@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2A303B"/>
+      <stop offset="1" stop-color="#1A1F27"/>
+    </linearGradient>
+    <linearGradient id="stem" gradientUnits="userSpaceOnUse" x1="44" y1="28" x2="44" y2="100">
+      <stop offset="0" stop-color="#C4B1FF"/>
+      <stop offset="1" stop-color="#8B6CF0"/>
+    </linearGradient>
+    <linearGradient id="arm" gradientUnits="userSpaceOnUse" x1="49" y1="72" x2="88" y2="32">
+      <stop offset="0" stop-color="#A78BFA"/>
+      <stop offset="1" stop-color="#42C7B7"/>
+    </linearGradient>
+    <linearGradient id="leg" gradientUnits="userSpaceOnUse" x1="65" y1="66" x2="88" y2="96">
+      <stop offset="0" stop-color="#42C7B7"/>
+      <stop offset="1" stop-color="#7FE3D6"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#tile)"/>
+  <rect x="4.75" y="4.75" width="118.5" height="118.5" rx="27.25" fill="none" stroke="#D9DEE8" stroke-opacity="0.08" stroke-width="1.5"/>
+  <!-- Stem -->
+  <path d="M44 32 V96" stroke="url(#stem)" stroke-width="15" stroke-linecap="round" fill="none"/>
+  <!-- Upper arm: a sweep from the stem to the top right -->
+  <path d="M49 72 C 62 58, 74 44, 88 32" stroke="url(#arm)" stroke-width="15" stroke-linecap="round" fill="none"/>
+  <!-- Lower leg -->
+  <path d="M65 66 C 72 76, 80 86, 88 96" stroke="url(#leg)" stroke-width="15" stroke-linecap="round" fill="none"/>
+</svg>

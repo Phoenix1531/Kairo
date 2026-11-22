@@ -1,0 +1,297 @@
+//! Per-utility page: General and Shortcuts tabs.
+
+use std::rc::{Rc, Weak};
+
+use adw::prelude::*;
+use gtk::glib;
+use kairo_config::TextExtractorConfig;
+use kairo_core::{Capability, UtilityId};
+use kairo_platform::{Compositor, Support};
+
+use crate::catalog;
+use crate::shell::Shell;
+use crate::widgets;
+
+pub fn page(shell: &Rc<Shell>, id: UtilityId) -> adw::NavigationPage {
+    let tabs = gtk::Stack::builder()
+        .transition_type(gtk::StackTransitionType::Crossfade)
+        .transition_duration(120)
+        .build();
+    tabs.add_named(&general(shell, id), Some("general"));
+    tabs.add_named(&shortcuts(shell, id), Some("shortcuts"));
+
+    let tab_list = widgets::nav_list();
+    tab_list.append(&widgets::nav_row("kairo-general-muted", "General"));
+    tab_list.append(&widgets::nav_row("kairo-keyboard-muted", "Shortcuts"));
+    tab_list.connect_row_selected(glib::clone!(
+        #[weak]
+        tabs,
+        move |_, row| {
+            let name = match row.map(|r| r.index()) {
+                Some(1) => "shortcuts",
+                _ => "general",
+            };
+            tabs.set_visible_child_name(name);
+        }
+    ));
+    tab_list.select_row(tab_list.row_at_index(0).as_ref());
+
+    let tab_pane = gtk::Box::builder()
+        .orientation(gtk::Orientation::Vertical)
+        .width_request(220)
+        .margin_top(12)
+        .css_classes(["subnav-pane"])
+        .build();
+    tab_pane.append(&tab_list);
+
+    let content = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+    content.append(&tab_pane);
+    content.append(&tabs);
+
+    let view = adw::ToolbarView::new();
+    view.add_top_bar(&adw::HeaderBar::new());
+    view.set_content(Some(&content));
+    adw::NavigationPage::builder()
+        .title(id.display_name())
+        .tag(id.as_str())
+        .child(&view)
+        .build()
+}
+
+fn general(shell: &Rc<Shell>, id: UtilityId) -> gtk::ScrolledWindow {
+    let (scroller, body) = widgets::page_body(820);
+
+    let text = gtk::Box::builder()
+        .orientation(gtk::Orientation::Vertical)
+        .spacing(4)
+        .hexpand(true)
+        .valign(gtk::Align::Center)
+        .build();
+    text.append(&widgets::label(id.display_name(), &["detail-title"]));
+    text.append(&widgets::wrapping_label(
+        id.description(),
+        &["page-subtitle"],
+    ));
+    let switch = gtk::Switch::builder()
+        .action_name(format!("win.enable-{id}"))
+        .valign(gtk::Align::Center)
+        .build();
+    switch.update_property(&[gtk::accessible::Property::Label(&format!(
+        "Enable {}",
+        id.display_name()
+    ))]);
+    let header = gtk::Box::builder().spacing(16).build();
+    header.append(&widgets::icon_tile(catalog::icon(id), true));
+    header.append(&text);
+    header.append(&switch);
+    body.append(&header);
+
+    if id == UtilityId::TextExtractor {
+        body.append(&text_extractor_options(shell));
+    }
+    body.append(&availability(shell, id));
+    scroller
+}
+
+fn text_extractor_options(shell: &Rc<Shell>) -> adw::PreferencesGroup {
+    let group = adw::PreferencesGroup::builder().title("General").build();
+    let current = shell.config.borrow().text_extractor.clone();
+    type Field = fn(&mut TextExtractorConfig) -> &mut bool;
+    let options: [(&str, &str, &str, bool, Field); 3] = [
+        (
+            "kairo-copy",
+            "Copy result to clipboard",
+            "Automatically copy extracted text",
+            current.copy_to_clipboard,
+            |c| &mut c.copy_to_clipboard,
+        ),
+        (
+            "kairo-eye",
+            "Show result window",
+            "Review the extracted text before copying",
+            current.show_result_window,
+            |c| &mut c.show_result_window,
+        ),
+        (
+            "kairo-sound",
+            "Play sound",
+            "Play a short sound when text is extracted",
+            current.play_sound,
+            |c| &mut c.play_sound,
+        ),
+    ];
+    for (icon, title, subtitle, active, field) in options {
+        group.add(&switch_row(
+            shell.weak(),
+            icon,
+            title,
+            subtitle,
+            active,
+            field,
+        ));
+    }
+    group
+}
+
+fn switch_row(
+    shell: Weak<Shell>,
+    icon: &str,
+    title: &str,
+    subtitle: &str,
+    active: bool,
+    field: fn(&mut TextExtractorConfig) -> &mut bool,
+) -> adw::ActionRow {
+    let switch = gtk::Switch::builder()
+        .active(active)
+        .valign(gtk::Align::Center)
+        .build();
+    switch.connect_active_notify(move |switch| {
+        if let Some(shell) = shell.upgrade() {
+            *field(&mut shell.config.borrow_mut().text_extractor) = switch.is_active();
+            shell.save();
+        }
+    });
+    let row = adw::ActionRow::builder()
+        .title(title)
+        .subtitle(subtitle)
+        .activatable_widget(&switch)
+        .build();
+    row.add_prefix(&widgets::icon(icon, 22));
+    row.add_suffix(&switch);
+    row
+}
+
+fn availability(shell: &Rc<Shell>, id: UtilityId) -> adw::PreferencesGroup {
+    let group = adw::PreferencesGroup::builder()
+        .title("On This Desktop")
+        .description(format!(
+            "How {} {} provides what {} needs.",
+            shell.session.compositor,
+            shell.session.kind,
+            id.display_name()
+        ))
+        .build();
+
+    let required = id.required_capabilities();
+    let optional = catalog::optional_capabilities(id);
+    if required.is_empty() && optional.is_empty() {
+        group.add(
+            &adw::ActionRow::builder()
+                .title("No special permissions")
+                .subtitle("Works the same on every desktop")
+                .build(),
+        );
+        return group;
+    }
+
+    let entries: Vec<(Capability, bool)> = required
+        .iter()
+        .map(|c| (*c, true))
+        .chain(optional.iter().map(|c| (*c, false)))
+        .collect();
+    let rows: Vec<(Capability, adw::ActionRow, gtk::Box)> = entries
+        .into_iter()
+        .map(|(cap, needed)| {
+            let title = if needed {
+                cap.display_name().to_owned()
+            } else {
+                format!("{} (optional)", cap.display_name())
+            };
+            let row = adw::ActionRow::builder()
+                .title(title)
+                .subtitle("Checking…")
+                .use_markup(false)
+                .build();
+            let status = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+            row.add_suffix(&status);
+            group.add(&row);
+            (cap, row, status)
+        })
+        .collect();
+
+    let session = shell.session.clone();
+    shell.with_portals(move |portals| {
+        for (cap, row, status) in rows {
+            let support: Support = session.support(cap, &portals);
+            row.set_subtitle(&widgets::support_detail(support));
+            status.append(&widgets::support_status(support));
+        }
+    });
+    group
+}
+
+fn shortcuts(shell: &Rc<Shell>, id: UtilityId) -> gtk::ScrolledWindow {
+    let (scroller, body) = widgets::page_body(820);
+
+    let shortcut_group = adw::PreferencesGroup::builder().title("Shortcut").build();
+    let accel = shell.config.borrow().utility(id).shortcut;
+    let row = adw::ActionRow::builder()
+        .title(format!("Open {}", id.display_name()))
+        .use_markup(false)
+        .build();
+    row.add_prefix(&widgets::icon("kairo-keyboard", 22));
+    match accel {
+        Some(accel) => {
+            let chip = widgets::shortcut_chip(&catalog::format_accel(&accel));
+            chip.set_valign(gtk::Align::Center);
+            row.add_suffix(&chip);
+        }
+        None => row.set_subtitle("No shortcut set"),
+    }
+    shortcut_group.add(&row);
+    body.append(&shortcut_group);
+
+    let command = format!("kairo trigger {id}");
+    let setup = adw::PreferencesGroup::builder()
+        .title("Bind It on This Desktop")
+        .description(
+            "Kairo can't register global shortcuts by itself yet. Until it can, \
+             add a custom shortcut in your desktop settings that runs this command.",
+        )
+        .build();
+
+    let command_row = adw::ActionRow::builder()
+        .title(command.as_str())
+        .subtitle("Command")
+        .title_selectable(true)
+        .css_classes(["property"])
+        .build();
+    command_row.add_prefix(&widgets::icon("kairo-terminal", 22));
+    let copy = gtk::Button::builder()
+        .child(&widgets::icon("kairo-copy", 18))
+        .tooltip_text("Copy command")
+        .valign(gtk::Align::Center)
+        .css_classes(["flat"])
+        .build();
+    let weak = shell.weak();
+    copy.connect_clicked(move |button| {
+        button.clipboard().set_text(&command);
+        if let Some(shell) = weak.upgrade() {
+            shell.toast("Command copied");
+        }
+    });
+    command_row.add_suffix(&copy);
+    setup.add(&command_row);
+
+    if shell.session.compositor == Compositor::Gnome {
+        let open = adw::ActionRow::builder()
+            .title("Open Keyboard Settings")
+            .subtitle("Keyboard Shortcuts → Custom Shortcuts → Add Shortcut")
+            .activatable(true)
+            .build();
+        open.add_prefix(&widgets::icon("kairo-settings", 22));
+        open.add_suffix(&gtk::Image::from_icon_name("go-next-symbolic"));
+        let weak = shell.weak();
+        open.connect_activated(move |_| {
+            let launched = std::process::Command::new("gnome-control-center")
+                .arg("keyboard")
+                .spawn();
+            if let (Err(e), Some(shell)) = (launched, weak.upgrade()) {
+                shell.toast(&format!("Could not open Settings: {e}"));
+            }
+        });
+        setup.add(&open);
+    }
+    body.append(&setup);
+    scroller
+}

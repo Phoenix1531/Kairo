@@ -1,0 +1,13 @@
+[package]
+name = "kairo-ipc"
+description = "D-Bus interface shared by the Kairo daemon, CLI, UI and desktop extensions"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+zbus.workspace = true
+
+[lints]
+workspace = true

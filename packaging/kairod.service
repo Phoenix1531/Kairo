@@ -1,0 +1,13 @@
+[Unit]
+Description=Kairo background service
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=dbus
+BusName=dev.kairo.Daemon
+ExecStart=/usr/bin/kairod
+Restart=on-failure
+
+[Install]
+WantedBy=graphical-session.target

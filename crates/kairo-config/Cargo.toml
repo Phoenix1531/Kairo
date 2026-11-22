@@ -1,0 +1,20 @@
+[package]
+name = "kairo-config"
+description = "Kairo configuration: schema, defaults, load and atomic save"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+kairo-core.workspace = true
+serde.workspace = true
+toml.workspace = true
+directories.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

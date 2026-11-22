@@ -1,0 +1,24 @@
+[package]
+name = "kairo-cli"
+description = "The `kairo` command: trigger utilities, inspect the desktop, manage the daemon"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "kairo"
+path = "src/main.rs"
+
+[dependencies]
+kairo-core.workspace = true
+kairo-config.workspace = true
+kairo-ipc.workspace = true
+kairo-platform.workspace = true
+anyhow.workspace = true
+clap.workspace = true
+tokio.workspace = true
+zbus.workspace = true
+
+[lints]
+workspace = true

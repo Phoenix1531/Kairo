@@ -1,0 +1,4 @@
+[D-BUS Service]
+Name=dev.kairo.Daemon
+Exec=/usr/bin/kairod
+SystemdService=kairod.service

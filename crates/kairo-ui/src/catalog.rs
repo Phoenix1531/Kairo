@@ -1,0 +1,162 @@
+//! UI-side metadata for utilities: icons, categories, planned entries and
+//! shortcut formatting. Behavioural data lives in `kairo_core`.
+
+use kairo_core::{Capability, UtilityId};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Category {
+    All,
+    Productivity,
+    Design,
+    System,
+    Windows,
+    Files,
+}
+
+impl Category {
+    pub const ALL: [Category; 6] = [
+        Category::All,
+        Category::Productivity,
+        Category::Design,
+        Category::System,
+        Category::Windows,
+        Category::Files,
+    ];
+
+    pub fn title(self) -> &'static str {
+        match self {
+            Category::All => "All Utilities",
+            Category::Productivity => "Productivity",
+            Category::Design => "Design",
+            Category::System => "System",
+            Category::Windows => "Window Management",
+            Category::Files => "Files",
+        }
+    }
+
+    pub fn icon(self) -> &'static str {
+        match self {
+            Category::All => "kairo-utilities-muted",
+            Category::Productivity => "kairo-productivity-muted",
+            Category::Design => "kairo-design-muted",
+            Category::System => "kairo-system-muted",
+            Category::Windows => "kairo-windows-muted",
+            Category::Files => "kairo-files-muted",
+        }
+    }
+
+    pub fn contains(self, other: Category) -> bool {
+        self == Category::All || self == other
+    }
+}
+
+pub fn icon(id: UtilityId) -> &'static str {
+    match id {
+        UtilityId::ColorPicker => "kairo-color-picker",
+        UtilityId::EmojiPicker => "kairo-emoji",
+        UtilityId::Clipboard => "kairo-clipboard",
+        UtilityId::TextExtractor => "kairo-text-extractor",
+    }
+}
+
+pub fn category(id: UtilityId) -> Category {
+    match id {
+        UtilityId::ColorPicker => Category::Design,
+        UtilityId::EmojiPicker | UtilityId::Clipboard | UtilityId::TextExtractor => {
+            Category::Productivity
+        }
+    }
+}
+
+/// Capabilities that improve a utility but that it can work without.
+pub fn optional_capabilities(id: UtilityId) -> &'static [Capability] {
+    match id {
+        UtilityId::EmojiPicker | UtilityId::Clipboard => &[Capability::InputInjection],
+        UtilityId::ColorPicker | UtilityId::TextExtractor => &[],
+    }
+}
+
+/// A V2 utility shown in the catalog so users can see what is coming.
+pub struct Planned {
+    pub name: &'static str,
+    pub description: &'static str,
+    pub icon: &'static str,
+    pub category: Category,
+}
+
+pub const PLANNED: [Planned; 5] = [
+    Planned {
+        name: "Quick Launcher",
+        description: "Launch apps, files and commands",
+        icon: "kairo-launcher",
+        category: Category::Productivity,
+    },
+    Planned {
+        name: "Awake",
+        description: "Keep the system from sleeping for a while",
+        icon: "kairo-awake",
+        category: Category::System,
+    },
+    Planned {
+        name: "Screen Ruler",
+        description: "Measure distances and bounds on screen",
+        icon: "kairo-screen-ruler",
+        category: Category::Design,
+    },
+    Planned {
+        name: "Always on Top",
+        description: "Pin any window above the others",
+        icon: "kairo-always-on-top",
+        category: Category::Windows,
+    },
+    Planned {
+        name: "Power Rename",
+        description: "Bulk rename files with search, replace and regex",
+        icon: "kairo-power-rename",
+        category: Category::Files,
+    },
+];
+
+/// Turns a GTK accelerator such as `<Super><Shift>c` into `Super + Shift + C`.
+pub fn format_accel(accel: &str) -> String {
+    let mut parts = Vec::new();
+    let mut rest = accel;
+    while let Some(stripped) = rest.strip_prefix('<') {
+        let Some(end) = stripped.find('>') else { break };
+        parts.push(match &stripped[..end] {
+            "Control" | "Primary" | "Ctrl" => "Ctrl".to_owned(),
+            other => other.to_owned(),
+        });
+        rest = &stripped[end + 1..];
+    }
+    let key = match rest {
+        "period" => ".".to_owned(),
+        "comma" => ",".to_owned(),
+        "space" => "Space".to_owned(),
+        k if k.chars().count() == 1 => k.to_uppercase(),
+        k => k.to_owned(),
+    };
+    parts.push(key);
+    parts.join(" + ")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn formats_accelerators() {
+        assert_eq!(format_accel("<Super><Shift>c"), "Super + Shift + C");
+        assert_eq!(format_accel("<Super>period"), "Super + .");
+        assert_eq!(format_accel("<Primary>F5"), "Ctrl + F5");
+    }
+
+    #[test]
+    fn every_category_but_all_is_used() {
+        for cat in Category::ALL.into_iter().skip(1) {
+            let used = UtilityId::ALL.into_iter().any(|id| category(id) == cat)
+                || PLANNED.iter().any(|p| p.category == cat);
+            assert!(used, "{cat:?} has no entries");
+        }
+    }
+}

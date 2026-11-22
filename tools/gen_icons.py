@@ -1,0 +1,52 @@
+#!/usr/bin/env python3
+# Regenerates the stroke icon set (Iris + muted variants) used by kairo-ui.
+# Usage: tools/gen_icons.py crates/kairo-ui/resources/icons/scalable/actions
+import math, sys, pathlib
+out = pathlib.Path(sys.argv[1])
+IRIS, MUTED = "#A78BFA", "#A3ACBB"
+
+def gear():
+    # 8-tooth gear outline around (12,12)
+    pts = []
+    teeth, ro, ri = 8, 9.2, 7.0
+    for i in range(teeth * 4):
+        a = (i / (teeth * 4)) * 2 * math.pi - math.pi / 2
+        r = ro if i % 4 in (1, 2) else ri
+        pts.append(f"{12 + r*math.cos(a):.2f} {12 + r*math.sin(a):.2f}")
+    return f'<path d="M{" L".join(pts)} Z"/><circle cx="12" cy="12" r="3"/>'
+
+SHAPES = {
+  "text-extractor": '<path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"/><path d="M8.5 9h7M12 9v7"/>',
+  "color-picker": '<path d="M14.6 4.4a2.1 2.1 0 0 1 3 0l2 2a2.1 2.1 0 0 1 0 3L17 12l-5-5z"/><path d="M11 6l7 7"/><path d="M12.5 7.5l-7.8 7.8a1 1 0 0 0-.3.7V19.6h3.6a1 1 0 0 0 .7-.3l7.8-7.8"/>',
+  "clipboard": '<rect x="5" y="5" width="14" height="16" rx="2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/>',
+  "emoji": '<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0"/><path d="M9 9.8v.4M15 9.8v.4" stroke-width="2.4"/>',
+  "launcher": '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>',
+  "awake": '<path d="M5 9h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z"/><path d="M16 11h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M9 3.5v2.5M12.5 3.5v2.5"/>',
+  "power-rename": '<path d="M4 7h10M4 12h7M4 17h4"/><path d="M14 20v-2.5l5.5-5.5 2.5 2.5-5.5 5.5z"/>',
+  "screen-ruler": '<rect x="3" y="8" width="18" height="8" rx="1.5"/><path d="M7 8v3M11 8v4M15 8v3"/>',
+  "always-on-top": '<path d="M12 16v5"/><path d="M9 3h6l-1 6 3 3H7l3-3z"/>',
+  "home": '<path d="M4 10.5L12 4l8 6.5V18.5a1.5 1.5 0 0 1-1.5 1.5H15v-6H9v6H5.5A1.5 1.5 0 0 1 4 18.5z"/>',
+  "utilities": '<rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/>',
+  "settings": gear(),
+  "about": '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><path d="M12 7.6v.2" stroke-width="2.4"/>',
+  "productivity": '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3 12.5h18"/>',
+  "design": '<path d="M12 3a9 9 0 1 0 0 18c1 0 1.6-.8 1.6-1.6 0-.9-.8-1.4-.8-2.3 0-1 .8-1.7 1.8-1.7H17a4 4 0 0 0 4-4C21 6.9 17 3 12 3z"/><path d="M7.5 11.5v.2M10 7.5v.2M14.5 7.5v.2" stroke-width="2.4"/>',
+  "system": '<rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9.5 3v3M14.5 3v3M9.5 18v3M14.5 18v3M3 9.5h3M3 14.5h3M18 9.5h3M18 14.5h3"/>',
+  "windows": '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M10 9v11"/>',
+  "files": '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  "keyboard": '<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6.5 10h.01M10 10h.01M13.5 10h.01M17 10h.01M8 14.5h8" stroke-width="2"/>',
+  "general": '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+  "copy": '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+  "eye": '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+  "sound": '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>',
+  "service": '<path d="M12 3v8"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/>',
+  "timer": '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9.5 2.5h5"/>',
+  "folder-open": '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v1H7.5a2 2 0 0 0-1.9 1.4L3 19z"/><path d="M3 19l2.6-7.6A2 2 0 0 1 7.5 10H21l-2.4 7.6A2 2 0 0 1 16.7 19z"/>',
+  "terminal": '<rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M7 9.5l3 2.5-3 2.5M12.5 15H17"/>',
+}
+for name, body in SHAPES.items():
+    for suffix, color in (("", IRIS), ("-muted", MUTED)):
+        svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" '
+               f'fill="none" stroke="{color}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">{body}</svg>\n')
+        (out / f"kairo-{name}{suffix}.svg").write_text(svg)
+print(len(SHAPES) * 2, "icons")
