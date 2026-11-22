@@ -4,20 +4,23 @@
 //! links no GTK so it stays small while running all day (docs/PLAN.md §2).
 
 use std::path::PathBuf;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use anyhow::Context;
+use kairo_clipboard::{Item, Store};
 use kairo_config::Config;
 use kairo_core::UtilityId;
 use kairo_ipc::{BUS_NAME, OBJECT_PATH, UtilityRow};
 use tokio::signal::unix::{SignalKind, signal};
 use tokio::sync::RwLock;
-use tracing::{info, warn};
+use tracing::{debug, info, warn};
 use zbus::fdo;
 
 struct Daemon {
     config: Arc<RwLock<Config>>,
     ui_binary: PathBuf,
+    /// Clipboard history, opened on the first copy.
+    clipboard: Mutex<Option<Store>>,
 }
 
 #[zbus::interface(name = "dev.kairo.Daemon1")]
@@ -70,6 +73,47 @@ impl Daemon {
         Ok(())
     }
 
+    /// Called by the GNOME Shell extension when the clipboard changes, with
+    /// the offered MIME types and the focused app's id. Returns the type to
+    /// send to `ClipboardAdd`, or "" to skip this copy.
+    async fn clipboard_offer(&self, mimes: Vec<String>, source: &str) -> String {
+        let config = self.config.read().await;
+        if !config.utility(UtilityId::Clipboard).enabled || config.clipboard.ignores(source) {
+            return String::new();
+        }
+        kairo_clipboard::choose(&mimes)
+            .unwrap_or_default()
+            .to_owned()
+    }
+
+    async fn clipboard_add(&self, mime: &str, source: &str, data: Vec<u8>) -> fdo::Result<()> {
+        let settings = {
+            let config = self.config.read().await;
+            if !config.utility(UtilityId::Clipboard).enabled || config.clipboard.ignores(source) {
+                return Ok(());
+            }
+            config.clipboard.clone()
+        };
+        if data.len() > settings.max_item_mb as usize * 1024 * 1024 {
+            debug!(bytes = data.len(), "clipboard: copy too large, skipped");
+            return Ok(());
+        }
+        let Some(item) = Item::from_mime(mime, &data) else {
+            return Ok(());
+        };
+        let failed = |e: kairo_clipboard::Error| fdo::Error::Failed(e.to_string());
+        let mut store = self.clipboard.lock().unwrap_or_else(|e| e.into_inner());
+        if store.is_none() {
+            *store = Some(Store::open_default().map_err(failed)?);
+        }
+        let store = store.as_ref().expect("opened above");
+        store.add(&item, source).map_err(failed)?;
+        store.prune(settings.max_entries as usize).map_err(failed)?;
+        // Never log the content itself.
+        debug!(mime, source, bytes = data.len(), "clipboard: kept");
+        Ok(())
+    }
+
     #[zbus(property)]
     fn version(&self) -> String {
         env!("CARGO_PKG_VERSION").to_owned()
@@ -101,6 +145,7 @@ async fn main() -> anyhow::Result<()> {
     let daemon = Daemon {
         config: Arc::new(RwLock::new(config)),
         ui_binary: find_ui_binary(),
+        clipboard: Mutex::new(None),
     };
 
     let conn = zbus::connection::Builder::session()?

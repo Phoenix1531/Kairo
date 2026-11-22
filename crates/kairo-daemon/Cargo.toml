@@ -11,6 +11,7 @@ name = "kairod"
 path = "src/main.rs"
 
 [dependencies]
+kairo-clipboard.workspace = true
 kairo-core.workspace = true
 kairo-config.workspace = true
 kairo-ipc.workspace = true

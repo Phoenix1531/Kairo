@@ -383,3 +383,65 @@ menubutton.tone-button > button {
   font-size: 1.15em;
 }
 
+
+/* ---------- Clipboard history ---------- */
+
+listview.clip-list {
+  background: none;
+  padding: 6px 8px;
+}
+
+listview.clip-list > row {
+  border-radius: 10px;
+  padding: 8px 10px;
+  margin-bottom: 2px;
+}
+
+listview.clip-list > row:selected {
+  background: alpha(@iris, 0.22);
+}
+
+.clip-icon {
+  color: alpha(@mist, 0.55);
+}
+
+.clip-thumb {
+  border-radius: 6px;
+}
+
+.clip-title {
+  font-weight: 500;
+}
+
+.clip-subtitle {
+  font-size: 0.85em;
+  color: alpha(@mist, 0.55);
+}
+
+/* Actions appear on the hovered or selected row; a pin stays visible. */
+button.clip-action {
+  min-width: 30px;
+  min-height: 30px;
+  opacity: 0;
+}
+
+listview.clip-list > row:hover button.clip-action,
+listview.clip-list > row:selected button.clip-action,
+button.clip-action:focus-visible,
+button.clip-pin.pinned {
+  opacity: 1;
+}
+
+button.clip-pin.pinned {
+  color: @iris;
+}
+
+.picker-footer {
+  padding: 8px 14px 10px;
+  border-top: 1px solid alpha(@slate, 0.6);
+}
+
+.picker-hint {
+  font-size: 0.85em;
+  color: alpha(@mist, 0.6);
+}

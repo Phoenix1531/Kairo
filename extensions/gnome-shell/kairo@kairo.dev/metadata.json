@@ -1,0 +1,8 @@
+{
+  "uuid": "kairo@kairo.dev",
+  "name": "Kairo",
+  "description": "Lets Kairo keep a clipboard history on GNOME. It passes each copy to the Kairo service, which decides what to keep; nothing is stored or sent anywhere else.",
+  "shell-version": ["46", "47", "48"],
+  "url": "https://github.com/Phoenix1531/Kairo",
+  "version": 1
+}

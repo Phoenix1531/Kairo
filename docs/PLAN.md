@@ -191,6 +191,17 @@ it proves the platform layer.
   password-manager hints and skip those entries; per-app ignore list; size
   limits; retention rules; optional encryption-at-rest; one-click "clear all".
 - Daemon owns capture (must run 24/7); UI only reads.
+- Status (2026-11-22): GNOME path implemented. The extension
+  (`extensions/gnome-shell/kairo@kairo.dev`) reports each copy's MIME types to
+  kairod (`ClipboardOffer`), which applies policy (secret hint, ignored apps,
+  utility off) and names the type to send to `ClipboardAdd`. Store is the
+  `kairo-clipboard` crate: SQLite (WAL) shared by daemon and UI, FTS5 trigram
+  index over the first 64 KiB of text and decoded file paths, images as
+  hash-named files. Text, images and file lists; pins, search, delete, clear,
+  size cap. Not yet: rich text, encryption at rest, retention by age, ignore
+  list editing in the hub, the X11 and ext-data-control backends. Dev install:
+  symlink the extension into `~/.local/share/gnome-shell/extensions/`, add a
+  D-Bus activation file for `target/debug/kairod`, then log out and back in.
 
 ### Text Extractor — the flagship, and the biggest risk
 Generic OCR is tuned for scanned paper; screen text is low-DPI, anti-aliased,

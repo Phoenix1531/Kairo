@@ -28,6 +28,12 @@ pub trait Daemon {
     /// Re-reads the config file. Called by the hub after it saves.
     fn reload_config(&self) -> zbus::Result<()>;
 
+    /// Clipboard history on GNOME: the Shell extension reports a copy's MIME
+    /// types and focused app, and gets back the type to send ("" = skip).
+    fn clipboard_offer(&self, mimes: &[&str], source: &str) -> zbus::Result<String>;
+
+    fn clipboard_add(&self, mime: &str, source: &str, data: &[u8]) -> zbus::Result<()>;
+
     #[zbus(property)]
     fn version(&self) -> zbus::Result<String>;
 }

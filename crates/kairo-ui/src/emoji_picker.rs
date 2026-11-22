@@ -3,18 +3,13 @@
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
-use std::time::Duration;
 
 use adw::prelude::*;
 use gtk::glib;
 use kairo_config::{Config, EmojiHistory};
 use kairo_emoji::{ENTRIES, Entry, Group};
 
-use crate::daemon;
-
 const WINDOW_NAME: &str = "kairo-emoji-picker";
-/// Portal restore token, so pasting asks for keyboard access only once.
-const PASTE_TOKEN: &str = "remote-desktop-token";
 /// Search results beyond this are noise; capping keeps every keystroke cheap.
 const MAX_RESULTS: usize = 400;
 /// Hand ✋ in tones 0–5, for the tone selector.
@@ -458,35 +453,7 @@ impl Picker {
             let _ = history.save();
         }
 
-        let Some(app) = self.window.application() else {
-            return;
-        };
-        let hold = app.hold();
-        // Close after the current event: tearing down the window that is
-        // handling a click leaves GTK's pointer state stuck.
-        let window = self.window.clone();
-        glib::idle_add_local_once(move || window.close());
-        if !self.paste {
-            return;
-        }
-        glib::spawn_future_local(async move {
-            let _hold = hold;
-            // Give the compositor time to hand focus back to the previous app.
-            glib::timeout_future(Duration::from_millis(180)).await;
-            let token = kairo_config::load_state(PASTE_TOKEN);
-            match daemon::run_async(
-                async move { kairo_platform::paste::paste(token.as_deref()).await },
-            )
-            .await
-            {
-                Some(Ok(Some(token))) => {
-                    let _ = kairo_config::save_state(PASTE_TOKEN, &token);
-                }
-                Some(Ok(None)) => {}
-                Some(Err(e)) => eprintln!("kairo: paste failed, text is on the clipboard: {e}"),
-                None => eprintln!("kairo: paste task failed"),
-            }
-        });
+        crate::paste::close_then_paste(&self.window, self.paste);
     }
 }
 

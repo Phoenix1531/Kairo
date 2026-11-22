@@ -7,9 +7,11 @@ use gtk::glib;
 use kairo_color::Format;
 use kairo_config::TextExtractorConfig;
 use kairo_core::{Capability, UtilityId};
+use kairo_platform::gnome_extension::{self, ExtensionState};
 use kairo_platform::{Compositor, Support};
 
 use crate::catalog;
+use crate::daemon;
 use crate::shell::Shell;
 use crate::widgets;
 
@@ -91,7 +93,7 @@ fn general(shell: &Rc<Shell>, id: UtilityId) -> gtk::ScrolledWindow {
         UtilityId::TextExtractor => body.append(&text_extractor_options(shell)),
         UtilityId::ColorPicker => body.append(&color_picker_options(shell)),
         UtilityId::EmojiPicker => body.append(&emoji_picker_options(shell)),
-        _ => {}
+        UtilityId::Clipboard => body.append(&clipboard_options(shell)),
     }
     body.append(&availability(shell, id));
     scroller
@@ -249,8 +251,8 @@ fn emoji_picker_options(shell: &Rc<Shell>) -> adw::PreferencesGroup {
     let paste_row = adw::ActionRow::builder()
         .title("Paste into the active app")
         .subtitle(
-            "Presses Ctrl+V after copying. The desktop asks once for keyboard \
-             access; terminals need Ctrl+Shift+V instead.",
+            "Presses Ctrl+V after copying (Ctrl+Shift+V in terminals). Without \
+             the GNOME extension, the desktop asks once for keyboard access.",
         )
         .activatable_widget(&paste)
         .build();
@@ -297,6 +299,199 @@ fn emoji_picker_options(shell: &Rc<Shell>) -> adw::PreferencesGroup {
     });
     group.add(&open);
     group
+}
+
+fn clipboard_options(shell: &Rc<Shell>) -> gtk::Box {
+    let groups = gtk::Box::builder()
+        .orientation(gtk::Orientation::Vertical)
+        .spacing(24)
+        .build();
+    if shell.session.compositor == Compositor::Gnome {
+        groups.append(&extension_status(shell));
+    }
+
+    let group = adw::PreferencesGroup::builder().title("Behavior").build();
+    let current = shell.config.borrow().clipboard.clone();
+
+    let paste = gtk::Switch::builder()
+        .active(current.paste)
+        .valign(gtk::Align::Center)
+        .build();
+    let weak = shell.weak();
+    paste.connect_active_notify(move |switch| {
+        if let Some(shell) = weak.upgrade() {
+            shell.config.borrow_mut().clipboard.paste = switch.is_active();
+            shell.save();
+        }
+    });
+    let paste_row = adw::ActionRow::builder()
+        .title("Paste into the active app")
+        .subtitle(
+            "Presses Ctrl+V after you pick an entry (Ctrl+Shift+V in terminals). \
+             Without the GNOME extension, the desktop asks once for keyboard access.",
+        )
+        .activatable_widget(&paste)
+        .build();
+    paste_row.add_prefix(&widgets::icon("kairo-keyboard", 22));
+    paste_row.add_suffix(&paste);
+    group.add(&paste_row);
+
+    let size = adw::SpinRow::builder()
+        .title("History size")
+        .subtitle("Older entries are deleted; pinned ones are always kept")
+        .adjustment(&gtk::Adjustment::new(
+            f64::from(current.max_entries),
+            50.0,
+            5000.0,
+            50.0,
+            500.0,
+            0.0,
+        ))
+        .build();
+    size.add_prefix(&widgets::icon("kairo-clipboard", 22));
+    let weak = shell.weak();
+    size.connect_value_notify(move |row| {
+        if let Some(shell) = weak.upgrade() {
+            shell.config.borrow_mut().clipboard.max_entries = row.value() as u32;
+            shell.save();
+        }
+    });
+    group.add(&size);
+
+    let open = adw::ActionRow::builder()
+        .title("Open clipboard history now")
+        .subtitle("Type to search · Enter pastes · Ctrl+P pins · Esc closes")
+        .activatable(true)
+        .build();
+    open.add_prefix(&widgets::icon("kairo-clipboard", 22));
+    open.add_suffix(&gtk::Image::from_icon_name("go-next-symbolic"));
+    let weak = shell.weak();
+    open.connect_activated(move |_| {
+        if let Some(shell) = weak.upgrade() {
+            shell.trigger(UtilityId::Clipboard);
+        }
+    });
+    group.add(&open);
+
+    let clear = gtk::Button::builder()
+        .label("Clear")
+        .valign(gtk::Align::Center)
+        .css_classes(["destructive-action"])
+        .build();
+    let clear_row = adw::ActionRow::builder()
+        .title("Clear history")
+        .subtitle("Deletes everything except pinned entries")
+        .build();
+    clear_row.add_prefix(&widgets::icon("kairo-files", 22));
+    clear_row.add_suffix(&clear);
+    let weak = shell.weak();
+    clear.connect_clicked(move |button| {
+        if let Some(shell) = weak.upgrade() {
+            confirm_clear(&shell, button);
+        }
+    });
+    group.add(&clear_row);
+
+    groups.append(&group);
+    groups
+}
+
+fn confirm_clear(shell: &Rc<Shell>, parent: &gtk::Button) {
+    let dialog = adw::AlertDialog::new(
+        Some("Clear Clipboard History?"),
+        Some("Everything you copied is deleted, except pinned entries. This can't be undone."),
+    );
+    dialog.add_responses(&[("cancel", "Cancel"), ("clear", "Clear")]);
+    dialog.set_response_appearance("clear", adw::ResponseAppearance::Destructive);
+    dialog.set_default_response(Some("cancel"));
+    dialog.set_close_response("cancel");
+    let weak = shell.weak();
+    dialog.connect_response(None, move |_, response| {
+        let Some(shell) = weak.upgrade() else { return };
+        if response != "clear" {
+            return;
+        }
+        match kairo_clipboard::Store::open_default().and_then(|store| store.clear()) {
+            Ok(()) => shell.toast("Clipboard history cleared"),
+            Err(e) => shell.toast(&e.to_string()),
+        }
+    });
+    dialog.present(Some(parent));
+}
+
+/// Whether GNOME is running the extension that clipboard history needs.
+fn extension_status(shell: &Rc<Shell>) -> adw::PreferencesGroup {
+    let group = adw::PreferencesGroup::builder()
+        .title("GNOME Shell Extension")
+        .description(
+            "GNOME only lets its own extensions watch the clipboard, so Kairo \
+             ships a small one that passes each copy to the Kairo service.",
+        )
+        .build();
+    let row = adw::ActionRow::builder()
+        .title("Kairo extension")
+        .subtitle("Checking…")
+        .build();
+    row.add_prefix(&widgets::icon("kairo-service", 22));
+    group.add(&row);
+    refresh_extension_row(shell.weak(), row);
+    group
+}
+
+fn refresh_extension_row(shell: Weak<Shell>, row: adw::ActionRow) {
+    glib::spawn_future_local(async move {
+        let state = daemon::run_async(async {
+            let conn = zbus::Connection::session().await.ok()?;
+            Some(gnome_extension::state(&conn).await)
+        })
+        .await
+        .flatten()
+        .unwrap_or(ExtensionState::Unknown);
+        let subtitle = match &state {
+            ExtensionState::Active => "On. Copies are being recorded.".to_owned(),
+            ExtensionState::Disabled => "Installed but turned off.".to_owned(),
+            ExtensionState::NeedsRelogin => {
+                "Installed. Log out and back in so GNOME loads it.".to_owned()
+            }
+            ExtensionState::NotInstalled => format!(
+                "Not installed. Install extensions/gnome-shell/{} from the Kairo \
+                 sources, then log out and back in.",
+                gnome_extension::UUID
+            ),
+            ExtensionState::Error(e) => format!("Failed to load: {e}"),
+            ExtensionState::Unknown => "Couldn't ask GNOME Shell.".to_owned(),
+        };
+        row.set_subtitle(&subtitle);
+        if state != ExtensionState::Disabled {
+            return;
+        }
+        let button = gtk::Button::builder()
+            .label("Turn On")
+            .valign(gtk::Align::Center)
+            .css_classes(["suggested-action"])
+            .build();
+        let row_for_click = row.clone();
+        button.connect_clicked(move |button| {
+            button.set_sensitive(false);
+            let (shell, row) = (shell.clone(), row_for_click.clone());
+            let button = button.clone();
+            glib::spawn_future_local(async move {
+                let enabled = daemon::run_async(async {
+                    let conn = zbus::Connection::session().await?;
+                    gnome_extension::enable(&conn).await
+                })
+                .await;
+                row.remove(&button);
+                if !matches!(enabled, Some(Ok(true)))
+                    && let Some(shell) = shell.upgrade()
+                {
+                    shell.toast("GNOME Shell didn't turn the extension on");
+                }
+                refresh_extension_row(shell, row);
+            });
+        });
+        row.add_suffix(&button);
+    });
 }
 
 fn availability(shell: &Rc<Shell>, id: UtilityId) -> adw::PreferencesGroup {

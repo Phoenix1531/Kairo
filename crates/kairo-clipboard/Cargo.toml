@@ -1,0 +1,19 @@
+[package]
+name = "kairo-clipboard"
+description = "Clipboard history: what to keep from a copy, and the SQLite store"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+thiserror.workspace = true
+directories.workspace = true
+rusqlite.workspace = true
+blake3.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

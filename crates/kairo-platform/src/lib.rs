@@ -3,6 +3,7 @@
 //! actually implement the capabilities will live alongside it.
 
 pub mod capture;
+pub mod gnome_extension;
 pub mod paste;
 
 use std::fmt;

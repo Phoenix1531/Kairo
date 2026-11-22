@@ -39,6 +39,47 @@ pub struct Config {
     pub color_picker: ColorPickerConfig,
     #[serde(rename = "emoji-picker")]
     pub emoji_picker: EmojiPickerConfig,
+    pub clipboard: ClipboardConfig,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ClipboardConfig {
+    /// Unpinned entries kept; older ones are deleted.
+    pub max_entries: u32,
+    /// Copies larger than this are not kept (mostly huge images).
+    pub max_item_mb: u32,
+    /// Paste into the focused app after picking, not just copy.
+    pub paste: bool,
+    /// Copies made while one of these apps has focus are not kept. Matched
+    /// case-insensitively against the app id, e.g. `org.keepassxc.KeePassXC`.
+    pub ignore_apps: Vec<String>,
+}
+
+impl Default for ClipboardConfig {
+    fn default() -> Self {
+        Self {
+            max_entries: 500,
+            max_item_mb: 16,
+            paste: true,
+            // Password managers that don't mark their copies as secret.
+            ignore_apps: ["keepassxc", "bitwarden", "1password", "seahorse"]
+                .map(str::to_owned)
+                .to_vec(),
+        }
+    }
+}
+
+impl ClipboardConfig {
+    /// Whether copies from `app_id` should be skipped.
+    pub fn ignores(&self, app_id: &str) -> bool {
+        let app_id = app_id.to_lowercase();
+        !app_id.is_empty()
+            && self
+                .ignore_apps
+                .iter()
+                .any(|ignored| !ignored.is_empty() && app_id.contains(&ignored.to_lowercase()))
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -123,6 +164,7 @@ impl Default for Config {
             text_extractor: TextExtractorConfig::default(),
             color_picker: ColorPickerConfig::default(),
             emoji_picker: EmojiPickerConfig::default(),
+            clipboard: ClipboardConfig::default(),
         }
     }
 }
@@ -421,6 +463,14 @@ mod tests {
         history.save_to(&path).unwrap();
         let loaded: ColorHistory = toml::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
         assert_eq!(loaded, history);
+    }
+
+    #[test]
+    fn clipboard_ignores_listed_apps() {
+        let config = ClipboardConfig::default();
+        assert!(config.ignores("org.keepassxc.KeePassXC.desktop"));
+        assert!(!config.ignores("org.gnome.TextEditor.desktop"));
+        assert!(!config.ignores(""));
     }
 
     #[test]
