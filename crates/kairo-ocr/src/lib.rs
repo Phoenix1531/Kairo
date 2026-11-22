@@ -31,7 +31,9 @@ pub use detect::Rect;
 pub enum Error {
     #[error("could not determine the user's data directory")]
     NoDataDir,
-    #[error("OCR model missing: {0} (download the models into ~/.local/share/kairo/models)")]
+    #[error(
+        "OCR model missing: {0} (reinstall Kairo, or put the models in ~/.local/share/kairo/models)"
+    )]
     MissingModel(PathBuf),
     #[error("{0}: no character list found")]
     BadDictionary(PathBuf),
@@ -60,12 +62,28 @@ pub struct Engine {
 }
 
 impl Engine {
-    /// `$XDG_DATA_HOME/kairo/models`, holding `det/` and `rec-en/`, each with
-    /// PaddlePaddle's `inference.onnx` and `inference.yml`.
+    /// Where the models are: `kairo/models` under `$XDG_DATA_HOME` (models
+    /// the user added), then under each of `$XDG_DATA_DIRS` (the package's,
+    /// in `/usr/share`). Each holds `det/` and `rec-en/` with PaddlePaddle's
+    /// `inference.onnx` and `inference.yml`. With none found, returns the
+    /// user's directory so the error names it.
     pub fn default_models_dir() -> Result<PathBuf, Error> {
-        directories::ProjectDirs::from("dev", "kairo", "kairo")
+        let user = directories::ProjectDirs::from("dev", "kairo", "kairo")
             .map(|dirs| dirs.data_dir().join("models"))
-            .ok_or(Error::NoDataDir)
+            .ok_or(Error::NoDataDir)?;
+        let system_dirs = std::env::var("XDG_DATA_DIRS")
+            .ok()
+            .filter(|v| !v.is_empty())
+            .unwrap_or_else(|| "/usr/local/share:/usr/share".to_owned());
+        let found = std::iter::once(user.clone())
+            .chain(
+                system_dirs
+                    .split(':')
+                    .filter(|d| !d.is_empty())
+                    .map(|d| Path::new(d).join("kairo/models")),
+            )
+            .find(|dir| dir.join("det/inference.onnx").exists());
+        Ok(found.unwrap_or(user))
     }
 
     pub fn load(models: &Path) -> Result<Self, Error> {

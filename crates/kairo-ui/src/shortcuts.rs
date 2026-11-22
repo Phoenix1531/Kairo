@@ -14,6 +14,11 @@ use kairo_platform::{Compositor, Session};
 const MEDIA_KEYS: &str = "org.gnome.settings-daemon.plugins.media-keys";
 const CUSTOM: &str = "org.gnome.settings-daemon.plugins.media-keys.custom-keybinding";
 const BASE_PATH: &str = "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/";
+const SHELL_KEYS: &str = "org.gnome.shell.keybindings";
+/// GNOME Shell's own bindings win over custom ones, so a Kairo shortcut that
+/// GNOME also uses would never fire. Only these are taken over; each keeps
+/// its other keys (Super+M still opens the notification list).
+const SHELL_CONFLICTS: [&str; 1] = ["toggle-message-tray"];
 
 /// Whether this desktop gets its shortcuts from [`sync`].
 pub fn managed() -> bool {
@@ -59,6 +64,7 @@ pub fn sync(config: &Config) -> Result<(), String> {
                 set("name", &format!("Kairo {}", id.display_name()))?;
                 set("command", &format!("{command} --utility {id}"))?;
                 set("binding", &accel)?;
+                release_from_shell(&accel)?;
                 if !paths.contains(&path) {
                     paths.push(path);
                 }
@@ -81,6 +87,31 @@ pub fn sync(config: &Config) -> Result<(), String> {
             .map_err(|e| format!("could not update GNOME's shortcut list: {e}"))?;
     }
     gio::Settings::sync();
+    Ok(())
+}
+
+/// Removes `accel` from the GNOME Shell bindings in [`SHELL_CONFLICTS`].
+fn release_from_shell(accel: &str) -> Result<(), String> {
+    let installed = gio::SettingsSchemaSource::default()
+        .is_some_and(|source| source.lookup(SHELL_KEYS, true).is_some());
+    if !installed {
+        return Ok(());
+    }
+    let shell = gio::Settings::new(SHELL_KEYS);
+    for key in SHELL_CONFLICTS {
+        let keys: Vec<String> = shell.strv(key).iter().map(|k| k.to_string()).collect();
+        if !keys.iter().any(|k| k.eq_ignore_ascii_case(accel)) {
+            continue;
+        }
+        let kept: Vec<&str> = keys
+            .iter()
+            .filter(|k| !k.eq_ignore_ascii_case(accel))
+            .map(String::as_str)
+            .collect();
+        shell
+            .set_strv(key, kept.as_slice())
+            .map_err(|e| format!("could not free {accel} from GNOME's {key}: {e}"))?;
+    }
     Ok(())
 }
 

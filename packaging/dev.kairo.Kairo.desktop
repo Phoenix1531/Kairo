@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Kairo
+GenericName=Desktop Utilities
+Comment=Color picker, emoji picker, clipboard history and screen text extraction
+Exec=kairo-ui
+Icon=dev.kairo.Kairo
+Terminal=false
+Categories=Utility;GTK;
+Keywords=color;picker;emoji;clipboard;history;ocr;text;screenshot;
+StartupNotify=true
