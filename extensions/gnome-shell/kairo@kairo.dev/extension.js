@@ -6,7 +6,13 @@
 // - forwards each copy to kairod over D-Bus. kairod says which type to
 //   send, or to skip the copy (secrets, ignored apps, history turned off);
 // - serves dev.kairo.Shell1.Paste, which presses Ctrl+V once focus has left
-//   Kairo's picker. Kairo says which apps need Ctrl+Shift+V (terminals).
+//   Kairo's picker. Kairo says which apps need Ctrl+Shift+V (terminals);
+// - serves dev.kairo.Shell1.Screenshot, which captures the screen without
+//   the flash and the delay of the screenshot portal.
+//
+// dev.kairo.Shell1 only answers kairo-ui: a silent screenshot or synthetic
+// keypress for any app on the session would undo protections GNOME has on
+// purpose.
 
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
@@ -32,9 +38,15 @@ const SHELL_INTERFACE = `
       <arg type="as" name="shift_apps" direction="in"/>
       <arg type="s" name="app_id" direction="out"/>
     </method>
+    <!-- Captures every monitor to a PNG in $XDG_RUNTIME_DIR and returns its
+         path. The caller deletes the file. -->
+    <method name="Screenshot">
+      <arg type="s" name="path" direction="out"/>
+    </method>
   </interface>
 </node>`;
 const KAIRO_APP_ID = 'dev.kairo.Kairo';
+const KAIRO_EXECUTABLE = 'kairo-ui';
 // How long Paste waits for focus to leave Kairo, in milliseconds.
 const FOCUS_TIMEOUT_MS = 1000;
 
@@ -72,7 +84,9 @@ export default class KairoExtension extends Extension {
         this._timeouts = null;
     }
 
-    PasteAsync([shiftApps], invocation) {
+    async PasteAsync([shiftApps], invocation) {
+        if (!await this._fromKairo(invocation))
+            return;
         const deadline = GLib.get_monotonic_time() + FOCUS_TIMEOUT_MS * 1000;
         const id = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 20, () => {
             const window = global.display.focus_window;
@@ -95,6 +109,64 @@ export default class KairoExtension extends Extension {
             return GLib.SOURCE_REMOVE;
         });
         this._timeouts.add(id);
+    }
+
+    async ScreenshotAsync(_params, invocation) {
+        if (!await this._fromKairo(invocation))
+            return;
+        const path = GLib.build_filenamev([
+            GLib.get_user_runtime_dir(), `kairo-capture-${GLib.get_monotonic_time()}.png`,
+        ]);
+        try {
+            const stream = Gio.File.new_for_path(path)
+                .replace(null, false, Gio.FileCreateFlags.PRIVATE, null);
+            const shooter = new Shell.Screenshot();
+            await new Promise((resolve, reject) => {
+                shooter.screenshot(false, stream, (source, result) => {
+                    try {
+                        source.screenshot_finish(result);
+                        resolve();
+                    } catch (e) {
+                        reject(e);
+                    }
+                });
+            });
+            stream.close(null);
+            invocation.return_value(new GLib.Variant('(s)', [path]));
+        } catch (e) {
+            GLib.unlink(path);
+            invocation.return_dbus_error('dev.kairo.Shell1.Error.Failed', e.message);
+        }
+    }
+
+    // Whether the caller is kairo-ui, judged by its executable. Answers the
+    // invocation with an error when it isn't.
+    async _fromKairo(invocation) {
+        try {
+            const reply = await new Promise((resolve, reject) => {
+                Gio.DBus.session.call(
+                    'org.freedesktop.DBus', '/org/freedesktop/DBus', 'org.freedesktop.DBus',
+                    'GetConnectionUnixProcessID',
+                    new GLib.Variant('(s)', [invocation.get_sender()]), null,
+                    Gio.DBusCallFlags.NONE, -1, null, (connection, result) => {
+                        try {
+                            resolve(connection.call_finish(result));
+                        } catch (e) {
+                            reject(e);
+                        }
+                    });
+            });
+            const [pid] = reply.deepUnpack();
+            // A rebuilt binary reads as "<path> (deleted)" while it runs.
+            const exe = GLib.file_read_link(`/proc/${pid}/exe`).replace(/ \(deleted\)$/, '');
+            if (GLib.path_get_basename(exe) === KAIRO_EXECUTABLE)
+                return true;
+        } catch (e) {
+            console.warn(`Kairo: couldn't identify a caller: ${e.message}`);
+        }
+        invocation.return_dbus_error(
+            'org.freedesktop.DBus.Error.AccessDenied', 'only Kairo may use this');
+        return false;
     }
 
     _pressPaste(shift) {

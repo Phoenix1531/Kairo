@@ -1,6 +1,9 @@
 //! Full-screen capture.
 //!
-//! Uses the xdg-desktop-portal Screenshot interface, which GNOME, KDE and
+//! On GNOME, Kairo's Shell extension captures directly ([`capture_via_shell`]):
+//! no screen flash and none of the portal's second-long delay. Everywhere
+//! else, and as the fallback, it's the xdg-desktop-portal Screenshot
+//! interface ([`capture_screen`]), which GNOME, KDE and
 //! xdg-desktop-portal-wlr all implement. Native X11 and wlroots backends can
 //! slot in here later without changing callers.
 
@@ -17,6 +20,24 @@ pub enum CaptureError {
     Portal(#[from] ashpd::Error),
     #[error("screenshot portal returned a non-local file: {0}")]
     NotLocal(String),
+}
+
+/// Captures every monitor through the GNOME Shell extension. Fails with
+/// `ServiceUnknown` or `UnknownMethod` when the extension (or this version of
+/// it) isn't running. The caller owns the returned file.
+pub async fn capture_via_shell(conn: &zbus::Connection) -> zbus::Result<PathBuf> {
+    let path: String = conn
+        .call_method(
+            Some("dev.kairo.Shell"),
+            "/dev/kairo/Shell",
+            Some("dev.kairo.Shell1"),
+            "Screenshot",
+            &(),
+        )
+        .await?
+        .body()
+        .deserialize()?;
+    Ok(PathBuf::from(path))
 }
 
 /// Captures every monitor without user interaction and returns the PNG the

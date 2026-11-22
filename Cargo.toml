@@ -33,6 +33,10 @@ tempfile = "3"
 # Bundled: FTS5 with the trigram tokenizer, whatever the distro ships.
 rusqlite = { version = "0.40", features = ["bundled"] }
 blake3 = "1.8"
+# ONNX Runtime, downloaded at build time (checksum-pinned) and linked
+# statically into kairo-ocr; rustls avoids needing OpenSSL headers.
+ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "download-binaries", "tls-rustls", "api-31"] }
+image = { version = "0.25", default-features = false, features = ["png"] }
 
 # Version floor follows Ubuntu 24.04 LTS (see docs/PLAN.md §2).
 gtk = { package = "gtk4", version = "0.9", features = ["v4_14"] }
@@ -56,4 +60,11 @@ strip = true
 
 # Emoji search runs over ~9k entries per keystroke; keep it fast in dev builds.
 [profile.dev.package.kairo-emoji]
+opt-level = 3
+
+# OCR preprocessing loops over every pixel; unoptimised they take seconds.
+[profile.dev.package.kairo-ocr]
+opt-level = 3
+
+[profile.dev.package.image]
 opt-level = 3

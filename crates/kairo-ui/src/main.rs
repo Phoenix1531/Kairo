@@ -12,9 +12,10 @@ mod daemon;
 mod emoji_picker;
 mod pages;
 mod paste;
-mod placeholder;
+mod screen;
 mod shell;
 mod shortcuts;
+mod text_extractor;
 mod widgets;
 
 use adw::prelude::*;
@@ -37,11 +38,15 @@ fn parse_args(args: &[String]) -> Result<Request, String> {
     }
 }
 
-/// Whether a utility does real work yet, rather than showing a placeholder.
+/// Whether a utility does real work yet. Every V1 utility does; V2 ones will
+/// be added to `UtilityId` before they are built.
 pub fn implemented(id: UtilityId) -> bool {
     matches!(
         id,
-        UtilityId::ColorPicker | UtilityId::EmojiPicker | UtilityId::Clipboard
+        UtilityId::ColorPicker
+            | UtilityId::EmojiPicker
+            | UtilityId::Clipboard
+            | UtilityId::TextExtractor
     )
 }
 
@@ -52,7 +57,7 @@ pub fn launch(app: &adw::Application, id: UtilityId) {
         UtilityId::ColorPicker => color_picker::start(app),
         UtilityId::EmojiPicker => emoji_picker::present(app),
         UtilityId::Clipboard => clipboard_history::present(app),
-        _ => placeholder::present(app, id),
+        UtilityId::TextExtractor => text_extractor::start(app),
     }
 }
 

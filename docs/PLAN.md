@@ -218,6 +218,18 @@ often light-on-dark, and full of code and UI labels. Winning here is the product
   "copy as single line", language packs downloaded on demand (never bundled
   beyond English).
 - Fully offline. Nothing leaves the machine.
+- Status (2026-11-23): prototype working, benchmark not built yet (the user
+  chose prototype first). `kairo-ocr` worker runs PP-OCRv5 mobile detection +
+  English recognition (official PaddlePaddle ONNX exports, Apache-2.0) on
+  ONNX Runtime 1.31 via `ort`, linked statically. Models live in
+  `$XDG_DATA_HOME/kairo/models/{det,rec-en}` (downloaded by hand for now).
+  Axis-aligned DB boxes (screen text is horizontal), auto-invert, 2× upscale
+  of small regions, width-bucketed recognition batches, layout with
+  indentation and paragraph gaps. On rendered samples: prose and code 0% CER,
+  12 px terminal text ~2%. On the dev box (i5-4210U, 2 cores, 2014) a small
+  region takes ~0.3 s model load + 0.3–0.8 s reading; recognition cost grows
+  with line width. Next: benchmark, keep the worker warm, recognise lines in
+  parallel, model download in the hub, QR codes.
 
 **Benchmark (`bench/ocr-eval`) — built in M0, before the feature:**
 - Dataset: real screenshots across GTK/Qt/Electron apps, browsers, terminals,

@@ -12,7 +12,7 @@ use gtk::{cairo, gdk, glib};
 use kairo_color::{Format, Rgb};
 use kairo_config::Config;
 
-use super::pixels::Pixels;
+use crate::screen::{self, Pixels};
 
 pub const WINDOW_NAME: &str = "kairo-color-picker";
 
@@ -32,6 +32,7 @@ struct View {
     /// Logical size of the monitor.
     size: (f64, f64),
     fixed: gtk::Fixed,
+    glow: gtk::DrawingArea,
     loupe: gtk::Box,
     grid: gtk::DrawingArea,
     swatch: gtk::DrawingArea,
@@ -51,6 +52,8 @@ struct Picker {
     zoom: Cell<usize>,
     detail_format: Format,
     on_pick: RefCell<Option<OnPick>>,
+    /// Freeze-frame intro, 0 → 1.
+    intro: Cell<f64>,
 }
 
 pub fn present(
@@ -59,7 +62,7 @@ pub fn present(
     on_pick: impl FnOnce(&adw::Application, Option<Rgb>) + 'static,
 ) {
     let pixels = Pixels::from_texture(&texture);
-    let monitors = monitors();
+    let monitors = screen::monitors();
 
     // The capture spans every monitor's logical layout.
     let (x0, y0, x1, y1) = monitors.iter().map(|m| m.geometry()).fold(
@@ -95,6 +98,7 @@ pub fn present(
         zoom: Cell::new(DEFAULT_ZOOM),
         detail_format,
         on_pick: RefCell::new(Some(Box::new(on_pick))),
+        intro: Cell::new(0.0),
     });
 
     let single = monitors.len() <= 1;
@@ -130,20 +134,21 @@ pub fn present(
         picker.views.borrow_mut().push(view);
     }
 
+    if let Some(first) = picker.views.borrow().first() {
+        let weak = Rc::downgrade(&picker);
+        screen::play_intro(&first.window, move |progress| {
+            if let Some(picker) = weak.upgrade() {
+                picker.intro.set(progress);
+                for view in picker.views.borrow().iter() {
+                    view.glow.queue_draw();
+                }
+            }
+        });
+    }
     for view in picker.views.borrow().iter() {
         view.window.present();
     }
     picker.refresh();
-}
-
-fn monitors() -> Vec<gdk::Monitor> {
-    let Some(display) = gdk::Display::default() else {
-        return Vec::new();
-    };
-    let list = display.monitors();
-    (0..list.n_items())
-        .filter_map(|i| list.item(i).and_downcast::<gdk::Monitor>())
-        .collect()
 }
 
 fn build_view(
@@ -198,7 +203,9 @@ fn build_view(
     let fixed = gtk::Fixed::builder().can_target(false).build();
     fixed.put(&loupe, 0.0, 0.0);
 
+    let glow = gtk::DrawingArea::builder().can_target(false).build();
     let overlay = gtk::Overlay::builder().child(&picture).build();
+    overlay.add_overlay(&glow);
     overlay.add_overlay(&fixed);
     overlay.set_cursor_from_name(Some("crosshair"));
 
@@ -211,6 +218,8 @@ fn build_view(
         .build();
     window.set_widget_name(WINDOW_NAME);
 
+    let p = picker.clone();
+    glow.set_draw_func(move |_, cr, w, h| screen::draw_edge_glow(cr, w, h, p.intro.get()));
     let p = picker.clone();
     grid.set_draw_func(move |_, cr, w, _| p.draw_grid(cr, w));
     let p = picker.clone();
@@ -270,6 +279,7 @@ fn build_view(
         origin,
         size: (f64::from(geometry.width()), f64::from(geometry.height())),
         fixed,
+        glow,
         loupe,
         grid,
         swatch,

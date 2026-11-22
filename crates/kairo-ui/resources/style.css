@@ -445,3 +445,18 @@ button.clip-pin.pinned {
   font-size: 0.85em;
   color: alpha(@mist, 0.6);
 }
+
+/* ---------- Text Extractor ---------- */
+
+.ocr-status {
+  background: alpha(@obsidian, 0.92);
+  color: @mist;
+  font-weight: 600;
+  padding: 9px 16px;
+  border-radius: 999px;
+  border: 1px solid alpha(@iris, 0.45);
+}
+
+textview.ocr-result {
+  font-size: 1.05em;
+}
