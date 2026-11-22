@@ -7,8 +7,13 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
+ashpd.workspace = true
 kairo-core.workspace = true
 zbus.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+tokio.workspace = true
 
 [lints]
 workspace = true

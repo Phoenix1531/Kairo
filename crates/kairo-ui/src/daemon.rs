@@ -3,7 +3,6 @@
 use std::future::Future;
 
 use gtk::gio;
-use kairo_core::UtilityId;
 use kairo_ipc::DaemonProxy;
 use kairo_platform::Portals;
 
@@ -24,29 +23,6 @@ where
     .await
     .ok()
     .flatten()
-}
-
-const NOT_RUNNING: &str = "Kairo's background service isn't running. Start it from Settings.";
-
-fn describe(error: zbus::Error) -> String {
-    match error {
-        // Show the daemon's own message, not the D-Bus error name.
-        zbus::Error::MethodError(_, Some(message), _) => message,
-        other => other.to_string(),
-    }
-}
-
-pub async fn trigger(id: UtilityId) -> Result<(), String> {
-    run_async(async move {
-        let conn = zbus::Connection::session().await.map_err(describe)?;
-        let proxy = DaemonProxy::new(&conn).await.map_err(describe)?;
-        if proxy.version().await.is_err() {
-            return Err(NOT_RUNNING.to_owned());
-        }
-        proxy.trigger(id.as_str()).await.map_err(describe)
-    })
-    .await
-    .unwrap_or_else(|| Err("could not reach D-Bus".to_owned()))
 }
 
 /// Best effort: if the daemon is not running it reads the file on start.

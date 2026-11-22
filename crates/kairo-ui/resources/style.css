@@ -263,3 +263,55 @@ switch:checked {
 switch:checked > slider {
   background: white;
 }
+
+/* ---------- Color Picker ---------- */
+
+window.picker-overlay {
+  background: black;
+}
+
+.loupe {
+  background: alpha(@obsidian, 0.94);
+  border: 1px solid alpha(@mist, 0.16);
+  border-radius: 16px;
+  padding: 8px;
+  box-shadow: 0 10px 28px alpha(black, 0.55);
+}
+
+.loupe-hex {
+  font-family: monospace;
+  font-weight: 700;
+  font-size: 1.05em;
+}
+
+.loupe-detail {
+  font-family: monospace;
+  font-size: 0.82em;
+  color: alpha(@mist, 0.7);
+}
+
+.editor-hex {
+  font-family: monospace;
+  font-size: 1.8em;
+  font-weight: 800;
+}
+
+.editor-hex.on-light {
+  color: #15191F;
+}
+
+.editor-hex.on-dark {
+  color: white;
+}
+
+button.history-swatch {
+  padding: 3px;
+  min-width: 0;
+  min-height: 0;
+  border-radius: 10px;
+}
+
+flowbox.history-swatches > flowboxchild {
+  padding: 0;
+  background: none;
+}

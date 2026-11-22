@@ -9,6 +9,7 @@ rust-version = "1.85"
 publish = false
 
 [workspace.dependencies]
+kairo-color = { path = "crates/kairo-color" }
 kairo-core = { path = "crates/kairo-core" }
 kairo-config = { path = "crates/kairo-config" }
 kairo-ipc = { path = "crates/kairo-ipc" }
@@ -22,6 +23,7 @@ toml = "0.8"
 directories = "6"
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal", "sync", "process"] }
 zbus = { version = "5", default-features = false, features = ["tokio"] }
+ashpd = { version = "0.12", default-features = false, features = ["tokio"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 tempfile = "3"

@@ -158,6 +158,11 @@ it proves the platform layer.
   (`rgb({r} {g} {b} / {a})`). History with palette export (CSS vars, JSON, GPL).
 - Correctness: sample in physical pixels under fractional scaling; test at 1.0,
   1.25, 1.5, 2.0 scale.
+- Status (2026-11-22): implemented on the Screenshot portal. Measured capture
+  latency on GNOME 46 is 1.1–1.6 s (Shell flash + PNG encode), well over the
+  hotkey budget. Fast path: capture in-process via the Kairo GNOME Shell
+  extension. Note GNOME grants non-interactive screenshots per cgroup app id;
+  kairod-launched UI runs unidentified and is allowed.
 
 ### Emoji & Symbol Picker
 - Data compiled at build time from Unicode `emoji-test.txt`, CLDR annotations

@@ -2,6 +2,8 @@
 //! provided there. This encodes the matrix in docs/PLAN.md §1; backends that
 //! actually implement the capabilities will live alongside it.
 
+pub mod capture;
+
 use std::fmt;
 
 use kairo_core::Capability;

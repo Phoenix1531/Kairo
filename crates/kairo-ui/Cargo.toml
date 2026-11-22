@@ -7,6 +7,7 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
+kairo-color.workspace = true
 kairo-core.workspace = true
 kairo-config.workspace = true
 kairo-ipc.workspace = true

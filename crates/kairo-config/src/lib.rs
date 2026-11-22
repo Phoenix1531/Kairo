@@ -7,6 +7,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::{fs, io};
 
+pub use kairo_color::Format as ColorFormat;
 use kairo_core::UtilityId;
 use serde::{Deserialize, Serialize};
 
@@ -34,6 +35,26 @@ pub struct Config {
     pub utilities: BTreeMap<UtilityId, UtilityConfig>,
     #[serde(rename = "text-extractor")]
     pub text_extractor: TextExtractorConfig,
+    #[serde(rename = "color-picker")]
+    pub color_picker: ColorPickerConfig,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ColorPickerConfig {
+    /// Format copied to the clipboard as soon as a color is picked.
+    pub copy_format: ColorFormat,
+    /// Show the editor (all formats, history) after picking.
+    pub open_editor: bool,
+}
+
+impl Default for ColorPickerConfig {
+    fn default() -> Self {
+        Self {
+            copy_format: ColorFormat::Hex,
+            open_editor: true,
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -80,6 +101,7 @@ impl Default for Config {
                 .map(|id| (id, UtilityConfig::default_for(id)))
                 .collect(),
             text_extractor: TextExtractorConfig::default(),
+            color_picker: ColorPickerConfig::default(),
         }
     }
 }
@@ -164,18 +186,66 @@ impl Config {
     /// Writes atomically (temp file + rename) so a crash never leaves a
     /// half-written config that the daemon would fail to parse.
     pub fn save_to(&self, path: &Path) -> Result<(), ConfigError> {
-        let text = toml::to_string_pretty(self)?;
-        let write_err = |source| ConfigError::Write {
-            path: path.to_owned(),
-            source,
-        };
-        let dir = path.parent().unwrap_or(Path::new("."));
-        fs::create_dir_all(dir).map_err(write_err)?;
-        let tmp = path.with_extension("toml.tmp");
-        let mut file = fs::File::create(&tmp).map_err(write_err)?;
-        file.write_all(text.as_bytes()).map_err(write_err)?;
-        file.sync_all().map_err(write_err)?;
-        fs::rename(&tmp, path).map_err(write_err)
+        write_atomic(path, &toml::to_string_pretty(self)?)
+    }
+}
+
+/// Writes via temp file + rename so a crash never leaves a half-written file
+/// that the daemon or UI would fail to parse.
+fn write_atomic(path: &Path, text: &str) -> Result<(), ConfigError> {
+    let write_err = |source| ConfigError::Write {
+        path: path.to_owned(),
+        source,
+    };
+    let dir = path.parent().unwrap_or(Path::new("."));
+    fs::create_dir_all(dir).map_err(write_err)?;
+    let tmp = path.with_extension("toml.tmp");
+    let mut file = fs::File::create(&tmp).map_err(write_err)?;
+    file.write_all(text.as_bytes()).map_err(write_err)?;
+    file.sync_all().map_err(write_err)?;
+    fs::rename(&tmp, path).map_err(write_err)
+}
+
+/// Recently picked colors, newest first. Stored as state in
+/// `$XDG_DATA_HOME/kairo/color-history.toml`, separate from settings.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ColorHistory {
+    /// `#RRGGBB` strings.
+    pub colors: Vec<String>,
+}
+
+impl ColorHistory {
+    pub const MAX: usize = 24;
+
+    pub fn default_path() -> Result<PathBuf, ConfigError> {
+        directories::ProjectDirs::from("dev", "kairo", "kairo")
+            .map(|dirs| dirs.data_dir().join("color-history.toml"))
+            .ok_or(ConfigError::NoConfigDir)
+    }
+
+    /// Loads history; a missing or unreadable file is just an empty history.
+    pub fn load() -> Self {
+        Self::default_path()
+            .ok()
+            .and_then(|path| fs::read_to_string(path).ok())
+            .and_then(|text| toml::from_str(&text).ok())
+            .unwrap_or_default()
+    }
+
+    pub fn save(&self) -> Result<(), ConfigError> {
+        self.save_to(&Self::default_path()?)
+    }
+
+    pub fn save_to(&self, path: &Path) -> Result<(), ConfigError> {
+        write_atomic(path, &toml::to_string_pretty(self)?)
+    }
+
+    /// Moves `hex` to the front, dropping duplicates and the oldest overflow.
+    pub fn push(&mut self, hex: &str) {
+        self.colors.retain(|c| !c.eq_ignore_ascii_case(hex));
+        self.colors.insert(0, hex.to_owned());
+        self.colors.truncate(Self::MAX);
     }
 }
 
@@ -209,6 +279,47 @@ mod tests {
         assert!(!config.utility(UtilityId::ColorPicker).enabled);
         assert!(config.utility(UtilityId::EmojiPicker).enabled);
         assert_eq!(config.general, General::default());
+    }
+
+    #[test]
+    fn color_picker_format_round_trips() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("config.toml");
+        fs::write(&path, "[color-picker]\ncopy_format = \"oklch\"\n").unwrap();
+        let config = Config::load_from(&path).unwrap();
+        assert_eq!(config.color_picker.copy_format, ColorFormat::Oklch);
+        assert!(config.color_picker.open_editor);
+        config.save_to(&path).unwrap();
+        assert!(
+            fs::read_to_string(&path)
+                .unwrap()
+                .contains("copy_format = \"oklch\"")
+        );
+    }
+
+    #[test]
+    fn history_dedupes_and_caps() {
+        let mut history = ColorHistory::default();
+        for i in 0..30 {
+            history.push(&format!("#0000{i:02X}"));
+        }
+        history.push("#00001d");
+        assert_eq!(history.colors.len(), ColorHistory::MAX);
+        assert_eq!(history.colors[0], "#00001d");
+        assert_eq!(
+            history
+                .colors
+                .iter()
+                .filter(|c| c.eq_ignore_ascii_case("#00001D"))
+                .count(),
+            1
+        );
+
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("history.toml");
+        history.save_to(&path).unwrap();
+        let loaded: ColorHistory = toml::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+        assert_eq!(loaded, history);
     }
 
     #[test]

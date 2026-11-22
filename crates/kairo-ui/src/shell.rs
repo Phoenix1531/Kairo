@@ -257,11 +257,15 @@ impl Shell {
         &self.enable_actions[&id]
     }
 
-    /// Persists the config and asks the daemon to pick it up.
+    /// Persists the config, updates desktop shortcuts and asks the daemon to
+    /// pick it up.
     pub fn save(&self) {
         if let Err(e) = self.config.borrow().save() {
             self.toast(&e.to_string());
             return;
+        }
+        if let Err(e) = crate::shortcuts::sync(&self.config.borrow()) {
+            self.toast(&e);
         }
         glib::spawn_future_local(daemon::reload_config());
     }
@@ -277,13 +281,15 @@ impl Shell {
         });
     }
 
+    /// Runs a utility directly in this process, honouring its enabled switch.
     pub fn trigger(self: &Rc<Self>, id: UtilityId) {
-        let weak = self.weak();
-        glib::spawn_future_local(async move {
-            if let (Err(message), Some(shell)) = (daemon::trigger(id).await, weak.upgrade()) {
-                shell.toast(&message);
-            }
-        });
+        if !self.is_enabled(id) {
+            self.toast(&format!("{} is turned off", id.display_name()));
+            return;
+        }
+        if let Some(app) = self.window.application().and_downcast::<adw::Application>() {
+            crate::launch(&app, id);
+        }
     }
 
     /// Calls `f` with the portal probe result, probing once per window.

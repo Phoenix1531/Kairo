@@ -17,7 +17,11 @@ pub type UtilityRow = (String, String, bool);
 )]
 pub trait Daemon {
     /// Runs a utility, e.g. `color-picker`. Fails if it is unknown or disabled.
-    fn trigger(&self, utility: &str) -> zbus::Result<()>;
+    ///
+    /// `activation_token` is the caller's `XDG_ACTIVATION_TOKEN` (or X11
+    /// startup id), or empty. Passing it on lets the compositor give the
+    /// utility's window focus instead of treating it as focus stealing.
+    fn trigger(&self, utility: &str, activation_token: &str) -> zbus::Result<()>;
 
     fn list_utilities(&self) -> zbus::Result<Vec<UtilityRow>>;
 

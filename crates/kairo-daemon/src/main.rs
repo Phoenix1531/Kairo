@@ -22,7 +22,7 @@ struct Daemon {
 
 #[zbus::interface(name = "dev.kairo.Daemon1")]
 impl Daemon {
-    async fn trigger(&self, utility: &str) -> fdo::Result<()> {
+    async fn trigger(&self, utility: &str, activation_token: &str) -> fdo::Result<()> {
         let id: UtilityId = utility
             .parse()
             .map_err(|e: kairo_core::UnknownUtility| fdo::Error::InvalidArgs(e.to_string()))?;
@@ -32,8 +32,18 @@ impl Daemon {
         info!(%id, "trigger");
         // The UI is a single GApplication instance: if one is already running
         // this hands the request to it, otherwise it starts a new one.
-        tokio::process::Command::new(&self.ui_binary)
-            .args(["--utility", id.as_str()])
+        let mut command = tokio::process::Command::new(&self.ui_binary);
+        command.args(["--utility", id.as_str()]);
+        // GTK reads the token from the environment, both when starting fresh
+        // and when forwarding to an already-running instance.
+        for var in ["XDG_ACTIVATION_TOKEN", "DESKTOP_STARTUP_ID"] {
+            command.env_remove(var);
+        }
+        if !activation_token.is_empty() {
+            command.env("XDG_ACTIVATION_TOKEN", activation_token);
+            command.env("DESKTOP_STARTUP_ID", activation_token);
+        }
+        command
             .spawn()
             .map_err(|e| fdo::Error::SpawnFailed(format!("{}: {e}", self.ui_binary.display())))?;
         Ok(())

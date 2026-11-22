@@ -1,0 +1,13 @@
+[package]
+name = "kairo-color"
+description = "Color conversions and formatting for Kairo's Color Picker"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde.workspace = true
+
+[lints]
+workspace = true

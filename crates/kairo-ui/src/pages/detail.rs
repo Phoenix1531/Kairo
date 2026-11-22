@@ -4,6 +4,7 @@ use std::rc::{Rc, Weak};
 
 use adw::prelude::*;
 use gtk::glib;
+use kairo_color::Format;
 use kairo_config::TextExtractorConfig;
 use kairo_core::{Capability, UtilityId};
 use kairo_platform::{Compositor, Support};
@@ -86,8 +87,10 @@ fn general(shell: &Rc<Shell>, id: UtilityId) -> gtk::ScrolledWindow {
     header.append(&switch);
     body.append(&header);
 
-    if id == UtilityId::TextExtractor {
-        body.append(&text_extractor_options(shell));
+    match id {
+        UtilityId::TextExtractor => body.append(&text_extractor_options(shell)),
+        UtilityId::ColorPicker => body.append(&color_picker_options(shell)),
+        _ => {}
     }
     body.append(&availability(shell, id));
     scroller
@@ -159,6 +162,72 @@ fn switch_row(
     row.add_prefix(&widgets::icon(icon, 22));
     row.add_suffix(&switch);
     row
+}
+
+fn color_picker_options(shell: &Rc<Shell>) -> adw::PreferencesGroup {
+    let group = adw::PreferencesGroup::builder().title("Behavior").build();
+    let current = shell.config.borrow().color_picker.clone();
+
+    let labels: Vec<&str> = Format::ALL.iter().map(|f| f.label()).collect();
+    let format_row = adw::ComboRow::builder()
+        .title("Copy format")
+        .subtitle("Copied to the clipboard as soon as you pick")
+        .model(&gtk::StringList::new(&labels))
+        .selected(
+            Format::ALL
+                .iter()
+                .position(|f| *f == current.copy_format)
+                .unwrap_or(0) as u32,
+        )
+        .build();
+    format_row.add_prefix(&widgets::icon("kairo-copy", 22));
+    let weak = shell.weak();
+    format_row.connect_selected_notify(move |row| {
+        let (Some(shell), Some(format)) =
+            (weak.upgrade(), Format::ALL.get(row.selected() as usize))
+        else {
+            return;
+        };
+        shell.config.borrow_mut().color_picker.copy_format = *format;
+        shell.save();
+    });
+    group.add(&format_row);
+
+    let editor = gtk::Switch::builder()
+        .active(current.open_editor)
+        .valign(gtk::Align::Center)
+        .build();
+    let weak = shell.weak();
+    editor.connect_active_notify(move |switch| {
+        if let Some(shell) = weak.upgrade() {
+            shell.config.borrow_mut().color_picker.open_editor = switch.is_active();
+            shell.save();
+        }
+    });
+    let editor_row = adw::ActionRow::builder()
+        .title("Open editor after picking")
+        .subtitle("Show every format, contrast and history")
+        .activatable_widget(&editor)
+        .build();
+    editor_row.add_prefix(&widgets::icon("kairo-eye", 22));
+    editor_row.add_suffix(&editor);
+    group.add(&editor_row);
+
+    let pick = adw::ActionRow::builder()
+        .title("Pick a color now")
+        .subtitle("Click to pick · arrows nudge · scroll zooms · Esc cancels")
+        .activatable(true)
+        .build();
+    pick.add_prefix(&widgets::icon("kairo-color-picker", 22));
+    pick.add_suffix(&gtk::Image::from_icon_name("go-next-symbolic"));
+    let weak = shell.weak();
+    pick.connect_activated(move |_| {
+        if let Some(shell) = weak.upgrade() {
+            shell.trigger(UtilityId::ColorPicker);
+        }
+    });
+    group.add(&pick);
+    group
 }
 
 fn availability(shell: &Rc<Shell>, id: UtilityId) -> adw::PreferencesGroup {
@@ -240,6 +309,15 @@ fn shortcuts(shell: &Rc<Shell>, id: UtilityId) -> gtk::ScrolledWindow {
     }
     shortcut_group.add(&row);
     body.append(&shortcut_group);
+
+    if crate::shortcuts::managed() {
+        shortcut_group.set_description(Some(if crate::implemented(id) {
+            "Registered in GNOME's keyboard settings while this utility is turned on."
+        } else {
+            "Registered in GNOME's keyboard settings once this utility is available."
+        }));
+        return scroller;
+    }
 
     let command = format!("kairo trigger {id}");
     let setup = adw::PreferencesGroup::builder()

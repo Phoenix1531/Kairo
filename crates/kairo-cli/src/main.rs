@@ -37,7 +37,10 @@ enum Command {
 async fn main() -> anyhow::Result<()> {
     match Cli::parse().command {
         Command::Trigger { utility } => {
-            daemon().await?.trigger(utility.as_str()).await?;
+            let token = std::env::var("XDG_ACTIVATION_TOKEN")
+                .or_else(|_| std::env::var("DESKTOP_STARTUP_ID"))
+                .unwrap_or_default();
+            daemon().await?.trigger(utility.as_str(), &token).await?;
         }
         Command::List => {
             for (id, name, enabled) in daemon().await?.list_utilities().await? {

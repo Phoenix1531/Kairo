@@ -6,10 +6,12 @@
 //! `general.ui_keep_warm_secs`, then exits (docs/PLAN.md §2).
 
 mod catalog;
+mod color_picker;
 mod daemon;
 mod pages;
 mod placeholder;
 mod shell;
+mod shortcuts;
 mod widgets;
 
 use adw::prelude::*;
@@ -32,6 +34,20 @@ fn parse_args(args: &[String]) -> Result<Request, String> {
     }
 }
 
+/// Whether a utility does real work yet, rather than showing a placeholder.
+pub fn implemented(id: UtilityId) -> bool {
+    matches!(id, UtilityId::ColorPicker)
+}
+
+/// Runs a utility in this process. Callers have already checked that it is
+/// enabled (the command line handler, the hub for its own buttons).
+pub fn launch(app: &adw::Application, id: UtilityId) {
+    match id {
+        UtilityId::ColorPicker => color_picker::start(app),
+        _ => placeholder::present(app, id),
+    }
+}
+
 fn main() -> glib::ExitCode {
     // Must happen before startup: GtkApplication loads style.css and the icon
     // theme from the resource path derived from APP_ID.
@@ -39,14 +55,25 @@ fn main() -> glib::ExitCode {
 
     let keep_warm_secs = Config::load().unwrap_or_default().general.ui_keep_warm_secs;
 
+    #[allow(unused_mut)]
+    let mut flags = gio::ApplicationFlags::HANDLES_COMMAND_LINE;
+    // Development aid: run beside an installed Kairo instead of handing the
+    // request to it (used for previews and side-by-side testing).
+    #[cfg(debug_assertions)]
+    if std::env::var_os("KAIRO_NON_UNIQUE").is_some() {
+        flags |= gio::ApplicationFlags::NON_UNIQUE;
+    }
     let app = adw::Application::builder()
         .application_id(APP_ID)
-        .flags(gio::ApplicationFlags::HANDLES_COMMAND_LINE)
+        .flags(flags)
         .build();
     app.set_inactivity_timeout(u32::try_from(keep_warm_secs * 1000).unwrap_or(u32::MAX));
     // The Eclipse palette is dark-only.
     app.connect_startup(|_| {
-        adw::StyleManager::default().set_color_scheme(adw::ColorScheme::ForceDark)
+        adw::StyleManager::default().set_color_scheme(adw::ColorScheme::ForceDark);
+        if let Err(e) = shortcuts::sync(&Config::load().unwrap_or_default()) {
+            eprintln!("{e}");
+        }
     });
 
     app.connect_command_line(|app, cmdline| {
@@ -58,7 +85,13 @@ fn main() -> glib::ExitCode {
             .collect();
         match parse_args(&args) {
             Ok(Request::Hub) => shell::present(app),
-            Ok(Request::Utility(id)) => placeholder::present(app, id),
+            Ok(Request::Utility(id)) => {
+                // Shortcuts and the daemon both land here; a utility switched
+                // off in the hub stays off.
+                if Config::load().unwrap_or_default().utility(id).enabled {
+                    launch(app, id);
+                }
+            }
             Err(message) => {
                 eprintln!("{message}");
                 return 1;
