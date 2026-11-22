@@ -1,0 +1,10 @@
+[package]
+name = "kairo-emoji"
+description = "Emoji and symbol data (Unicode 15.1, CLDR 45) and search for Kairo's picker"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true

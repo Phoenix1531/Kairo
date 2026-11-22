@@ -906,6 +906,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "kairo-emoji"
+version = "0.1.0"
+
+[[package]]
 name = "kairo-ipc"
 version = "0.1.0"
 dependencies = [
@@ -932,6 +936,7 @@ dependencies = [
  "kairo-color",
  "kairo-config",
  "kairo-core",
+ "kairo-emoji",
  "kairo-ipc",
  "kairo-platform",
  "libadwaita",

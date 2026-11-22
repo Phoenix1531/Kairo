@@ -26,6 +26,13 @@ pub fn sync(config: &Config) -> Result<(), String> {
     if !managed() {
         return Ok(());
     }
+    // Side-by-side dev instances may run with a private XDG_CONFIG_HOME,
+    // where dconf reads an empty database; writing that view back would
+    // drop the user's other shortcuts.
+    #[cfg(debug_assertions)]
+    if std::env::var_os("KAIRO_NON_UNIQUE").is_some() {
+        return Ok(());
+    }
     let command = launcher()?;
     let media_keys = gio::Settings::new(MEDIA_KEYS);
     let before: Vec<String> = media_keys

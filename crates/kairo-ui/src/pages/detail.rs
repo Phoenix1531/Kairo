@@ -90,6 +90,7 @@ fn general(shell: &Rc<Shell>, id: UtilityId) -> gtk::ScrolledWindow {
     match id {
         UtilityId::TextExtractor => body.append(&text_extractor_options(shell)),
         UtilityId::ColorPicker => body.append(&color_picker_options(shell)),
+        UtilityId::EmojiPicker => body.append(&emoji_picker_options(shell)),
         _ => {}
     }
     body.append(&availability(shell, id));
@@ -227,6 +228,74 @@ fn color_picker_options(shell: &Rc<Shell>) -> adw::PreferencesGroup {
         }
     });
     group.add(&pick);
+    group
+}
+
+fn emoji_picker_options(shell: &Rc<Shell>) -> adw::PreferencesGroup {
+    let group = adw::PreferencesGroup::builder().title("Behavior").build();
+    let current = shell.config.borrow().emoji_picker.clone();
+
+    let paste = gtk::Switch::builder()
+        .active(current.paste)
+        .valign(gtk::Align::Center)
+        .build();
+    let weak = shell.weak();
+    paste.connect_active_notify(move |switch| {
+        if let Some(shell) = weak.upgrade() {
+            shell.config.borrow_mut().emoji_picker.paste = switch.is_active();
+            shell.save();
+        }
+    });
+    let paste_row = adw::ActionRow::builder()
+        .title("Paste into the active app")
+        .subtitle(
+            "Presses Ctrl+V after copying. The desktop asks once for keyboard \
+             access; terminals need Ctrl+Shift+V instead.",
+        )
+        .activatable_widget(&paste)
+        .build();
+    paste_row.add_prefix(&widgets::icon("kairo-keyboard", 22));
+    paste_row.add_suffix(&paste);
+    group.add(&paste_row);
+
+    const TONES: [&str; 6] = [
+        "Default",
+        "Light",
+        "Medium-light",
+        "Medium",
+        "Medium-dark",
+        "Dark",
+    ];
+    let tone_row = adw::ComboRow::builder()
+        .title("Skin tone")
+        .subtitle("Used for people and hand emoji")
+        .model(&gtk::StringList::new(&TONES))
+        .selected(u32::from(current.skin_tone.min(5)))
+        .build();
+    tone_row.add_prefix(&widgets::icon("kairo-emoji", 22));
+    let weak = shell.weak();
+    tone_row.connect_selected_notify(move |row| {
+        if let Some(shell) = weak.upgrade() {
+            shell.config.borrow_mut().emoji_picker.skin_tone = row.selected().min(5) as u8;
+            shell.save();
+        }
+    });
+    group.add(&tone_row);
+
+    let open = adw::ActionRow::builder()
+        .title("Open the picker now")
+        .subtitle("Type to search · arrows move · Enter inserts · Esc closes")
+        .activatable(true)
+        .build();
+    open.add_prefix(&widgets::icon("kairo-emoji", 22));
+    open.add_suffix(&gtk::Image::from_icon_name("go-next-symbolic"));
+    let weak = shell.weak();
+    open.connect_activated(move |_| {
+        if let Some(shell) = weak.upgrade() {
+            shell.trigger(UtilityId::EmojiPicker);
+        }
+    });
+    group.add(&open);
     group
 }
 

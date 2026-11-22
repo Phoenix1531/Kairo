@@ -37,6 +37,26 @@ pub struct Config {
     pub text_extractor: TextExtractorConfig,
     #[serde(rename = "color-picker")]
     pub color_picker: ColorPickerConfig,
+    #[serde(rename = "emoji-picker")]
+    pub emoji_picker: EmojiPickerConfig,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct EmojiPickerConfig {
+    /// 0 = default yellow, 1–5 = light to dark.
+    pub skin_tone: u8,
+    /// Paste into the focused app after picking, not just copy.
+    pub paste: bool,
+}
+
+impl Default for EmojiPickerConfig {
+    fn default() -> Self {
+        Self {
+            skin_tone: 0,
+            paste: true,
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -102,6 +122,7 @@ impl Default for Config {
                 .collect(),
             text_extractor: TextExtractorConfig::default(),
             color_picker: ColorPickerConfig::default(),
+            emoji_picker: EmojiPickerConfig::default(),
         }
     }
 }
@@ -127,7 +148,7 @@ impl UtilityConfig {
     fn default_for(id: UtilityId) -> Self {
         let shortcut = match id {
             UtilityId::ColorPicker => "<Super><Shift>c",
-            UtilityId::EmojiPicker => "<Super>period",
+            UtilityId::EmojiPicker => "<Control>period",
             UtilityId::Clipboard => "<Super>v",
             UtilityId::TextExtractor => "<Super><Shift>t",
         };
@@ -219,9 +240,7 @@ impl ColorHistory {
     pub const MAX: usize = 24;
 
     pub fn default_path() -> Result<PathBuf, ConfigError> {
-        directories::ProjectDirs::from("dev", "kairo", "kairo")
-            .map(|dirs| dirs.data_dir().join("color-history.toml"))
-            .ok_or(ConfigError::NoConfigDir)
+        data_path("color-history.toml")
     }
 
     /// Loads history; a missing or unreadable file is just an empty history.
@@ -247,6 +266,88 @@ impl ColorHistory {
         self.colors.insert(0, hex.to_owned());
         self.colors.truncate(Self::MAX);
     }
+}
+
+/// Emoji and symbols the user has picked, most recent first, with how often
+/// each was used (for ranking search results).
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct EmojiHistory {
+    pub recent: Vec<EmojiUse>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct EmojiUse {
+    /// The base entry's text (without skin tone).
+    pub text: String,
+    pub uses: u32,
+}
+
+impl EmojiHistory {
+    pub const MAX: usize = 48;
+
+    pub fn default_path() -> Result<PathBuf, ConfigError> {
+        data_path("emoji-history.toml")
+    }
+
+    /// Loads history; a missing or unreadable file is just an empty history.
+    pub fn load() -> Self {
+        Self::default_path()
+            .ok()
+            .and_then(|path| fs::read_to_string(path).ok())
+            .and_then(|text| toml::from_str(&text).ok())
+            .unwrap_or_default()
+    }
+
+    pub fn save(&self) -> Result<(), ConfigError> {
+        self.save_to(&Self::default_path()?)
+    }
+
+    pub fn save_to(&self, path: &Path) -> Result<(), ConfigError> {
+        write_atomic(path, &toml::to_string_pretty(self)?)
+    }
+
+    /// Counts a use of `text` and moves it to the front.
+    pub fn push(&mut self, text: &str) {
+        let uses = self
+            .recent
+            .iter()
+            .position(|u| u.text == text)
+            .map_or(0, |at| self.recent.remove(at).uses);
+        self.recent.insert(
+            0,
+            EmojiUse {
+                text: text.to_owned(),
+                uses: uses.saturating_add(1),
+            },
+        );
+        self.recent.truncate(Self::MAX);
+    }
+
+    pub fn uses(&self, text: &str) -> u32 {
+        self.recent
+            .iter()
+            .find(|u| u.text == text)
+            .map_or(0, |u| u.uses)
+    }
+}
+
+/// A small piece of state kept in `$XDG_DATA_HOME/kairo/<name>`, such as a
+/// portal restore token. Missing or unreadable means `None`.
+pub fn load_state(name: &str) -> Option<String> {
+    let text = fs::read_to_string(data_path(name).ok()?).ok()?;
+    let text = text.trim();
+    (!text.is_empty()).then(|| text.to_owned())
+}
+
+pub fn save_state(name: &str, value: &str) -> Result<(), ConfigError> {
+    write_atomic(&data_path(name)?, value)
+}
+
+fn data_path(name: &str) -> Result<PathBuf, ConfigError> {
+    directories::ProjectDirs::from("dev", "kairo", "kairo")
+        .map(|dirs| dirs.data_dir().join(name))
+        .ok_or(ConfigError::NoConfigDir)
 }
 
 #[cfg(test)]
@@ -329,5 +430,26 @@ mod tests {
         fs::write(&path, "general = 3").unwrap();
         let err = Config::load_from(&path).unwrap_err();
         assert!(err.to_string().contains("config.toml"));
+    }
+
+    #[test]
+    fn emoji_history_counts_uses_and_keeps_recent_first() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("emoji-history.toml");
+        let mut history = EmojiHistory::default();
+        history.push("😀");
+        history.push("→");
+        history.push("😀");
+        assert_eq!(history.recent[0].text, "😀");
+        assert_eq!(history.uses("😀"), 2);
+        assert_eq!(history.uses("→"), 1);
+        assert_eq!(history.uses("x"), 0);
+        for i in 0..60 {
+            history.push(&i.to_string());
+        }
+        assert_eq!(history.recent.len(), EmojiHistory::MAX);
+        history.save_to(&path).unwrap();
+        let loaded: EmojiHistory = toml::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+        assert_eq!(loaded, history);
     }
 }

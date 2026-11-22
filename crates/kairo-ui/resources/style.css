@@ -315,3 +315,71 @@ flowbox.history-swatches > flowboxchild {
   padding: 0;
   background: none;
 }
+
+/* ---------- Emoji & Symbols ---------- */
+
+.emoji-tabs {
+  padding: 4px 8px;
+}
+
+button.emoji-tab {
+  font-size: 1.15em;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 0;
+  border-radius: 10px;
+}
+
+button.emoji-tab:checked {
+  background: alpha(@iris, 0.22);
+  box-shadow: inset 0 -2px @iris;
+}
+
+gridview.emoji-grid {
+  background: none;
+  padding: 4px 8px;
+}
+
+gridview.emoji-grid > child {
+  border-radius: 10px;
+  padding: 2px;
+}
+
+gridview.emoji-grid > child:selected {
+  background: alpha(@iris, 0.28);
+}
+
+.emoji-cell {
+  font-size: 24px;
+  min-width: 36px;
+  min-height: 36px;
+}
+
+.emoji-cell.symbol {
+  font-size: 22px;
+  color: @mist;
+}
+
+.emoji-footer {
+  padding: 8px 14px 10px;
+  border-top: 1px solid alpha(@slate, 0.6);
+}
+
+.emoji-preview {
+  font-size: 34px;
+  min-width: 44px;
+}
+
+.emoji-name {
+  font-weight: 600;
+}
+
+.emoji-hint {
+  font-size: 0.85em;
+  color: alpha(@mist, 0.6);
+}
+
+menubutton.tone-button > button {
+  font-size: 1.15em;
+}
+

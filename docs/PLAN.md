@@ -175,6 +175,11 @@ it proves the platform layer.
   RemoteDesktop portal (permission persisted with restore token) /
   virtual-keyboard. Always works in copy-only mode as fallback.
 - Target: open-to-first-result < 16 ms per keystroke over the full ~40k entries.
+- Status (2026-11-22): implemented. Data is Unicode 15.1 + CLDR 45 (matching
+  Ubuntu 24.04's emoji font), ~1.9k emoji + curated symbol blocks. Search is a
+  word/keyword scorer rather than `nucleo`: fuzzy matching surfaced junk for
+  short emoji names. Paste uses the RemoteDesktop portal (Ctrl+V, restore
+  token persisted); terminals need Ctrl+Shift+V, which Wayland can't detect.
 
 ### Clipboard Manager
 - Capture via XFixes (X11), `ext-data-control` (KDE/wlroots/COSMIC), GNOME Shell

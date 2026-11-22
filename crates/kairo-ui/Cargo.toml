@@ -8,6 +8,7 @@ publish.workspace = true
 
 [dependencies]
 kairo-color.workspace = true
+kairo-emoji.workspace = true
 kairo-core.workspace = true
 kairo-config.workspace = true
 kairo-ipc.workspace = true

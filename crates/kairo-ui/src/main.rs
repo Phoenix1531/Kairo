@@ -8,6 +8,7 @@
 mod catalog;
 mod color_picker;
 mod daemon;
+mod emoji_picker;
 mod pages;
 mod placeholder;
 mod shell;
@@ -36,7 +37,7 @@ fn parse_args(args: &[String]) -> Result<Request, String> {
 
 /// Whether a utility does real work yet, rather than showing a placeholder.
 pub fn implemented(id: UtilityId) -> bool {
-    matches!(id, UtilityId::ColorPicker)
+    matches!(id, UtilityId::ColorPicker | UtilityId::EmojiPicker)
 }
 
 /// Runs a utility in this process. Callers have already checked that it is
@@ -44,6 +45,7 @@ pub fn implemented(id: UtilityId) -> bool {
 pub fn launch(app: &adw::Application, id: UtilityId) {
     match id {
         UtilityId::ColorPicker => color_picker::start(app),
+        UtilityId::EmojiPicker => emoji_picker::present(app),
         _ => placeholder::present(app, id),
     }
 }

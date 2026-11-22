@@ -147,7 +147,7 @@ mod tests {
     #[test]
     fn formats_accelerators() {
         assert_eq!(format_accel("<Super><Shift>c"), "Super + Shift + C");
-        assert_eq!(format_accel("<Super>period"), "Super + .");
+        assert_eq!(format_accel("<Control>period"), "Ctrl + .");
         assert_eq!(format_accel("<Primary>F5"), "Ctrl + F5");
     }
 
