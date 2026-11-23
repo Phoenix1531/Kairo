@@ -71,7 +71,7 @@ fn write(config: &Config, paused: bool) -> Result<(), String> {
         let utility = config.utility(id);
         let accel = utility
             .shortcut
-            .filter(|_| utility.enabled && crate::implemented(id) && !paused);
+            .filter(|_| utility.enabled && crate::implemented(id) && id.is_launchable() && !paused);
         match accel {
             Some(accel) => {
                 let set = |key: &str, value: &str| {

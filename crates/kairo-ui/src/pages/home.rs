@@ -76,7 +76,7 @@ fn card_grid(max_per_line: u32) -> gtk::FlowBox {
 /// wrapping instead of forcing a wide minimum window.
 fn quick_actions(shell: &Rc<Shell>) -> gtk::FlowBox {
     let grid = card_grid(4);
-    for id in UtilityId::ALL {
+    for id in UtilityId::ALL.into_iter().filter(|id| id.is_launchable()) {
         let title = widgets::label(id.display_name(), &["card-title"]);
         title.set_ellipsize(gtk::pango::EllipsizeMode::End);
         // The flow box packs by natural width; keep it modest.

@@ -56,8 +56,10 @@ pub fn present(shell: &Rc<Shell>, id: UtilityId) {
         .build();
 
     let reset = gtk::Button::builder()
-        .label(format!("Reset to {}", catalog::format_accel(default)))
-        .sensitive(current.as_deref() != Some(default))
+        .label(default.map_or("Reset".to_owned(), |d| {
+            format!("Reset to {}", catalog::format_accel(d))
+        }))
+        .sensitive(default.is_some() && current.as_deref() != default)
         .css_classes(["flat"])
         .build();
     let set = gtk::Button::builder()
@@ -114,7 +116,11 @@ pub fn present(shell: &Rc<Shell>, id: UtilityId) {
     let e = editor.clone();
     set.connect_clicked(move |_| e.apply());
     let e = editor.clone();
-    reset.connect_clicked(move |_| e.propose(default));
+    reset.connect_clicked(move |_| {
+        if let Some(default) = default {
+            e.propose(default);
+        }
+    });
 
     // While recording, Kairo's own shortcuts would fire instead of reaching
     // the dialog; take them off until it closes.

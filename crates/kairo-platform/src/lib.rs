@@ -89,6 +89,7 @@ impl Session {
                 InputInjection => Native("XTest"),
                 WindowControl => Native("EWMH"),
                 InhibitSleep => Native("logind"),
+                ScreenEffects => Unsupported("not built for X11 yet"),
             };
         }
         if self.kind == SessionKind::Unknown {
@@ -126,6 +127,9 @@ impl Session {
             },
 
             InhibitSleep => Native("logind"),
+
+            ScreenEffects if self.compositor == Gnome => Extension("Kairo GNOME Shell extension"),
+            ScreenEffects => Unsupported("not built for this desktop yet"),
         }
     }
 }
@@ -282,13 +286,16 @@ mod tests {
     }
 
     #[test]
-    fn x11_supports_everything_natively() {
+    fn x11_supports_everything_natively_but_screen_effects() {
         let s = session(&[("XDG_SESSION_TYPE", "x11")]);
         for cap in Capability::ALL {
-            assert!(matches!(
-                s.support(cap, &Portals::default()),
-                Support::Native(_)
-            ));
+            let support = s.support(cap, &Portals::default());
+            if cap == Capability::ScreenEffects {
+                // Not built for X11 yet.
+                assert!(!support.is_usable());
+            } else {
+                assert!(matches!(support, Support::Native(_)), "{cap:?}");
+            }
         }
     }
 }

@@ -54,15 +54,17 @@ pub fn icon(id: UtilityId) -> &'static str {
         UtilityId::EmojiPicker => "kairo-emoji",
         UtilityId::Clipboard => "kairo-clipboard",
         UtilityId::TextExtractor => "kairo-text-extractor",
+        UtilityId::PasteFeedback => "kairo-paste-feedback",
     }
 }
 
 pub fn category(id: UtilityId) -> Category {
     match id {
         UtilityId::ColorPicker => Category::Design,
-        UtilityId::EmojiPicker | UtilityId::Clipboard | UtilityId::TextExtractor => {
-            Category::Productivity
-        }
+        UtilityId::EmojiPicker
+        | UtilityId::Clipboard
+        | UtilityId::TextExtractor
+        | UtilityId::PasteFeedback => Category::Productivity,
     }
 }
 
@@ -70,7 +72,7 @@ pub fn category(id: UtilityId) -> Category {
 pub fn optional_capabilities(id: UtilityId) -> &'static [Capability] {
     match id {
         UtilityId::EmojiPicker | UtilityId::Clipboard => &[Capability::InputInjection],
-        UtilityId::ColorPicker | UtilityId::TextExtractor => &[],
+        UtilityId::ColorPicker | UtilityId::TextExtractor | UtilityId::PasteFeedback => &[],
     }
 }
 
@@ -84,7 +86,7 @@ pub struct Planned {
 
 /// V2 (PowerToys favourites), then Kairo originals (docs/PLAN.md §4), in the
 /// order they are planned.
-pub const PLANNED: [Planned; 11] = [
+pub const PLANNED: [Planned; 10] = [
     Planned {
         name: "Quick Launcher",
         description: "Launch apps, files and commands",
@@ -126,12 +128,6 @@ pub const PLANNED: [Planned; 11] = [
         description: "Find the pointer after screen jumps and inspect what's under it",
         icon: "kairo-cursor",
         category: Category::Design,
-    },
-    Planned {
-        name: "Copy & Paste Feedback",
-        description: "A subtle animation when you copy and where you paste",
-        icon: "kairo-paste-feedback",
-        category: Category::Productivity,
     },
     Planned {
         name: "Draw on Screen",

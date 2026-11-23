@@ -33,6 +33,19 @@ pub struct Shell {
     shortcut_labels: RefCell<Vec<(UtilityId, glib::WeakRef<gtk::Label>)>>,
 }
 
+thread_local! {
+    /// The open hub, if any, so other parts of the app can steer it.
+    static CURRENT: RefCell<Weak<Shell>> = const { RefCell::new(Weak::new()) };
+}
+
+/// Opens the hub on `id`'s page.
+pub fn present_utility(app: &adw::Application, id: UtilityId) {
+    present(app);
+    if let Some(shell) = CURRENT.with_borrow(Weak::upgrade) {
+        shell.open_detail(id);
+    }
+}
+
 pub fn present(app: &adw::Application) {
     if let Some(window) = app
         .windows()
@@ -105,6 +118,7 @@ pub fn present(app: &adw::Application) {
 
     // Widgets only hold weak references to the shell; this keeps it alive
     // exactly as long as the window is open.
+    CURRENT.with_borrow_mut(|current| *current = Rc::downgrade(&shell));
     let holder = RefCell::new(Some(shell));
     window.connect_close_request(move |_| {
         holder.take();

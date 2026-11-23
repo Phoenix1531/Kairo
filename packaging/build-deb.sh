@@ -43,7 +43,7 @@ install -Dm644 crates/kairo-ui/resources/icons/scalable/apps/dev.kairo.Kairo.svg
     "$STAGE/usr/share/icons/hicolor/scalable/apps/dev.kairo.Kairo.svg"
 EXT=extensions/gnome-shell/kairo@kairo.dev
 install -Dm644 -t "$STAGE/usr/share/gnome-shell/extensions/kairo@kairo.dev" \
-    "$EXT/metadata.json" "$EXT/extension.js"
+    "$EXT/metadata.json" "$EXT"/*.js
 for model in det rec-en; do
     install -Dm644 -t "$STAGE/usr/share/kairo/models/$model" \
         "$MODELS/$model/inference.onnx" "$MODELS/$model/inference.yml"

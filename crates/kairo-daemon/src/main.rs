@@ -15,6 +15,7 @@ use tokio::signal::unix::{SignalKind, signal};
 use tokio::sync::RwLock;
 use tracing::{debug, info, warn};
 use zbus::fdo;
+use zbus::object_server::SignalEmitter;
 
 struct Daemon {
     config: Arc<RwLock<Config>>,
@@ -66,10 +67,17 @@ impl Daemon {
             .collect()
     }
 
-    async fn reload_config(&self) -> fdo::Result<()> {
+    async fn reload_config(
+        &self,
+        #[zbus(signal_emitter)] emitter: SignalEmitter<'_>,
+    ) -> fdo::Result<()> {
         let fresh = Config::load().map_err(|e| fdo::Error::Failed(e.to_string()))?;
         *self.config.write().await = fresh;
         info!("config reloaded");
+        // The Shell extension follows this property.
+        if let Err(e) = self.feedback_changed(&emitter).await {
+            warn!("could not announce new feedback settings: {e}");
+        }
         Ok(())
     }
 
@@ -112,6 +120,22 @@ impl Daemon {
         // Never log the content itself.
         debug!(mime, source, bytes = data.len(), "clipboard: kept");
         Ok(())
+    }
+
+    /// Copy & Paste Feedback settings for the GNOME Shell extension:
+    /// (animate copies, animate pastes, strength, app ids to skip). Both
+    /// flags are off while the utility is turned off.
+    #[zbus(property)]
+    async fn feedback(&self) -> (bool, bool, f64, Vec<String>) {
+        let config = self.config.read().await;
+        let on = config.utility(UtilityId::PasteFeedback).enabled;
+        let feedback = &config.paste_feedback;
+        (
+            on && feedback.copy,
+            on && feedback.paste,
+            feedback.intensity.strength(),
+            feedback.ignore_apps.clone(),
+        )
     }
 
     #[zbus(property)]

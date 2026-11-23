@@ -40,6 +40,63 @@ pub struct Config {
     #[serde(rename = "emoji-picker")]
     pub emoji_picker: EmojiPickerConfig,
     pub clipboard: ClipboardConfig,
+    #[serde(rename = "paste-feedback")]
+    pub paste_feedback: PasteFeedbackConfig,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct PasteFeedbackConfig {
+    /// Animate copies at the selection.
+    pub copy: bool,
+    /// Animate pastes at the insertion point.
+    pub paste: bool,
+    pub intensity: Intensity,
+    /// No feedback while one of these apps has focus. Matched
+    /// case-insensitively against the app id, e.g. `org.gnome.Terminal`.
+    pub ignore_apps: Vec<String>,
+}
+
+impl Default for PasteFeedbackConfig {
+    fn default() -> Self {
+        Self {
+            copy: true,
+            paste: true,
+            intensity: Intensity::Subtle,
+            ignore_apps: Vec::new(),
+        }
+    }
+}
+
+/// How visible an effect is.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Intensity {
+    #[default]
+    Subtle,
+    Normal,
+    Strong,
+}
+
+impl Intensity {
+    pub const ALL: [Intensity; 3] = [Intensity::Subtle, Intensity::Normal, Intensity::Strong];
+
+    /// Opacity multiplier for the effect.
+    pub fn strength(self) -> f64 {
+        match self {
+            Intensity::Subtle => 1.0,
+            Intensity::Normal => 1.5,
+            Intensity::Strong => 2.2,
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Intensity::Subtle => "Subtle",
+            Intensity::Normal => "Normal",
+            Intensity::Strong => "Strong",
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -165,6 +222,7 @@ impl Default for Config {
             color_picker: ColorPickerConfig::default(),
             emoji_picker: EmojiPickerConfig::default(),
             clipboard: ClipboardConfig::default(),
+            paste_feedback: PasteFeedbackConfig::default(),
         }
     }
 }
@@ -190,17 +248,19 @@ impl UtilityConfig {
     fn default_for(id: UtilityId) -> Self {
         Self {
             enabled: true,
-            shortcut: Some(Self::default_shortcut(id).to_owned()),
+            shortcut: Self::default_shortcut(id).map(str::to_owned),
         }
     }
 
-    /// The shortcut a utility has until the user changes it.
-    pub fn default_shortcut(id: UtilityId) -> &'static str {
+    /// The shortcut a utility has until the user changes it. Background
+    /// utilities have none.
+    pub fn default_shortcut(id: UtilityId) -> Option<&'static str> {
         match id {
-            UtilityId::ColorPicker => "<Super><Shift>c",
-            UtilityId::EmojiPicker => "<Control>period",
-            UtilityId::Clipboard => "<Super>v",
-            UtilityId::TextExtractor => "<Super><Shift>t",
+            UtilityId::ColorPicker => Some("<Super><Shift>c"),
+            UtilityId::EmojiPicker => Some("<Control>period"),
+            UtilityId::Clipboard => Some("<Super>v"),
+            UtilityId::TextExtractor => Some("<Super><Shift>t"),
+            UtilityId::PasteFeedback => None,
         }
     }
 }
@@ -493,7 +553,7 @@ mod tests {
         assert_eq!(loaded.utility(UtilityId::TextExtractor).shortcut, None);
         assert_eq!(
             loaded.utility(UtilityId::ColorPicker).shortcut.as_deref(),
-            Some(UtilityConfig::default_shortcut(UtilityId::ColorPicker))
+            UtilityConfig::default_shortcut(UtilityId::ColorPicker)
         );
     }
 

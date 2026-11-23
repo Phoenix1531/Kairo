@@ -6,7 +6,7 @@ use std::rc::{Rc, Weak};
 use adw::prelude::*;
 use gtk::glib;
 use kairo_color::Format;
-use kairo_config::TextExtractorConfig;
+use kairo_config::{Intensity, PasteFeedbackConfig, TextExtractorConfig};
 use kairo_core::{Capability, UtilityId};
 use kairo_platform::gnome_extension::{self, ExtensionState};
 use kairo_platform::{Compositor, Support};
@@ -60,8 +60,11 @@ fn content(shell: &Rc<Shell>, id: UtilityId) -> gtk::ScrolledWindow {
         UtilityId::ColorPicker => body.append(&color_picker_options(shell)),
         UtilityId::EmojiPicker => body.append(&emoji_picker_options(shell)),
         UtilityId::Clipboard => body.append(&clipboard_options(shell)),
+        UtilityId::PasteFeedback => body.append(&paste_feedback_options(shell)),
     }
-    body.append(&shortcut(shell, id));
+    if id.is_launchable() {
+        body.append(&shortcut(shell, id));
+    }
     body.append(&availability(shell, id));
     scroller
 }
@@ -265,6 +268,109 @@ fn emoji_picker_options(shell: &Rc<Shell>) -> adw::PreferencesGroup {
         }
     });
     group.add(&open);
+    group
+}
+
+fn paste_feedback_options(shell: &Rc<Shell>) -> adw::PreferencesGroup {
+    let group = adw::PreferencesGroup::builder()
+        .title("Behavior")
+        .description(
+            "Pastes you make yourself are recognised in apps that report text changes to \
+             accessibility tools (GTK, Qt, LibreOffice, Firefox). Chrome and Electron apps \
+             only do so with a screen reader running; pastes from Kairo's pickers animate \
+             everywhere.",
+        )
+        .build();
+    let current = shell.config.borrow().paste_feedback.clone();
+    type Field = fn(&mut PasteFeedbackConfig) -> &mut bool;
+    let switches: [(&str, &str, &str, bool, Field); 2] = [
+        (
+            "kairo-copy",
+            "Animate copies",
+            "A brief lift at what you copied",
+            current.copy,
+            |c| &mut c.copy,
+        ),
+        (
+            "kairo-paste-feedback",
+            "Animate pastes",
+            "A soft ripple where the text went in",
+            current.paste,
+            |c| &mut c.paste,
+        ),
+    ];
+    for (icon, title, subtitle, active, field) in switches {
+        let switch = gtk::Switch::builder()
+            .active(active)
+            .valign(gtk::Align::Center)
+            .build();
+        let weak = shell.weak();
+        switch.connect_active_notify(move |switch| {
+            if let Some(shell) = weak.upgrade() {
+                *field(&mut shell.config.borrow_mut().paste_feedback) = switch.is_active();
+                shell.save();
+            }
+        });
+        let row = adw::ActionRow::builder()
+            .title(title)
+            .subtitle(subtitle)
+            .activatable_widget(&switch)
+            .build();
+        row.add_prefix(&widgets::icon(icon, 22));
+        row.add_suffix(&switch);
+        group.add(&row);
+    }
+
+    let labels: Vec<&str> = Intensity::ALL.iter().map(|i| i.label()).collect();
+    let intensity = adw::ComboRow::builder()
+        .title("Intensity")
+        .subtitle("Subtle suits all-day use")
+        .model(&gtk::StringList::new(&labels))
+        .selected(
+            Intensity::ALL
+                .iter()
+                .position(|i| *i == current.intensity)
+                .unwrap_or(0) as u32,
+        )
+        .build();
+    intensity.add_prefix(&widgets::icon("kairo-eye", 22));
+    let weak = shell.weak();
+    intensity.connect_selected_notify(move |row| {
+        if let (Some(shell), Some(level)) =
+            (weak.upgrade(), Intensity::ALL.get(row.selected() as usize))
+        {
+            shell.config.borrow_mut().paste_feedback.intensity = *level;
+            shell.save();
+        }
+    });
+    group.add(&intensity);
+
+    let preview = adw::ActionRow::builder()
+        .title("Try it")
+        .subtitle("Plays both animations under the pointer")
+        .activatable(true)
+        .build();
+    preview.add_prefix(&widgets::icon("kairo-paste-feedback", 22));
+    preview.add_suffix(&gtk::Image::from_icon_name("media-playback-start-symbolic"));
+    let weak = shell.weak();
+    preview.connect_activated(move |_| {
+        let weak = weak.clone();
+        glib::spawn_future_local(async move {
+            let played = daemon::run_async(async {
+                let conn = zbus::Connection::session().await?;
+                gnome_extension::preview_feedback(&conn).await
+            })
+            .await;
+            if !matches!(played, Some(Ok(())))
+                && let Some(shell) = weak.upgrade()
+            {
+                shell.toast(
+                    "The Kairo GNOME extension isn't running this version yet; log out and back in",
+                );
+            }
+        });
+    });
+    group.add(&preview);
     group
 }
 

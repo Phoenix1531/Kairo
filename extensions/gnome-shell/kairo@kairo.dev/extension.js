@@ -8,7 +8,9 @@
 // - serves dev.kairo.Shell1.Paste, which presses Ctrl+V once focus has left
 //   Kairo's picker. Kairo says which apps need Ctrl+Shift+V (terminals);
 // - serves dev.kairo.Shell1.Screenshot, which captures the screen without
-//   the flash and the delay of the screenshot portal.
+//   the flash and the delay of the screenshot portal;
+// - draws Copy & Paste Feedback (feedback.js), following kairod's Feedback
+//   property for its settings.
 //
 // dev.kairo.Shell1 only answers kairo-ui: a silent screenshot or synthetic
 // keypress for any app on the session would undo protections GNOME has on
@@ -22,6 +24,8 @@ import Shell from 'gi://Shell';
 import St from 'gi://St';
 
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
+
+import {Feedback} from './feedback.js';
 
 const BUS_NAME = 'dev.kairo.Daemon';
 const OBJECT_PATH = '/dev/kairo/Daemon';
@@ -43,6 +47,8 @@ const SHELL_INTERFACE = `
     <method name="Screenshot">
       <arg type="s" name="path" direction="out"/>
     </method>
+    <!-- Plays the Copy & Paste Feedback effects under the pointer. -->
+    <method name="PreviewFeedback"/>
   </interface>
 </node>`;
 const KAIRO_APP_ID = 'dev.kairo.Kairo';
@@ -57,9 +63,26 @@ export default class KairoExtension extends Extension {
         this._selection = global.display.get_selection();
         this._ownerChangedId = this._selection.connect(
             'owner-changed', (_selection, type, source) => {
-                if (type === Meta.SelectionType.SELECTION_CLIPBOARD && source)
+                if (type === Meta.SelectionType.SELECTION_CLIPBOARD && source) {
                     this._onCopy(source.get_mimetypes());
+                    this._feedback.copied();
+                }
             });
+
+        this._feedback = new Feedback();
+        // Settings come from kairod, now and whenever it (re)starts or
+        // reloads its config.
+        this._feedbackChangedId = Gio.DBus.session.signal_subscribe(
+            BUS_NAME, 'org.freedesktop.DBus.Properties', 'PropertiesChanged', OBJECT_PATH,
+            null, Gio.DBusSignalFlags.NONE, (...args) => {
+                const [iface, changed] = args[5].deepUnpack();
+                if (iface === INTERFACE && changed.Feedback)
+                    this._feedback.apply(changed.Feedback.deepUnpack());
+            });
+        this._daemonWatchId = Gio.bus_watch_name_on_connection(
+            Gio.DBus.session, BUS_NAME, Gio.BusNameWatcherFlags.NONE,
+            () => this._loadFeedbackSettings(), null);
+        this._loadFeedbackSettings();
 
         this._keyboard = Clutter.get_default_backend().get_default_seat()
             .create_virtual_device(Clutter.InputDeviceType.KEYBOARD_DEVICE);
@@ -72,6 +95,10 @@ export default class KairoExtension extends Extension {
 
     disable() {
         this._selection.disconnect(this._ownerChangedId);
+        Gio.DBus.session.signal_unsubscribe(this._feedbackChangedId);
+        Gio.bus_unwatch_name(this._daemonWatchId);
+        this._feedback.destroy();
+        this._feedback = null;
         this._cancellable.cancel();
         Gio.bus_unown_name(this._nameId);
         this._dbus.unexport();
@@ -105,6 +132,7 @@ export default class KairoExtension extends Extension {
             const lower = appId.toLowerCase();
             const shift = shiftApps.some(s => s && lower.includes(s.toLowerCase()));
             this._pressPaste(shift);
+            this._feedback.kairoPasted();
             invocation.return_value(new GLib.Variant('(s)', [appId]));
             return GLib.SOURCE_REMOVE;
         });
@@ -137,6 +165,20 @@ export default class KairoExtension extends Extension {
             GLib.unlink(path);
             invocation.return_dbus_error('dev.kairo.Shell1.Error.Failed', e.message);
         }
+    }
+
+    async PreviewFeedbackAsync(_params, invocation) {
+        if (!await this._fromKairo(invocation))
+            return;
+        this._feedback.preview();
+        invocation.return_value(null);
+    }
+
+    _loadFeedbackSettings() {
+        // Reading the property starts kairod if it isn't running.
+        this._call('org.freedesktop.DBus.Properties.Get',
+            new GLib.Variant('(ss)', [INTERFACE, 'Feedback']),
+            reply => this._feedback?.apply(reply.deepUnpack()[0].deepUnpack()));
     }
 
     // Whether the caller is kairo-ui, judged by its executable. Answers the
@@ -202,10 +244,16 @@ export default class KairoExtension extends Extension {
         });
     }
 
+    // Calls kairod. `method` is on dev.kairo.Daemon1 unless qualified with
+    // another interface ("org.freedesktop.DBus.Properties.Get").
     _call(method, args, onReply) {
         const cancellable = this._cancellable;
+        const dot = method.lastIndexOf('.');
+        const [iface, name] = dot < 0
+            ? [INTERFACE, method]
+            : [method.slice(0, dot), method.slice(dot + 1)];
         Gio.DBus.session.call(
-            BUS_NAME, OBJECT_PATH, INTERFACE, method, args, null,
+            BUS_NAME, OBJECT_PATH, iface, name, args, null,
             Gio.DBusCallFlags.NONE, -1, cancellable, (connection, result) => {
                 let reply;
                 try {

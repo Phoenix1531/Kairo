@@ -175,19 +175,21 @@ fn utility_row(shell: &Rc<Shell>, id: UtilityId) -> adw::ActionRow {
     row.add_prefix(&widgets::icon_tile(catalog::icon(id), false));
 
     // The shortcut, as a button that opens the editor.
-    let shortcut = gtk::Button::builder()
-        .child(&shell.shortcut_label(id))
-        .tooltip_text("Change shortcut")
-        .valign(gtk::Align::Center)
-        .css_classes(["flat", "shortcut-button"])
-        .build();
-    let weak = shell.weak();
-    shortcut.connect_clicked(move |_| {
-        if let Some(shell) = weak.upgrade() {
-            shell.edit_shortcut(id);
-        }
-    });
-    row.add_suffix(&shortcut);
+    if id.is_launchable() {
+        let shortcut = gtk::Button::builder()
+            .child(&shell.shortcut_label(id))
+            .tooltip_text("Change shortcut")
+            .valign(gtk::Align::Center)
+            .css_classes(["flat", "shortcut-button"])
+            .build();
+        let weak = shell.weak();
+        shortcut.connect_clicked(move |_| {
+            if let Some(shell) = weak.upgrade() {
+                shell.edit_shortcut(id);
+            }
+        });
+        row.add_suffix(&shortcut);
+    }
 
     let switch = gtk::Switch::builder()
         .action_name(format!("win.enable-{id}"))

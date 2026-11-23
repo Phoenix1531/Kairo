@@ -48,6 +48,7 @@ pub fn implemented(id: UtilityId) -> bool {
             | UtilityId::EmojiPicker
             | UtilityId::Clipboard
             | UtilityId::TextExtractor
+            | UtilityId::PasteFeedback
     )
 }
 
@@ -59,6 +60,8 @@ pub fn launch(app: &adw::Application, id: UtilityId) {
         UtilityId::EmojiPicker => emoji_picker::present(app),
         UtilityId::Clipboard => clipboard_history::present(app),
         UtilityId::TextExtractor => text_extractor::start(app),
+        // Works in the background; "running" it opens its settings.
+        UtilityId::PasteFeedback => shell::present_utility(app, id),
     }
 }
 

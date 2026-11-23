@@ -75,6 +75,20 @@ pub async fn enable(conn: &zbus::Connection) -> zbus::Result<bool> {
     .deserialize()
 }
 
+/// Plays the Copy & Paste Feedback animations under the pointer, so the
+/// hub can show what the intensity setting looks like.
+pub async fn preview_feedback(conn: &zbus::Connection) -> zbus::Result<()> {
+    conn.call_method(
+        Some("dev.kairo.Shell"),
+        "/dev/kairo/Shell",
+        Some("dev.kairo.Shell1"),
+        "PreviewFeedback",
+        &(),
+    )
+    .await
+    .map(drop)
+}
+
 fn installed() -> bool {
     let user = std::env::var_os("XDG_DATA_HOME")
         .map(PathBuf::from)

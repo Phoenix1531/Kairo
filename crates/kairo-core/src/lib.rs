@@ -18,14 +18,16 @@ pub enum UtilityId {
     EmojiPicker,
     Clipboard,
     TextExtractor,
+    PasteFeedback,
 }
 
 impl UtilityId {
-    pub const ALL: [UtilityId; 4] = [
+    pub const ALL: [UtilityId; 5] = [
         UtilityId::ColorPicker,
         UtilityId::EmojiPicker,
         UtilityId::Clipboard,
         UtilityId::TextExtractor,
+        UtilityId::PasteFeedback,
     ];
 
     pub fn as_str(self) -> &'static str {
@@ -34,6 +36,7 @@ impl UtilityId {
             UtilityId::EmojiPicker => "emoji-picker",
             UtilityId::Clipboard => "clipboard",
             UtilityId::TextExtractor => "text-extractor",
+            UtilityId::PasteFeedback => "paste-feedback",
         }
     }
 
@@ -43,6 +46,7 @@ impl UtilityId {
             UtilityId::EmojiPicker => "Emoji & Symbols",
             UtilityId::Clipboard => "Clipboard Manager",
             UtilityId::TextExtractor => "Text Extractor",
+            UtilityId::PasteFeedback => "Copy & Paste Feedback",
         }
     }
 
@@ -54,6 +58,7 @@ impl UtilityId {
             UtilityId::EmojiPicker => "Search and insert emoji, symbols and special characters",
             UtilityId::Clipboard => "Search, pin and reuse your clipboard history",
             UtilityId::TextExtractor => "Select a screen region and copy its text",
+            UtilityId::PasteFeedback => "A subtle animation when you copy and where you paste",
         }
     }
 
@@ -64,7 +69,14 @@ impl UtilityId {
             UtilityId::EmojiPicker => &[],
             UtilityId::Clipboard => &[Capability::ClipboardWatch],
             UtilityId::TextExtractor => &[Capability::ScreenCapture],
+            UtilityId::PasteFeedback => &[Capability::ScreenEffects],
         }
+    }
+
+    /// Whether the utility is something you open (and so has a shortcut),
+    /// rather than something that works in the background.
+    pub fn is_launchable(self) -> bool {
+        !matches!(self, UtilityId::PasteFeedback)
     }
 }
 
@@ -98,16 +110,19 @@ pub enum Capability {
     InputInjection,
     WindowControl,
     InhibitSleep,
+    /// Drawing over every window, e.g. Copy & Paste Feedback.
+    ScreenEffects,
 }
 
 impl Capability {
-    pub const ALL: [Capability; 6] = [
+    pub const ALL: [Capability; 7] = [
         Capability::GlobalShortcuts,
         Capability::ScreenCapture,
         Capability::ClipboardWatch,
         Capability::InputInjection,
         Capability::WindowControl,
         Capability::InhibitSleep,
+        Capability::ScreenEffects,
     ];
 
     pub fn display_name(self) -> &'static str {
@@ -118,6 +133,7 @@ impl Capability {
             Capability::InputInjection => "Paste into apps",
             Capability::WindowControl => "Window control",
             Capability::InhibitSleep => "Inhibit sleep",
+            Capability::ScreenEffects => "Screen effects",
         }
     }
 }

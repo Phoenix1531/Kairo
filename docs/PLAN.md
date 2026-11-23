@@ -324,6 +324,18 @@ as earlier ones land.
 - **Risks:** the highest annoyance ceiling here. Hard limit of ~200 ms,
   subtle by default, an intensity setting and per-app disable. An effect seen
   fifty times a day becomes hateful if it is even slightly slow or loud.
+- **Status (2026-11-23): incomplete — the animations need more design work
+  before this counts as done.** Built (utility id `paste-feedback`). The extension
+  draws a 180 ms ghost over the copied text and a 200 ms ring at the
+  insertion point; intensity scales opacity only, and nothing plays unless
+  there was input in the last 1.5 s or if GNOME animations are off. Pastes
+  are AT-SPI `text-changed:insert` events equal to the clipboard text (plus
+  Kairo's own pastes). GTK 4.14 reports no AT-SPI extents, so positions fall
+  back to the caret rectangle and surrounding text apps send the input
+  method (GNOME Shell's `Main.inputMethod`, internal), then the pointer.
+  Verified in a headless GNOME Shell with a GTK 4 app. Not yet: per-app
+  exclusion in the hub (config `ignore_apps` only); Chrome/Electron pastes
+  you make yourself (they only report to screen readers).
 
 #### 4. Draw on Screen
 - **What:** a shortcut opens a small floating palette (pen size, color,
