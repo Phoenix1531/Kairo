@@ -24,6 +24,11 @@ different mechanism per compositor, or not at all. Kairo's real product is a
 | Paste into focused app | XTest | RemoteDesktop portal | RemoteDesktop portal | `virtual-keyboard-v1` |
 | Always on top | `_NET_WM_STATE_ABOVE` | **not exposed** → Shell extension | KWin script via D-Bus | Sway/Hyprland IPC |
 | Inhibit sleep | logind / Inhibit portal | same | same | same |
+| Pointer position | XQueryPointer | **not exposed** → Shell extension (`global.get_pointer()`) | KWin script | compositor IPC |
+| Focused app & window title | EWMH `_NET_ACTIVE_WINDOW` | **not exposed** → Shell extension | KWin script | Sway/Hyprland IPC |
+| Idle detection | XScreenSaver extension | `ext-idle-notify-v1` / Mutter IdleMonitor | `ext-idle-notify-v1` | `ext-idle-notify-v1`; logind `IdleHint` fallback |
+| Live overlay (over moving content) | override-redirect ARGB window | **not exposed** → Clutter actor in Shell extension | `wlr-layer-shell` | `wlr-layer-shell` |
+| Caret & widget under pointer | AT-SPI2 | AT-SPI2 | AT-SPI2 | AT-SPI2 |
 
 Consequences that shape everything below:
 
@@ -252,6 +257,127 @@ often light-on-dark, and full of code and UI labels. Winning here is the product
 | Always on Top | X11 EWMH; KWin script; GNOME extension; Sway/Hyprland IPC. Per-backend, honest "unsupported" elsewhere | Medium, high fragmentation |
 | Quick Launcher | `.desktop` index, file search (own inotify index or plocate), calculator, unit conversion, shell commands, plugin API | Large — its own mini-product |
 
+### Kairo originals — utilities PowerToys doesn't have
+
+Ideas that go beyond porting PowerToys and could make Kairo stand out on
+Linux specifically. Built one at a time, in this order, after V1. Each adds a
+capability to the matrix in §1; the ones marked *shares plumbing* get cheaper
+as earlier ones land.
+
+| # | Utility | One line | New capability | Difficulty |
+|---|---|---|---|---|
+| 1 | Unified App Manager | Every installed app across apt, snap, Flatpak, AppImage and `/opt`, with true size including user data, and orphaned data from apps removed long ago | none (filesystem + package DBs) | Large, low platform risk |
+| 2 | Cursor Identifier | Pulse the pointer when focus jumps screens; hold a key to inspect what's under it | Pointer position, AT-SPI2 | Small–medium |
+| 3 | Copy & Paste Feedback | A brief, subtle animation on copy and at the caret on paste | AT-SPI2 caret, Shell-extension drawing | Medium |
+| 4 | Draw on Screen | Annotate over the screen with pen, stylus pressure, undo | Live overlay (freeze mode needs none) | Medium (freeze) / large (live) |
+| 5 | Animated Idle Screen | A modern, smart screensaver that steps aside for media and the lock screen | Idle detection, live overlay | Medium |
+| 6 | Screen Time | Local, private statistics of which apps had focus, and for how long | Focused app, idle detection | Medium |
+
+#### 1. Unified App Manager
+- **What:** one view of every application however it was installed (apt,
+  snap, Flatpak, AppImage, vendor packages in `/opt`), each with install size,
+  user-data size, cache size and a true total.
+- **Why:** Linux's many packaging formats are a strength and a blind spot. No
+  tool sees across them, and none sees `$HOME` at all. Uninstalling never
+  removes user data, so gigabytes pile up invisibly: apps show sizes for
+  things that occupy nothing, while leftover data from removed apps shows
+  nowhere. **Orphan detection** (data whose app is gone) is the standout
+  feature; nothing else does it.
+- **How:** a `PackageSource` trait per backend, normalised into one
+  `AppRecord`. Three states matter: Installed, ConfigOnly (dpkg `rc`) and
+  Orphaned (data with no owner). Sizes from `st_blocks` with hardlink dedup.
+  Data directories (`~/.config`, `~/.local/share`, `~/.cache`, `~/.var/app`,
+  `~/snap`) matched to apps by normalised-name heuristics.
+- **Risks:** name-to-directory matching is a heuristic and will sometimes be
+  wrong, so **never delete on a guess**: the user confirms every suggestion.
+  Removal generates commands to review rather than running them, with a
+  protect-list that can never touch kernel or desktop meta-packages. Full
+  scans are slow; cache results and rescan incrementally.
+
+#### 2. Cursor Identifier
+- **What:** find and identify the pointer. Plain "find my mouse" duplicates
+  PowerToys and GNOME's built-in locate-pointer, so the versions worth
+  building are an **automatic pulse** when focus jumps to another monitor or
+  workspace (when people actually lose the cursor, with no input needed), and
+  an **inspect mode**: hold a key to see the pixel color, screen coordinates,
+  monitor scale, and the accessible name and role of the widget under it.
+- **How:** Wayland hides the global pointer from normal clients, so it runs
+  in the GNOME Shell extension (`global.get_pointer()`) or a KWin script; X11
+  uses `XQueryPointer`. Widget details come from AT-SPI2.
+- **Risks:** the lowest value per effort on this list; worth it mainly as a
+  developer/design tool that shares plumbing with Color Picker and Copy &
+  Paste Feedback.
+
+#### 3. Copy & Paste Feedback
+- **What:** a brief animation when you copy (lift and shrink) and when you
+  paste (scale and fade at the insertion point).
+- **Why:** copy and paste is among the most repeated actions on a computer
+  and has no feedback on any desktop OS; you press the keys and trust it
+  worked. With clipboard history ("did I paste item 2 or 3?") the
+  uncertainty compounds. A real gap, not decoration.
+- **How:** uniquely feasible for Kairo because the Shell extension already
+  synthesises the paste keypress (`dev.kairo.Shell1.Paste`) and sees every
+  copy, so it knows the exact instant without polling, and draws inside
+  Mutter above everything, including fullscreen windows. The insertion point
+  comes from AT-SPI2 `GetCharacterExtents` (GTK, Qt, Electron, browsers),
+  falling back to the pointer.
+- **Risks:** the highest annoyance ceiling here. Hard limit of ~200 ms,
+  subtle by default, an intensity setting and per-app disable. An effect seen
+  fifty times a day becomes hateful if it is even slightly slow or loud.
+
+#### 4. Draw on Screen
+- **What:** a shortcut opens a small floating palette (pen size, color,
+  eraser, undo, close) for drawing freehand over the screen.
+- **Why:** essential for teaching, demos, screen sharing, bug reports and
+  support calls. gromit-mpx is X11-only and dated; on Wayland there is
+  effectively nothing.
+- **How:** two modes. **Freeze mode** reuses the freeze-frame overlay (capture
+  → annotate → copy or save) and works on every desktop with no new
+  capability: ship it first. **Live mode** draws over moving content and needs
+  a real transparent overlay: `wlr-layer-shell` on KDE and wlroots, a Clutter
+  actor in the extension on GNOME. The Linux-specific edge is **stylus
+  support**: pressure and tilt via `GtkGestureStylus`, where Wacom hardware
+  works well and no existing tool uses it.
+- **Risks:** live mode is gated on compositor support. Undo is
+  non-negotiable, and keyboard shortcuts matter more than buttons for serious
+  users.
+
+#### 5. Animated Idle Screen
+- **What:** after some minutes idle, an animated screen (bouncing text or
+  logo, clock, photos, shader backgrounds). Not a lock screen, not blank.
+- **Why:** screensavers are extinct on Linux: GNOME removed its own,
+  xscreensaver is X11-only, and Wayland has nothing modern. The space is
+  partly empty because the need left with CRTs, so it must be delightful and
+  cheap to earn its place.
+- **How:** idle detection via `ext-idle-notify-v1`, the XScreenSaver extension
+  on X11, or logind `IdleHint`. Display uses the live-overlay capability, one
+  surface per monitor. **Layered suppression** is the clever part: honour
+  `org.freedesktop.ScreenSaver` inhibitors (browsers, VLC, mpv set them during
+  playback), then PipeWire output streams for audio-only playback, then
+  fullscreen windows for games.
+- **Risks:** power (cap the frame rate, render on the GPU, never wake fans);
+  dismissal (instant on any input, and never swallow the first keystroke);
+  and it must step aside for the real lock screen, never compete with it.
+
+#### 6. Screen Time
+- **What:** local statistics of which applications had focus, for how long,
+  across days and weeks.
+- **Why:** a flagship feature on iOS, Android and macOS with no first-party
+  Linux equivalent. ActivityWatch already does this well (open source,
+  local-first), so Kairo competes here rather than filling a vacuum. Be sure
+  before committing.
+- **How:** the extension (or a KWin script) reports focused app id and title
+  changes over D-Bus, since Wayland hides them from normal clients. Idle time
+  must not count as use, so it pairs with idle detection. Storage is a small
+  SQLite time series with configurable retention, written by `kairod`.
+- **Differentiators:** no extra daemon (it rides `kairod`), title-level
+  privacy controls with per-app exclusion, and it lives in the hub people
+  already open.
+- **Risks:** privacy above all: window titles leak documents, URLs and
+  conversations. Local only, never synced, titles off by default, one-click
+  purge, exclusions honoured. Data must stay small, or the tracker becomes
+  its own storage problem.
+
 ---
 
 ## 5. Quality & performance budgets
@@ -313,6 +439,7 @@ Effort assumes 1–2 full-time developers; scale accordingly.
 | **M4 Text Extractor** (~5–6 wk) | OCR worker, preprocessing, layout, QR | Meets benchmark targets |
 | **M5 V1 hardening** (~3 wk) | Packaging, docs, onboarding (permissions explained up front), accessibility pass, public beta | Tier-1 & Tier-2 release checklist green |
 | **V2** | Awake → Power Rename → Screen Ruler → Always on Top → Quick Launcher | Ordered by value ÷ platform risk |
+| **Originals** | Unified App Manager → Cursor Identifier → Copy & Paste Feedback → Draw on Screen → Animated Idle Screen → Screen Time (§4) | One at a time; each meets its own quality bar before the next starts |
 
 Ordering rationale: Color Picker first because it validates the shared
 capture/overlay stack cheaply; Text Extractor last in V1 because it depends on

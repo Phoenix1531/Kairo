@@ -76,6 +76,8 @@ pub fn page(shell: &Rc<Shell>) -> UtilitiesPage {
         let row = adw::ActionRow::builder()
             .title(planned.name)
             .subtitle(planned.description)
+            // Plain text: "&" in a name would otherwise be invalid markup.
+            .use_markup(false)
             .css_classes(["planned"])
             .build();
         row.add_prefix(&widgets::icon_tile(planned.icon, false));

@@ -82,7 +82,9 @@ pub struct Planned {
     pub category: Category,
 }
 
-pub const PLANNED: [Planned; 5] = [
+/// V2 (PowerToys favourites), then Kairo originals (docs/PLAN.md §4), in the
+/// order they are planned.
+pub const PLANNED: [Planned; 11] = [
     Planned {
         name: "Quick Launcher",
         description: "Launch apps, files and commands",
@@ -112,6 +114,42 @@ pub const PLANNED: [Planned; 5] = [
         description: "Bulk rename files with search, replace and regex",
         icon: "kairo-power-rename",
         category: Category::Files,
+    },
+    Planned {
+        name: "Unified App Manager",
+        description: "Every app from apt, snap, Flatpak and AppImage, with true sizes and leftover data",
+        icon: "kairo-app-manager",
+        category: Category::System,
+    },
+    Planned {
+        name: "Cursor Identifier",
+        description: "Find the pointer after screen jumps and inspect what's under it",
+        icon: "kairo-cursor",
+        category: Category::Design,
+    },
+    Planned {
+        name: "Copy & Paste Feedback",
+        description: "A subtle animation when you copy and where you paste",
+        icon: "kairo-paste-feedback",
+        category: Category::Productivity,
+    },
+    Planned {
+        name: "Draw on Screen",
+        description: "Annotate over the screen for demos and calls, with stylus support",
+        icon: "kairo-draw",
+        category: Category::Productivity,
+    },
+    Planned {
+        name: "Animated Idle Screen",
+        description: "A modern screensaver that steps aside for videos, games and the lock screen",
+        icon: "kairo-idle-screen",
+        category: Category::System,
+    },
+    Planned {
+        name: "Screen Time",
+        description: "Private, local statistics of which apps you use and for how long",
+        icon: "kairo-screen-time",
+        category: Category::System,
     },
 ];
 

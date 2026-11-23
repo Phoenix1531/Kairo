@@ -8,6 +8,8 @@
     <file>icons/scalable/actions/kairo-about.svg</file>
     <file>icons/scalable/actions/kairo-always-on-top-muted.svg</file>
     <file>icons/scalable/actions/kairo-always-on-top.svg</file>
+    <file>icons/scalable/actions/kairo-app-manager-muted.svg</file>
+    <file>icons/scalable/actions/kairo-app-manager.svg</file>
     <file>icons/scalable/actions/kairo-awake-muted.svg</file>
     <file>icons/scalable/actions/kairo-awake.svg</file>
     <file>icons/scalable/actions/kairo-clipboard-muted.svg</file>
@@ -16,8 +18,12 @@
     <file>icons/scalable/actions/kairo-color-picker.svg</file>
     <file>icons/scalable/actions/kairo-copy-muted.svg</file>
     <file>icons/scalable/actions/kairo-copy.svg</file>
+    <file>icons/scalable/actions/kairo-cursor-muted.svg</file>
+    <file>icons/scalable/actions/kairo-cursor.svg</file>
     <file>icons/scalable/actions/kairo-design-muted.svg</file>
     <file>icons/scalable/actions/kairo-design.svg</file>
+    <file>icons/scalable/actions/kairo-draw-muted.svg</file>
+    <file>icons/scalable/actions/kairo-draw.svg</file>
     <file>icons/scalable/actions/kairo-emoji-muted.svg</file>
     <file>icons/scalable/actions/kairo-emoji.svg</file>
     <file>icons/scalable/actions/kairo-eye-muted.svg</file>
@@ -30,16 +36,22 @@
     <file>icons/scalable/actions/kairo-general.svg</file>
     <file>icons/scalable/actions/kairo-home-muted.svg</file>
     <file>icons/scalable/actions/kairo-home.svg</file>
+    <file>icons/scalable/actions/kairo-idle-screen-muted.svg</file>
+    <file>icons/scalable/actions/kairo-idle-screen.svg</file>
     <file>icons/scalable/actions/kairo-keyboard-muted.svg</file>
     <file>icons/scalable/actions/kairo-keyboard.svg</file>
     <file>icons/scalable/actions/kairo-launcher-muted.svg</file>
     <file>icons/scalable/actions/kairo-launcher.svg</file>
+    <file>icons/scalable/actions/kairo-paste-feedback-muted.svg</file>
+    <file>icons/scalable/actions/kairo-paste-feedback.svg</file>
     <file>icons/scalable/actions/kairo-power-rename-muted.svg</file>
     <file>icons/scalable/actions/kairo-power-rename.svg</file>
     <file>icons/scalable/actions/kairo-productivity-muted.svg</file>
     <file>icons/scalable/actions/kairo-productivity.svg</file>
     <file>icons/scalable/actions/kairo-screen-ruler-muted.svg</file>
     <file>icons/scalable/actions/kairo-screen-ruler.svg</file>
+    <file>icons/scalable/actions/kairo-screen-time-muted.svg</file>
+    <file>icons/scalable/actions/kairo-screen-time.svg</file>
     <file>icons/scalable/actions/kairo-service-muted.svg</file>
     <file>icons/scalable/actions/kairo-service.svg</file>
     <file>icons/scalable/actions/kairo-settings-muted.svg</file>
