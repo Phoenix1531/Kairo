@@ -87,9 +87,9 @@ fn quick_actions(shell: &Rc<Shell>) -> gtk::FlowBox {
             .valign(gtk::Align::Center)
             .build();
         text.append(&title);
-        if let Some(accel) = shell.config.borrow().utility(id).shortcut {
-            text.append(&widgets::shortcut_chip(&catalog::format_accel(&accel)));
-        }
+        let chip = shell.shortcut_label(id);
+        chip.set_halign(gtk::Align::Start);
+        text.append(&chip);
 
         let content = gtk::Box::builder().spacing(14).build();
         content.append(&widgets::icon_tile(catalog::icon(id), false));

@@ -34,14 +34,12 @@ impl Category {
         }
     }
 
-    pub fn icon(self) -> &'static str {
+    /// Short label for the filter chips.
+    pub fn chip_label(self) -> &'static str {
         match self {
-            Category::All => "kairo-utilities-muted",
-            Category::Productivity => "kairo-productivity-muted",
-            Category::Design => "kairo-design-muted",
-            Category::System => "kairo-system-muted",
-            Category::Windows => "kairo-windows-muted",
-            Category::Files => "kairo-files-muted",
+            Category::All => "All",
+            Category::Windows => "Windows",
+            other => other.title(),
         }
     }
 
@@ -129,6 +127,10 @@ pub fn format_accel(accel: &str) -> String {
         });
         rest = &stripped[end + 1..];
     }
+    // One order however the accelerator was written (GTK writes <Shift>
+    // before <Super>; the defaults are written the other way round).
+    const ORDER: [&str; 4] = ["Super", "Ctrl", "Alt", "Shift"];
+    parts.sort_by_key(|p| ORDER.iter().position(|o| o == p).unwrap_or(ORDER.len()));
     let key = match rest {
         "period" => ".".to_owned(),
         "comma" => ",".to_owned(),
@@ -149,6 +151,7 @@ mod tests {
         assert_eq!(format_accel("<Super><Shift>c"), "Super + Shift + C");
         assert_eq!(format_accel("<Control>period"), "Ctrl + .");
         assert_eq!(format_accel("<Primary>F5"), "Ctrl + F5");
+        assert_eq!(format_accel("<Shift><Super>t"), "Super + Shift + T");
     }
 
     #[test]

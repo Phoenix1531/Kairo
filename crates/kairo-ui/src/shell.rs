@@ -11,7 +11,7 @@ use kairo_core::UtilityId;
 use kairo_platform::{Portals, Session};
 
 use crate::pages::{about, detail, home, settings, utilities};
-use crate::{daemon, widgets};
+use crate::{catalog, daemon, shortcut_editor, widgets};
 
 const HUB_NAME: &str = "kairo-hub";
 
@@ -28,6 +28,9 @@ pub struct Shell {
     portals: RefCell<Option<Portals>>,
     portal_waiters: RefCell<Vec<PortalWaiter>>,
     probing: Cell<bool>,
+    /// Every label in the hub that shows a utility's shortcut, so a change
+    /// shows up everywhere at once.
+    shortcut_labels: RefCell<Vec<(UtilityId, glib::WeakRef<gtk::Label>)>>,
 }
 
 pub fn present(app: &adw::Application) {
@@ -81,6 +84,7 @@ pub fn present(app: &adw::Application) {
         portals: RefCell::new(None),
         portal_waiters: RefCell::new(Vec::new()),
         probing: Cell::new(false),
+        shortcut_labels: RefCell::new(Vec::new()),
     });
 
     for (id, action) in &shell.enable_actions {
@@ -214,6 +218,36 @@ fn build(shell: &Rc<Shell>, toasts: &adw::ToastOverlay, nav: &adw::NavigationVie
     ));
     nav_list.select_row(nav_list.row_at_index(0).as_ref());
 
+    // Development aid for previews, where clicks are unreliable: open on a
+    // page ("utilities", "settings"), a utility ("detail:clipboard"), or its
+    // shortcut editor ("edit:clipboard").
+    #[cfg(debug_assertions)]
+    if let Ok(target) = std::env::var("KAIRO_HUB_PAGE") {
+        match target.split_once(':') {
+            Some((kind, id)) => {
+                if let Ok(id) = id.parse::<UtilityId>() {
+                    shell.open_detail(id);
+                    if kind == "edit" {
+                        let weak = shell.weak();
+                        glib::timeout_add_local_once(
+                            std::time::Duration::from_millis(500),
+                            move || {
+                                if let Some(shell) = weak.upgrade() {
+                                    shell.edit_shortcut(id);
+                                }
+                            },
+                        );
+                    }
+                }
+            }
+            None => {
+                if let Some(index) = sections.iter().position(|(name, _, _)| *name == target) {
+                    nav_list.select_row(nav_list.row_at_index(index as i32).as_ref());
+                }
+            }
+        }
+    }
+
     let narrow = adw::Breakpoint::new(
         adw::BreakpointCondition::parse("max-width: 720sp").expect("valid breakpoint"),
     );
@@ -268,6 +302,44 @@ impl Shell {
             self.toast(&e);
         }
         glib::spawn_future_local(daemon::reload_config());
+    }
+
+    /// A chip showing `id`'s shortcut that stays current when it changes.
+    pub fn shortcut_label(&self, id: UtilityId) -> gtk::Label {
+        let label = widgets::shortcut_chip("");
+        self.show_shortcut(id, &label);
+        let mut labels = self.shortcut_labels.borrow_mut();
+        labels.retain(|(_, l)| l.upgrade().is_some());
+        labels.push((id, label.downgrade()));
+        label
+    }
+
+    fn show_shortcut(&self, id: UtilityId, label: &gtk::Label) {
+        match self.config.borrow().utility(id).shortcut {
+            Some(accel) => {
+                label.set_label(&catalog::format_accel(&accel));
+                label.remove_css_class("unset");
+            }
+            None => {
+                label.set_label("No shortcut");
+                label.add_css_class("unset");
+            }
+        }
+    }
+
+    /// Changes (or with `None`, removes) `id`'s shortcut and saves.
+    pub fn set_shortcut(&self, id: UtilityId, accel: Option<String>) {
+        self.config.borrow_mut().set_shortcut(id, accel);
+        self.save();
+        for (label_id, label) in self.shortcut_labels.borrow().iter() {
+            if let (true, Some(label)) = (*label_id == id, label.upgrade()) {
+                self.show_shortcut(id, &label);
+            }
+        }
+    }
+
+    pub fn edit_shortcut(self: &Rc<Self>, id: UtilityId) {
+        shortcut_editor::present(self, id);
     }
 
     pub fn open_detail(self: &Rc<Self>, id: UtilityId) {

@@ -194,6 +194,35 @@ button.quick-action:active {
   color: alpha(@mist, 0.85);
 }
 
+.shortcut-chip.unset {
+  background: transparent;
+  border: 1px dashed alpha(@slate, 0.9);
+  color: alpha(@mist, 0.55);
+}
+
+/* Shortcut editor */
+.shortcut-preview {
+  font-size: 1.6em;
+  font-weight: 700;
+  padding: 14px 22px;
+  border-radius: 12px;
+  background: @slate;
+  border: 1px solid alpha(@iris, 0.5);
+}
+
+.shortcut-preview.unset {
+  color: alpha(@mist, 0.55);
+  border-style: dashed;
+}
+
+.shortcut-status {
+  color: alpha(@mist, 0.7);
+}
+
+.shortcut-status.error {
+  color: #F08A8A;
+}
+
 .planned-pill {
   background: alpha(@teal, 0.12);
   color: @teal;
@@ -219,8 +248,36 @@ row.planned {
   opacity: 0.6;
 }
 
-.subnav-pane {
-  border-right: 1px solid alpha(@slate, 0.6);
+/* Category filter chips on the Utilities page. */
+button.filter-chip {
+  border-radius: 999px;
+  padding: 4px 14px;
+  min-height: 0;
+  background: @graphite;
+  border: 1px solid alpha(@slate, 0.9);
+  color: alpha(@mist, 0.85);
+  font-weight: 500;
+}
+
+button.filter-chip:hover {
+  background: alpha(@slate, 0.8);
+}
+
+button.filter-chip:checked {
+  background: alpha(@iris, 0.2);
+  border-color: alpha(@iris, 0.7);
+  color: @mist;
+}
+
+/* A shortcut chip that opens the editor. */
+button.shortcut-button {
+  padding: 2px 4px;
+  min-height: 0;
+}
+
+button.shortcut-button:hover .shortcut-chip {
+  background: alpha(@iris, 0.28);
+  color: @mist;
 }
 
 .detail-title {

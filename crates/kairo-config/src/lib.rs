@@ -188,15 +188,19 @@ impl Default for UtilityConfig {
 
 impl UtilityConfig {
     fn default_for(id: UtilityId) -> Self {
-        let shortcut = match id {
+        Self {
+            enabled: true,
+            shortcut: Some(Self::default_shortcut(id).to_owned()),
+        }
+    }
+
+    /// The shortcut a utility has until the user changes it.
+    pub fn default_shortcut(id: UtilityId) -> &'static str {
+        match id {
             UtilityId::ColorPicker => "<Super><Shift>c",
             UtilityId::EmojiPicker => "<Control>period",
             UtilityId::Clipboard => "<Super>v",
             UtilityId::TextExtractor => "<Super><Shift>t",
-        };
-        Self {
-            enabled: true,
-            shortcut: Some(shortcut.to_owned()),
         }
     }
 }
@@ -215,6 +219,14 @@ impl Config {
             .entry(id)
             .or_insert_with(|| UtilityConfig::default_for(id))
             .enabled = enabled;
+    }
+
+    /// Sets the accelerator (GTK syntax) that runs `id`; `None` removes it.
+    pub fn set_shortcut(&mut self, id: UtilityId, shortcut: Option<String>) {
+        self.utilities
+            .entry(id)
+            .or_insert_with(|| UtilityConfig::default_for(id))
+            .shortcut = shortcut;
     }
 
     pub fn default_path() -> Result<PathBuf, ConfigError> {
@@ -463,6 +475,26 @@ mod tests {
         history.save_to(&path).unwrap();
         let loaded: ColorHistory = toml::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
         assert_eq!(loaded, history);
+    }
+
+    #[test]
+    fn shortcuts_can_be_changed_and_removed() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("config.toml");
+        let mut config = Config::default();
+        config.set_shortcut(UtilityId::Clipboard, Some("<Super><Alt>v".into()));
+        config.set_shortcut(UtilityId::TextExtractor, None);
+        config.save_to(&path).unwrap();
+        let loaded = Config::load_from(&path).unwrap();
+        assert_eq!(
+            loaded.utility(UtilityId::Clipboard).shortcut.as_deref(),
+            Some("<Super><Alt>v")
+        );
+        assert_eq!(loaded.utility(UtilityId::TextExtractor).shortcut, None);
+        assert_eq!(
+            loaded.utility(UtilityId::ColorPicker).shortcut.as_deref(),
+            Some(UtilityConfig::default_shortcut(UtilityId::ColorPicker))
+        );
     }
 
     #[test]

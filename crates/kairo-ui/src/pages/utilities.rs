@@ -1,4 +1,5 @@
-//! Utilities: every utility (and planned ones) filtered by category or search.
+//! Utilities: every utility (and planned ones), filtered by the category
+//! chips above the list or the sidebar search.
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -21,8 +22,8 @@ pub struct Filter {
     rows: Vec<(adw::ActionRow, Category, String)>,
     category: Cell<Category>,
     query: RefCell<String>,
-    heading: gtk::Label,
-    categories: gtk::ListBox,
+    chips: Vec<(Category, gtk::ToggleButton)>,
+    empty: gtk::Label,
 }
 
 impl Filter {
@@ -30,25 +31,28 @@ impl Filter {
         *self.query.borrow_mut() = query.to_lowercase();
         if !query.is_empty() && self.category.get() != Category::All {
             // Search always spans every category.
-            self.categories
-                .select_row(self.categories.row_at_index(0).as_ref());
+            if let Some((_, all)) = self.chips.first() {
+                all.set_active(true);
+            }
         }
         self.apply();
     }
 
     fn set_category(&self, category: Category) {
         self.category.set(category);
-        self.heading.set_label(category.title());
         self.apply();
     }
 
     fn apply(&self) {
         let query = self.query.borrow();
+        let mut shown = 0;
         for (row, category, haystack) in &self.rows {
-            row.set_visible(
-                self.category.get().contains(*category) && haystack.contains(query.as_str()),
-            );
+            let visible =
+                self.category.get().contains(*category) && haystack.contains(query.as_str());
+            row.set_visible(visible);
+            shown += usize::from(visible);
         }
+        self.empty.set_visible(shown == 0);
     }
 }
 
@@ -90,54 +94,71 @@ pub fn page(shell: &Rc<Shell>) -> UtilitiesPage {
         ));
     }
 
-    let categories = widgets::nav_list();
+    // Category chips, "All" first, in one row; it scrolls sideways only if
+    // the window is too narrow for all of them.
+    let chip_box = gtk::Box::builder()
+        .spacing(6)
+        .css_classes(["filter-chips"])
+        .build();
+    let chip_scroller = gtk::ScrolledWindow::builder()
+        .child(&chip_box)
+        .vscrollbar_policy(gtk::PolicyType::Never)
+        .propagate_natural_height(true)
+        .build();
+    let mut chips: Vec<(Category, gtk::ToggleButton)> = Vec::new();
     for category in Category::ALL {
-        categories.append(&widgets::nav_row(category.icon(), category.title()));
+        let chip = gtk::ToggleButton::builder()
+            .label(category.chip_label())
+            .css_classes(["filter-chip"])
+            .build();
+        if let Some((_, first)) = chips.first() {
+            chip.set_group(Some(first));
+        }
+        chip_box.append(&chip);
+        chips.push((category, chip));
     }
 
-    let heading = widgets::label(Category::All.title(), &["page-heading"]);
+    let empty = widgets::label("No utilities match.", &["page-subtitle"]);
+    empty.set_visible(false);
     let filter = Rc::new(Filter {
         rows,
         category: Cell::new(Category::All),
         query: RefCell::new(String::new()),
-        heading: heading.clone(),
-        categories: categories.clone(),
+        chips: chips.clone(),
+        empty: empty.clone(),
     });
-
-    categories.connect_row_selected(glib::clone!(
-        #[weak(rename_to = filter)]
-        filter,
-        move |_, row| {
-            if let Some(row) = row {
-                filter.set_category(Category::ALL[row.index() as usize]);
+    for (category, chip) in &chips {
+        let category = *category;
+        chip.connect_toggled(glib::clone!(
+            #[weak]
+            filter,
+            move |chip| {
+                if chip.is_active() {
+                    filter.set_category(category);
+                }
             }
-        }
-    ));
-    categories.select_row(categories.row_at_index(0).as_ref());
+        ));
+    }
+    if let Some((_, all)) = chips.first() {
+        all.set_active(true);
+    }
 
     let (scroller, body) = widgets::page_body(900);
     let header = gtk::Box::builder()
         .orientation(gtk::Orientation::Vertical)
         .spacing(4)
         .build();
-    header.append(&heading);
+    header.append(&widgets::label("Utilities", &["page-heading"]));
     header.append(&widgets::label(
-        "Browse, enable and configure Kairo's utilities.",
+        "Browse, enable and configure Kairo's utilities. Click a shortcut to change it.",
         &["page-subtitle"],
     ));
     body.append(&header);
+    body.append(&chip_scroller);
     body.append(&list);
-
-    let categories_pane = gtk::Box::builder()
-        .orientation(gtk::Orientation::Vertical)
-        .width_request(220)
-        .margin_top(12)
-        .css_classes(["subnav-pane"])
-        .build();
-    categories_pane.append(&categories);
+    body.append(&empty);
 
     let root = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-    root.append(&categories_pane);
     root.append(&scroller);
     UtilitiesPage { root, filter }
 }
@@ -150,6 +171,21 @@ fn utility_row(shell: &Rc<Shell>, id: UtilityId) -> adw::ActionRow {
         .activatable(true)
         .build();
     row.add_prefix(&widgets::icon_tile(catalog::icon(id), false));
+
+    // The shortcut, as a button that opens the editor.
+    let shortcut = gtk::Button::builder()
+        .child(&shell.shortcut_label(id))
+        .tooltip_text("Change shortcut")
+        .valign(gtk::Align::Center)
+        .css_classes(["flat", "shortcut-button"])
+        .build();
+    let weak = shell.weak();
+    shortcut.connect_clicked(move |_| {
+        if let Some(shell) = weak.upgrade() {
+            shell.edit_shortcut(id);
+        }
+    });
+    row.add_suffix(&shortcut);
 
     let switch = gtk::Switch::builder()
         .action_name(format!("win.enable-{id}"))

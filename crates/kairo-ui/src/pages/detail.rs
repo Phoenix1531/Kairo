@@ -1,4 +1,5 @@
-//! Per-utility page: General and Shortcuts tabs.
+//! Per-utility page: everything about one utility on a single scrolling
+//! page (on/off, options, shortcut, what this desktop supports).
 
 use std::rc::{Rc, Weak};
 
@@ -16,44 +17,9 @@ use crate::shell::Shell;
 use crate::widgets;
 
 pub fn page(shell: &Rc<Shell>, id: UtilityId) -> adw::NavigationPage {
-    let tabs = gtk::Stack::builder()
-        .transition_type(gtk::StackTransitionType::Crossfade)
-        .transition_duration(120)
-        .build();
-    tabs.add_named(&general(shell, id), Some("general"));
-    tabs.add_named(&shortcuts(shell, id), Some("shortcuts"));
-
-    let tab_list = widgets::nav_list();
-    tab_list.append(&widgets::nav_row("kairo-general-muted", "General"));
-    tab_list.append(&widgets::nav_row("kairo-keyboard-muted", "Shortcuts"));
-    tab_list.connect_row_selected(glib::clone!(
-        #[weak]
-        tabs,
-        move |_, row| {
-            let name = match row.map(|r| r.index()) {
-                Some(1) => "shortcuts",
-                _ => "general",
-            };
-            tabs.set_visible_child_name(name);
-        }
-    ));
-    tab_list.select_row(tab_list.row_at_index(0).as_ref());
-
-    let tab_pane = gtk::Box::builder()
-        .orientation(gtk::Orientation::Vertical)
-        .width_request(220)
-        .margin_top(12)
-        .css_classes(["subnav-pane"])
-        .build();
-    tab_pane.append(&tab_list);
-
-    let content = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-    content.append(&tab_pane);
-    content.append(&tabs);
-
     let view = adw::ToolbarView::new();
     view.add_top_bar(&adw::HeaderBar::new());
-    view.set_content(Some(&content));
+    view.set_content(Some(&content(shell, id)));
     adw::NavigationPage::builder()
         .title(id.display_name())
         .tag(id.as_str())
@@ -61,7 +27,7 @@ pub fn page(shell: &Rc<Shell>, id: UtilityId) -> adw::NavigationPage {
         .build()
 }
 
-fn general(shell: &Rc<Shell>, id: UtilityId) -> gtk::ScrolledWindow {
+fn content(shell: &Rc<Shell>, id: UtilityId) -> gtk::ScrolledWindow {
     let (scroller, body) = widgets::page_body(820);
 
     let text = gtk::Box::builder()
@@ -95,6 +61,7 @@ fn general(shell: &Rc<Shell>, id: UtilityId) -> gtk::ScrolledWindow {
         UtilityId::EmojiPicker => body.append(&emoji_picker_options(shell)),
         UtilityId::Clipboard => body.append(&clipboard_options(shell)),
     }
+    body.append(&shortcut(shell, id));
     body.append(&availability(shell, id));
     scroller
 }
@@ -553,34 +520,39 @@ fn availability(shell: &Rc<Shell>, id: UtilityId) -> adw::PreferencesGroup {
     group
 }
 
-fn shortcuts(shell: &Rc<Shell>, id: UtilityId) -> gtk::ScrolledWindow {
-    let (scroller, body) = widgets::page_body(820);
-
+/// The shortcut, editable; on desktops where Kairo can't register it, how
+/// to bind the command by hand.
+fn shortcut(shell: &Rc<Shell>, id: UtilityId) -> gtk::Box {
+    let body = gtk::Box::builder()
+        .orientation(gtk::Orientation::Vertical)
+        .spacing(24)
+        .build();
     let shortcut_group = adw::PreferencesGroup::builder().title("Shortcut").build();
-    let accel = shell.config.borrow().utility(id).shortcut;
     let row = adw::ActionRow::builder()
         .title(format!("Open {}", id.display_name()))
+        .subtitle("Click to change")
         .use_markup(false)
+        .activatable(true)
         .build();
     row.add_prefix(&widgets::icon("kairo-keyboard", 22));
-    match accel {
-        Some(accel) => {
-            let chip = widgets::shortcut_chip(&catalog::format_accel(&accel));
-            chip.set_valign(gtk::Align::Center);
-            row.add_suffix(&chip);
+    let chip = shell.shortcut_label(id);
+    chip.set_valign(gtk::Align::Center);
+    row.add_suffix(&chip);
+    row.add_suffix(&gtk::Image::from_icon_name("document-edit-symbolic"));
+    let weak = shell.weak();
+    row.connect_activated(move |_| {
+        if let Some(shell) = weak.upgrade() {
+            shell.edit_shortcut(id);
         }
-        None => row.set_subtitle("No shortcut set"),
-    }
+    });
     shortcut_group.add(&row);
     body.append(&shortcut_group);
 
     if crate::shortcuts::managed() {
-        shortcut_group.set_description(Some(if crate::implemented(id) {
-            "Registered in GNOME's keyboard settings while this utility is turned on."
-        } else {
-            "Registered in GNOME's keyboard settings once this utility is available."
-        }));
-        return scroller;
+        shortcut_group.set_description(Some(
+            "Registered in GNOME's keyboard settings while this utility is turned on.",
+        ));
+        return body;
     }
 
     let command = format!("kairo trigger {id}");
@@ -635,5 +607,5 @@ fn shortcuts(shell: &Rc<Shell>, id: UtilityId) -> gtk::ScrolledWindow {
         setup.add(&open);
     }
     body.append(&setup);
-    scroller
+    body
 }

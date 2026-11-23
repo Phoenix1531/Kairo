@@ -14,6 +14,7 @@ mod pages;
 mod paste;
 mod screen;
 mod shell;
+mod shortcut_editor;
 mod shortcuts;
 mod text_extractor;
 mod widgets;

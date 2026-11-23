@@ -79,7 +79,7 @@ pub fn page_body(max_width: i32) -> (gtk::ScrolledWindow, gtk::Box) {
     (scroller, body)
 }
 
-/// Secondary navigation list (category filter, utility tabs).
+/// The sidebar's navigation list.
 pub fn nav_list() -> gtk::ListBox {
     gtk::ListBox::builder()
         .selection_mode(gtk::SelectionMode::Browse)

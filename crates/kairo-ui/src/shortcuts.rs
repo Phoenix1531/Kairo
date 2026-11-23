@@ -19,6 +19,14 @@ const SHELL_KEYS: &str = "org.gnome.shell.keybindings";
 /// GNOME also uses would never fire. Only these are taken over; each keeps
 /// its other keys (Super+M still opens the notification list).
 const SHELL_CONFLICTS: [&str; 1] = ["toggle-message-tray"];
+/// GNOME's built-in shortcut lists, checked for conflicts.
+const GNOME_SCHEMAS: [&str; 5] = [
+    "org.gnome.desktop.wm.keybindings",
+    SHELL_KEYS,
+    "org.gnome.mutter.keybindings",
+    "org.gnome.mutter.wayland.keybindings",
+    MEDIA_KEYS,
+];
 
 /// Whether this desktop gets its shortcuts from [`sync`].
 pub fn managed() -> bool {
@@ -28,6 +36,16 @@ pub fn managed() -> bool {
 /// Makes GNOME's custom keybindings match the config: one entry per enabled,
 /// implemented utility that has a shortcut, and none for the rest.
 pub fn sync(config: &Config) -> Result<(), String> {
+    write(config, false)
+}
+
+/// Unregisters every Kairo shortcut until the next [`sync`], so recording a
+/// new one doesn't trigger the utility that has it now.
+pub fn pause(config: &Config) -> Result<(), String> {
+    write(config, true)
+}
+
+fn write(config: &Config, paused: bool) -> Result<(), String> {
     if !managed() {
         return Ok(());
     }
@@ -53,7 +71,7 @@ pub fn sync(config: &Config) -> Result<(), String> {
         let utility = config.utility(id);
         let accel = utility
             .shortcut
-            .filter(|_| utility.enabled && crate::implemented(id));
+            .filter(|_| utility.enabled && crate::implemented(id) && !paused);
         match accel {
             Some(accel) => {
                 let set = |key: &str, value: &str| {
@@ -100,12 +118,12 @@ fn release_from_shell(accel: &str) -> Result<(), String> {
     let shell = gio::Settings::new(SHELL_KEYS);
     for key in SHELL_CONFLICTS {
         let keys: Vec<String> = shell.strv(key).iter().map(|k| k.to_string()).collect();
-        if !keys.iter().any(|k| k.eq_ignore_ascii_case(accel)) {
+        if !keys.iter().any(|k| same_accel(k, accel)) {
             continue;
         }
         let kept: Vec<&str> = keys
             .iter()
-            .filter(|k| !k.eq_ignore_ascii_case(accel))
+            .filter(|k| !same_accel(k, accel))
             .map(String::as_str)
             .collect();
         shell
@@ -113,6 +131,68 @@ fn release_from_shell(accel: &str) -> Result<(), String> {
             .map_err(|e| format!("could not free {accel} from GNOME's {key}: {e}"))?;
     }
     Ok(())
+}
+
+/// What else uses `accel`, if anything: another Kairo utility, a GNOME
+/// shortcut, or one of the user's custom shortcuts. `id` is the utility
+/// being changed, which may keep its own shortcut.
+pub fn conflict(accel: &str, id: UtilityId, config: &Config) -> Option<String> {
+    for other in UtilityId::ALL {
+        if other != id
+            && config
+                .utility(other)
+                .shortcut
+                .is_some_and(|a| same_accel(&a, accel))
+        {
+            return Some(format!("Kairo's {}", other.display_name()));
+        }
+    }
+    if !managed() {
+        return None;
+    }
+    let source = gio::SettingsSchemaSource::default()?;
+    for schema_id in GNOME_SCHEMAS {
+        let Some(schema) = source.lookup(schema_id, true) else {
+            continue;
+        };
+        let settings = gio::Settings::new(schema_id);
+        for key in schema.list_keys() {
+            // Kairo takes these over (see release_from_shell).
+            if schema_id == SHELL_KEYS && SHELL_CONFLICTS.contains(&key.as_str()) {
+                continue;
+            }
+            let schema_key = schema.key(&key);
+            if schema_key.value_type().as_str() != "as"
+                || !settings.strv(&key).iter().any(|a| same_accel(a, accel))
+            {
+                continue;
+            }
+            let what = schema_key
+                .summary()
+                .map_or_else(|| key.to_string(), |s| s.to_string());
+            return Some(format!("GNOME's “{what}”"));
+        }
+    }
+    let media_keys = gio::Settings::new(MEDIA_KEYS);
+    for path in media_keys.strv("custom-keybindings") {
+        if path.starts_with(&format!("{BASE_PATH}kairo-")) {
+            continue;
+        }
+        let entry = gio::Settings::with_path(CUSTOM, &path);
+        if same_accel(&entry.string("binding"), accel) {
+            return Some(format!("your custom shortcut “{}”", entry.string("name")));
+        }
+    }
+    None
+}
+
+/// Whether two accelerators mean the same keys (`<Super><Shift>v` and
+/// `<Shift><Super>V` do).
+pub fn same_accel(a: &str, b: &str) -> bool {
+    match (gtk::accelerator_parse(a), gtk::accelerator_parse(b)) {
+        (Some((ka, ma)), Some((kb, mb))) => ka.to_lower() == kb.to_lower() && ma == mb,
+        _ => false,
+    }
 }
 
 fn schemas_installed() -> bool {
