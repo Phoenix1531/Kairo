@@ -42,6 +42,33 @@ pub struct Config {
     pub clipboard: ClipboardConfig,
     #[serde(rename = "paste-feedback")]
     pub paste_feedback: PasteFeedbackConfig,
+    pub draw: DrawConfig,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct DrawConfig {
+    /// Last pen color, `#RRGGBB`; kept between uses.
+    pub color: String,
+    /// Last pen size: 0 thin, 1 medium, 2 thick.
+    pub size: u8,
+    /// Where Save puts annotated screenshots; empty means
+    /// `~/Pictures/Kairo`.
+    pub save_dir: String,
+    /// Where the palette sits: `top`, `bottom`, `top-left`, `top-right`,
+    /// `bottom-left` or `bottom-right`.
+    pub palette: String,
+}
+
+impl Default for DrawConfig {
+    fn default() -> Self {
+        Self {
+            color: "#F0506E".to_owned(),
+            size: 1,
+            save_dir: String::new(),
+            palette: "top".to_owned(),
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -223,6 +250,7 @@ impl Default for Config {
             emoji_picker: EmojiPickerConfig::default(),
             clipboard: ClipboardConfig::default(),
             paste_feedback: PasteFeedbackConfig::default(),
+            draw: DrawConfig::default(),
         }
     }
 }
@@ -261,6 +289,7 @@ impl UtilityConfig {
             UtilityId::Clipboard => Some("<Super>v"),
             UtilityId::TextExtractor => Some("<Super><Shift>t"),
             UtilityId::PasteFeedback => None,
+            UtilityId::Draw => Some("<Super><Shift>d"),
         }
     }
 }

@@ -9,6 +9,7 @@ mod catalog;
 mod clipboard_history;
 mod color_picker;
 mod daemon;
+mod draw;
 mod emoji_picker;
 mod pages;
 mod paste;
@@ -49,6 +50,7 @@ pub fn implemented(id: UtilityId) -> bool {
             | UtilityId::Clipboard
             | UtilityId::TextExtractor
             | UtilityId::PasteFeedback
+            | UtilityId::Draw
     )
 }
 
@@ -62,6 +64,7 @@ pub fn launch(app: &adw::Application, id: UtilityId) {
         UtilityId::TextExtractor => text_extractor::start(app),
         // Works in the background; "running" it opens its settings.
         UtilityId::PasteFeedback => shell::present_utility(app, id),
+        UtilityId::Draw => draw::start(app),
     }
 }
 

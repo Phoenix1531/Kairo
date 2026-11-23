@@ -61,6 +61,7 @@ fn content(shell: &Rc<Shell>, id: UtilityId) -> gtk::ScrolledWindow {
         UtilityId::EmojiPicker => body.append(&emoji_picker_options(shell)),
         UtilityId::Clipboard => body.append(&clipboard_options(shell)),
         UtilityId::PasteFeedback => body.append(&paste_feedback_options(shell)),
+        UtilityId::Draw => body.append(&draw_options(shell)),
     }
     if id.is_launchable() {
         body.append(&shortcut(shell, id));
@@ -269,6 +270,75 @@ fn emoji_picker_options(shell: &Rc<Shell>) -> adw::PreferencesGroup {
     });
     group.add(&open);
     group
+}
+
+fn draw_options(shell: &Rc<Shell>) -> adw::PreferencesGroup {
+    let group = adw::PreferencesGroup::builder()
+        .title("General")
+        .description(
+            "Draws over the live screen: meetings and videos keep running underneath. \
+             Press the shortcut again to use your apps while the drawing stays, and again \
+             to draw. Keys: P pen, H highlighter, E eraser, 1–7 colors, [ ] size, \
+             Ctrl+Z undo, Ctrl+C copy, Ctrl+S save, Esc stop.",
+        )
+        .build();
+
+    let folder = adw::ActionRow::builder()
+        .title("Save folder")
+        .subtitle(save_dir_label(&shell.config.borrow().draw.save_dir))
+        .activatable(true)
+        .build();
+    folder.add_prefix(&widgets::icon("kairo-folder-open", 22));
+    folder.add_suffix(&gtk::Image::from_icon_name("go-next-symbolic"));
+    let weak = shell.weak();
+    folder.connect_activated(move |row| {
+        let Some(shell) = weak.upgrade() else { return };
+        let dialog = gtk::FileDialog::builder()
+            .title("Save Annotations In")
+            .modal(true)
+            .build();
+        let (weak, row) = (shell.weak(), row.clone());
+        dialog.select_folder(
+            Some(&shell.window),
+            gtk::gio::Cancellable::NONE,
+            move |result| {
+                let (Ok(folder), Some(shell)) = (result, weak.upgrade()) else {
+                    return;
+                };
+                if let Some(path) = folder.path() {
+                    let path = path.display().to_string();
+                    row.set_subtitle(&save_dir_label(&path));
+                    shell.config.borrow_mut().draw.save_dir = path;
+                    shell.save();
+                }
+            },
+        );
+    });
+    group.add(&folder);
+
+    let open = adw::ActionRow::builder()
+        .title("Draw now")
+        .subtitle("Start drawing over the screen")
+        .activatable(true)
+        .build();
+    open.add_prefix(&widgets::icon("kairo-draw", 22));
+    open.add_suffix(&gtk::Image::from_icon_name("go-next-symbolic"));
+    let weak = shell.weak();
+    open.connect_activated(move |_| {
+        if let Some(shell) = weak.upgrade() {
+            shell.trigger(UtilityId::Draw);
+        }
+    });
+    group.add(&open);
+    group
+}
+
+fn save_dir_label(dir: &str) -> String {
+    if dir.is_empty() {
+        "Pictures/Kairo".to_owned()
+    } else {
+        dir.to_owned()
+    }
 }
 
 fn paste_feedback_options(shell: &Rc<Shell>) -> adw::PreferencesGroup {

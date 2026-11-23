@@ -353,6 +353,32 @@ as earlier ones land.
 - **Risks:** live mode is gated on compositor support. Undo is
   non-negotiable, and keyboard shortcuts matter more than buttons for serious
   users.
+- **Status (2026-11-23):** live mode built, freeze mode dropped (a
+  screenshot editor already does that). Utility id `draw`,
+  <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd>. A transparent window per
+  monitor over the running screen, and a palette in its own window. Modes:
+  drawing, or "use apps" (clicks fall through to the apps below, the drawing
+  stays), switched by the palette's first button, M, or the shortcut again.
+  On GNOME the windows are registered with the extension as one group
+  (`RegisterOverlay`; `overlay.js`), which keeps invariants for the group's
+  lifetime from GNOME's own signals: each canvas covers its monitor's work
+  area in the "above" layer on every workspace (checked by actual layer: a
+  window auto-maximized when it became "above" stays in the normal layer);
+  the palette stays above the canvases whatever GNOME raises (`restacked`);
+  click-through makes the canvases' actors unreactive (GTK's input region
+  worked headless but not on the user's 125% session); the group is dropped
+  when its windows go away. Canvases can't be fullscreen on GNOME (black
+  backdrop, no "above" layer). Without the extension: fullscreen canvases
+  and GTK's input region. Monitor changes close the overlay. Palette: grip
+  (compositor move), labelled Use apps / Draw first, pen / highlighter /
+  eraser, one color button (popover: 7 colors, 3 sizes), undo / redo, ⋯
+  (copy, save, clear), distinct close last. Copy and save capture
+  the live screen with the drawing (palette hidden). Verified in
+  `tools/shell-test` over a live window (transparency, stays above a
+  focused app, save, copy, close, twice). Not verified: real pointer and
+  stylus input and click-through, since a headless shell doesn't deliver
+  virtual pointer input to apps. Next: shapes (arrow, rectangle), text, a
+  movable palette, the top-bar area.
 
 #### 5. Animated Idle Screen
 - **What:** after some minutes idle, an animated screen (bouncing text or

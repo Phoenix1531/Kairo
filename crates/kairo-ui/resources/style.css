@@ -517,3 +517,87 @@ button.clip-pin.pinned {
 textview.ocr-result {
   font-size: 1.05em;
 }
+
+/* ---------- Draw on Screen ---------- */
+
+/* The overlay is see-through: the live screen shows behind the drawing. */
+window.draw-live {
+  background: transparent;
+}
+
+.draw-palette {
+  background: alpha(@obsidian, 0.95);
+  border: 1px solid alpha(@slate, 0.9);
+  border-radius: 14px;
+  padding: 4px 6px;
+  box-shadow: 0 6px 22px alpha(black, 0.45);
+}
+
+.draw-palette separator {
+  background: alpha(@slate, 0.9);
+  min-width: 1px;
+  margin-top: 6px;
+  margin-bottom: 6px;
+}
+
+.draw-grip {
+  color: alpha(@mist, 0.45);
+  padding: 0 2px;
+}
+
+button.draw-tool,
+button.draw-swatch,
+menubutton.draw-tool > button {
+  min-width: 30px;
+  min-height: 30px;
+  padding: 0;
+  border-radius: 9px;
+}
+
+button.flat.draw-tool:checked,
+button.flat.draw-swatch:checked {
+  background: alpha(@iris, 0.28);
+  box-shadow: inset 0 0 0 1px alpha(@iris, 0.8);
+}
+
+/* The mode switch comes first and stands out. */
+button.draw-mode {
+  min-height: 30px;
+  padding: 0 12px;
+  border-radius: 9px;
+  background: @iris;
+  color: @obsidian;
+  font-weight: 700;
+}
+
+button.draw-mode:hover {
+  background: shade(@iris, 1.08);
+}
+
+button.draw-mode:checked {
+  background: @teal;
+  color: @obsidian;
+}
+
+/* Close stands apart from the tools. */
+button.draw-close {
+  min-width: 30px;
+  min-height: 30px;
+  padding: 0;
+  border-radius: 9px;
+  background: alpha(#F08A8A, 0.16);
+  color: #F08A8A;
+}
+
+button.draw-close:hover {
+  background: alpha(#F08A8A, 0.3);
+}
+
+.draw-toast {
+  background: alpha(@obsidian, 0.94);
+  color: @mist;
+  font-weight: 600;
+  padding: 9px 16px;
+  border-radius: 999px;
+  border: 1px solid alpha(@iris, 0.45);
+}

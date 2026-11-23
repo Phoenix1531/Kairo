@@ -26,6 +26,8 @@
     <file>icons/scalable/actions/kairo-draw.svg</file>
     <file>icons/scalable/actions/kairo-emoji-muted.svg</file>
     <file>icons/scalable/actions/kairo-emoji.svg</file>
+    <file>icons/scalable/actions/kairo-eraser-muted.svg</file>
+    <file>icons/scalable/actions/kairo-eraser.svg</file>
     <file>icons/scalable/actions/kairo-eye-muted.svg</file>
     <file>icons/scalable/actions/kairo-eye.svg</file>
     <file>icons/scalable/actions/kairo-files-muted.svg</file>
@@ -34,6 +36,8 @@
     <file>icons/scalable/actions/kairo-folder-open.svg</file>
     <file>icons/scalable/actions/kairo-general-muted.svg</file>
     <file>icons/scalable/actions/kairo-general.svg</file>
+    <file>icons/scalable/actions/kairo-highlighter-muted.svg</file>
+    <file>icons/scalable/actions/kairo-highlighter.svg</file>
     <file>icons/scalable/actions/kairo-home-muted.svg</file>
     <file>icons/scalable/actions/kairo-home.svg</file>
     <file>icons/scalable/actions/kairo-idle-screen-muted.svg</file>
@@ -44,6 +48,8 @@
     <file>icons/scalable/actions/kairo-launcher.svg</file>
     <file>icons/scalable/actions/kairo-paste-feedback-muted.svg</file>
     <file>icons/scalable/actions/kairo-paste-feedback.svg</file>
+    <file>icons/scalable/actions/kairo-pen-muted.svg</file>
+    <file>icons/scalable/actions/kairo-pen.svg</file>
     <file>icons/scalable/actions/kairo-power-rename-muted.svg</file>
     <file>icons/scalable/actions/kairo-power-rename.svg</file>
     <file>icons/scalable/actions/kairo-productivity-muted.svg</file>

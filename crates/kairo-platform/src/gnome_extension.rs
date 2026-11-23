@@ -89,6 +89,46 @@ pub async fn preview_feedback(conn: &zbus::Connection) -> zbus::Result<()> {
     .map(drop)
 }
 
+/// Draw on Screen: registers this process's overlay group (canvas windows by
+/// title, one per monitor, and the palette window). The extension then keeps
+/// each canvas over its monitor's work area, above other windows and on every
+/// workspace, keeps the palette above the canvases, and drops the group when
+/// its windows go away. `anchor` is where the palette starts (`top`,
+/// `bottom`, `top-left`, …). Returns whether all windows appeared.
+pub async fn register_overlay(
+    conn: &zbus::Connection,
+    canvases: &[String],
+    palette: &str,
+    anchor: &str,
+) -> zbus::Result<bool> {
+    conn.call_method(
+        Some("dev.kairo.Shell"),
+        "/dev/kairo/Shell",
+        Some("dev.kairo.Shell1"),
+        "RegisterOverlay",
+        &(canvases, palette, anchor),
+    )
+    .await?
+    .body()
+    .deserialize()
+}
+
+/// Lets clicks fall through this process's registered canvases to the apps
+/// below (`on`), or makes them take input again. Returns whether there is a
+/// registered overlay.
+pub async fn set_overlay_pass_through(conn: &zbus::Connection, on: bool) -> zbus::Result<bool> {
+    conn.call_method(
+        Some("dev.kairo.Shell"),
+        "/dev/kairo/Shell",
+        Some("dev.kairo.Shell1"),
+        "SetOverlayPassThrough",
+        &(on,),
+    )
+    .await?
+    .body()
+    .deserialize()
+}
+
 fn installed() -> bool {
     let user = std::env::var_os("XDG_DATA_HOME")
         .map(PathBuf::from)

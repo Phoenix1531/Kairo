@@ -10,7 +10,10 @@
 // - serves dev.kairo.Shell1.Screenshot, which captures the screen without
 //   the flash and the delay of the screenshot portal;
 // - draws Copy & Paste Feedback (feedback.js), following kairod's Feedback
-//   property for its settings.
+//   property for its settings;
+// - serves dev.kairo.Shell1.RegisterOverlay and SetOverlayPassThrough for
+//   Draw on Screen; overlay.js keeps the overlay's windows placed, stacked
+//   and click-through as needed (Wayland apps can't do that themselves).
 //
 // dev.kairo.Shell1 only answers kairo-ui: a silent screenshot or synthetic
 // keypress for any app on the session would undo protections GNOME has on
@@ -23,9 +26,11 @@ import Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
 import St from 'gi://St';
 
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import {Feedback} from './feedback.js';
+import {OverlayManager} from './overlay.js';
 
 const BUS_NAME = 'dev.kairo.Daemon';
 const OBJECT_PATH = '/dev/kairo/Daemon';
@@ -49,6 +54,24 @@ const SHELL_INTERFACE = `
     </method>
     <!-- Plays the Copy & Paste Feedback effects under the pointer. -->
     <method name="PreviewFeedback"/>
+    <!-- Draw on Screen: registers the caller's overlay group (canvas
+         windows by title, one per monitor, and the palette window) and
+         keeps it placed and stacked until its windows go away. anchor is
+         where the palette starts: top, bottom, top-left, top-right,
+         bottom-left or bottom-right. Returns whether all windows appeared. -->
+    <method name="RegisterOverlay">
+      <arg type="as" name="canvases" direction="in"/>
+      <arg type="s" name="palette" direction="in"/>
+      <arg type="s" name="anchor" direction="in"/>
+      <arg type="b" name="registered" direction="out"/>
+    </method>
+    <!-- Lets clicks fall through the caller's canvases to the apps below
+         (on = true), or makes them take input again. The palette always
+         takes input. Returns whether the caller has a registered overlay. -->
+    <method name="SetOverlayPassThrough">
+      <arg type="b" name="on" direction="in"/>
+      <arg type="b" name="registered" direction="out"/>
+    </method>
   </interface>
 </node>`;
 const KAIRO_APP_ID = 'dev.kairo.Kairo';
@@ -70,6 +93,7 @@ export default class KairoExtension extends Extension {
             });
 
         this._feedback = new Feedback();
+        this._overlays = new OverlayManager();
         // Settings come from kairod, now and whenever it (re)starts or
         // reloads its config.
         this._feedbackChangedId = Gio.DBus.session.signal_subscribe(
@@ -98,6 +122,8 @@ export default class KairoExtension extends Extension {
         Gio.DBus.session.signal_unsubscribe(this._feedbackChangedId);
         Gio.bus_unwatch_name(this._daemonWatchId);
         this._feedback.destroy();
+        this._overlays.destroy();
+        this._overlays = null;
         this._feedback = null;
         this._cancellable.cancel();
         Gio.bus_unown_name(this._nameId);
@@ -174,6 +200,21 @@ export default class KairoExtension extends Extension {
         invocation.return_value(null);
     }
 
+    async RegisterOverlayAsync([canvases, palette, anchor], invocation) {
+        const pid = await this._fromKairo(invocation);
+        if (!pid)
+            return;
+        const registered = await this._overlays.register(pid, canvases, palette, anchor);
+        invocation.return_value(new GLib.Variant('(b)', [registered]));
+    }
+
+    async SetOverlayPassThroughAsync([on], invocation) {
+        const pid = await this._fromKairo(invocation);
+        if (!pid)
+            return;
+        invocation.return_value(new GLib.Variant('(b)', [this._overlays.setPassThrough(pid, on)]));
+    }
+
     _loadFeedbackSettings() {
         // Reading the property starts kairod if it isn't running.
         this._call('org.freedesktop.DBus.Properties.Get',
@@ -181,8 +222,8 @@ export default class KairoExtension extends Extension {
             reply => this._feedback?.apply(reply.deepUnpack()[0].deepUnpack()));
     }
 
-    // Whether the caller is kairo-ui, judged by its executable. Answers the
-    // invocation with an error when it isn't.
+    // The caller's pid if it is kairo-ui (judged by its executable), else 0
+    // after answering the invocation with an error.
     async _fromKairo(invocation) {
         try {
             const reply = await new Promise((resolve, reject) => {
@@ -202,13 +243,13 @@ export default class KairoExtension extends Extension {
             // A rebuilt binary reads as "<path> (deleted)" while it runs.
             const exe = GLib.file_read_link(`/proc/${pid}/exe`).replace(/ \(deleted\)$/, '');
             if (GLib.path_get_basename(exe) === KAIRO_EXECUTABLE)
-                return true;
+                return pid;
         } catch (e) {
             console.warn(`Kairo: couldn't identify a caller: ${e.message}`);
         }
         invocation.return_dbus_error(
             'org.freedesktop.DBus.Error.AccessDenied', 'only Kairo may use this');
-        return false;
+        return 0;
     }
 
     _pressPaste(shift) {

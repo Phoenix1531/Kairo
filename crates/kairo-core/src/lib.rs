@@ -19,15 +19,17 @@ pub enum UtilityId {
     Clipboard,
     TextExtractor,
     PasteFeedback,
+    Draw,
 }
 
 impl UtilityId {
-    pub const ALL: [UtilityId; 5] = [
+    pub const ALL: [UtilityId; 6] = [
         UtilityId::ColorPicker,
         UtilityId::EmojiPicker,
         UtilityId::Clipboard,
         UtilityId::TextExtractor,
         UtilityId::PasteFeedback,
+        UtilityId::Draw,
     ];
 
     pub fn as_str(self) -> &'static str {
@@ -37,6 +39,7 @@ impl UtilityId {
             UtilityId::Clipboard => "clipboard",
             UtilityId::TextExtractor => "text-extractor",
             UtilityId::PasteFeedback => "paste-feedback",
+            UtilityId::Draw => "draw",
         }
     }
 
@@ -47,6 +50,7 @@ impl UtilityId {
             UtilityId::Clipboard => "Clipboard Manager",
             UtilityId::TextExtractor => "Text Extractor",
             UtilityId::PasteFeedback => "Copy & Paste Feedback",
+            UtilityId::Draw => "Draw on Screen",
         }
     }
 
@@ -59,6 +63,7 @@ impl UtilityId {
             UtilityId::Clipboard => "Search, pin and reuse your clipboard history",
             UtilityId::TextExtractor => "Select a screen region and copy its text",
             UtilityId::PasteFeedback => "A subtle animation when you copy and where you paste",
+            UtilityId::Draw => "Annotate over the screen for demos, calls and bug reports",
         }
     }
 
@@ -70,6 +75,7 @@ impl UtilityId {
             UtilityId::Clipboard => &[Capability::ClipboardWatch],
             UtilityId::TextExtractor => &[Capability::ScreenCapture],
             UtilityId::PasteFeedback => &[Capability::ScreenEffects],
+            UtilityId::Draw => &[Capability::ScreenCapture],
         }
     }
 
