@@ -293,6 +293,47 @@ as earlier ones land.
   Removal generates commands to review rather than running them, with a
   protect-list that can never touch kernel or desktop meta-packages. Full
   scans are slow; cache results and rescan incrementally.
+- **Status (2026-11-23):** built. Utility id `app-manager`, no default
+  shortcut (it isn't something you summon mid-task). The model is the
+  `kairo-apps` crate (no GTK; `cargo run -p kairo-apps --example scan` prints
+  what it finds), read straight from each system's own records with no
+  subprocess: dpkg's `status` and `info/*.list`, `/snap/*/current/meta/snap.yaml`
+  with snapd's `.snap` files and seed, Flatpak installations, menu entries,
+  AppImages (by name or the `AI` ELF magic) and `/opt`. Decisions:
+  - *apt apps* are the package owning a visible menu entry (or its program,
+    or its `/opt` folder), grouped with same-source packages that can go
+    without breaking anything else. The group and "also removes" follow
+    apt's resolution (alternatives, virtual packages, transitive breakage);
+    verified identical to `apt-get -s purge` for VLC, IBus and Xfce settings.
+    Packages a distribution metapackage depends on, or Essential/required/
+    important ones, are *System*: listed, never offered for removal.
+    Recommends are "came with the system". Entries shown only on other
+    desktops (`OnlyShowIn`) don't name an app; a user's launchers for a
+    program (web apps) never outrank the app's own entry.
+  - *Snaps*: a snap with no apps, or used by another snap as base or content
+    provider, is a runtime (Mesa's snap has a service but is drivers).
+    Unused runtimes are found transitively and removed users-first.
+    Flatpak runtimes defer to `flatpak uninstall --unused`.
+  - *Home folders* match apps at two strengths (`names.rs`): attribution to
+    an app's size needs the folder's whole name to be one of the app's names
+    (display names only for apps the user installed: "Terminal" isn't
+    GNOME Terminal's); recognition only needs a shared prefix with anything
+    installed: packages, PATH programs (with nvm, cargo, pnpm bins), snaps,
+    editor extensions, distinctive words of user apps' names. Only folders
+    nothing recognises are reported, as *Unrecognised* (≥ 1 MB, a guess,
+    plain button, "Used recently" when changed within 30 days) apart from
+    certain leftovers: `~/snap/<name>` and `~/.var/app/<id>` of removed
+    snaps/Flatpaks, `rc` packages (with `sudo apt purge '~c'` for the rest),
+    menu entries whose program is gone. Toolchains (npm, nvm, rustup,
+    Maven…) claim their folders first and are never leftovers.
+  - *Removal*: packages get the exact command to copy (Kairo rescans when
+    the window is focused again); home-folder files go to the Trash after a
+    confirmation that lists them, recoverably. App caches have a Clear Cache
+    button; settings and data go one folder at a time with a warning, never
+    in bulk. "Not a leftover" is remembered.
+  - Sizes are `st_blocks` with hardlink dedup, no symlinks, one filesystem,
+    in parallel; the last scan is cached and shown at once (~5 s warm, ~25 s
+    cold on the dev box, dominated by npm's cache).
 
 #### 2. Cursor Identifier
 - **What:** find and identify the pointer. Plain "find my mouse" duplicates
@@ -360,7 +401,9 @@ as earlier ones land.
   drawing, or "use apps" (clicks fall through to the apps below, the drawing
   stays), switched by the palette's first button, M, or the shortcut again.
   On GNOME the windows are registered with the extension as one group
-  (`RegisterOverlay`; `overlay.js`), which keeps invariants for the group's
+  (`RegisterOverlayGroup`, with each canvas's monitor; `overlay.js`; an
+  extension still running from before that only has `RegisterOverlay`, by
+  title, until the next login), which keeps invariants for the group's
   lifetime from GNOME's own signals: each canvas covers its monitor's work
   area in the "above" layer on every workspace (checked by actual layer: a
   window auto-maximized when it became "above" stays in the normal layer);

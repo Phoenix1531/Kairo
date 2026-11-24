@@ -88,9 +88,16 @@ export default class Driver extends Extension {
             console.log(`KAIROTEST check ${label}: windows missing`);
             return;
         }
-        const r = canvas.get_frame_rect();
-        const work = Main.layoutManager.getWorkAreaForMonitor(0);
-        const covers = r.x === work.x && r.y === work.y && r.width === work.width && r.height === work.height;
+        // Every monitor has its own canvas over its work area.
+        const canvases = global.get_window_actors().map(a => a.meta_window)
+            .filter(w => w.get_title()?.startsWith('Kairo Draw on Screen ') && w !== palette);
+        const covers = Main.layoutManager.monitors.every((_, i) => {
+            const work = Main.layoutManager.getWorkAreaForMonitor(i);
+            return canvases.some(c => {
+                const r = c.get_frame_rect();
+                return r.x === work.x && r.y === work.y && r.width === work.width && r.height === work.height;
+            });
+        }) && canvases.length === Main.layoutManager.monitors.length;
         const order = global.display.sort_windows_by_stacking([canvas, palette]);
         const p = palette.get_frame_rect();
         const paletteClick = this._pickTitle(p.x + p.width / 2, p.y + p.height / 2);

@@ -290,6 +290,7 @@ impl UtilityConfig {
             UtilityId::TextExtractor => Some("<Super><Shift>t"),
             UtilityId::PasteFeedback => None,
             UtilityId::Draw => Some("<Super><Shift>d"),
+            UtilityId::AppManager => None,
         }
     }
 }
@@ -345,6 +346,19 @@ impl Config {
 
     pub fn save(&self) -> Result<(), ConfigError> {
         self.save_to(&Self::default_path()?)
+    }
+
+    /// Reads the file, applies `change` and writes it back. A file that
+    /// doesn't parse is left alone: writing defaults over it would lose
+    /// every setting (and a newer Kairo's file is valid to that Kairo).
+    pub fn update(change: impl FnOnce(&mut Config)) -> Result<(), ConfigError> {
+        Self::update_at(&Self::default_path()?, change)
+    }
+
+    pub fn update_at(path: &Path, change: impl FnOnce(&mut Config)) -> Result<(), ConfigError> {
+        let mut config = Self::load_from(path)?;
+        change(&mut config);
+        config.save_to(path)
     }
 
     /// Writes atomically (temp file + rename) so a crash never leaves a
@@ -496,6 +510,21 @@ fn data_path(name: &str) -> Result<PathBuf, ConfigError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn update_leaves_an_unreadable_file_alone() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("config.toml");
+        // A utility this version doesn't know, as a newer Kairo writes.
+        let text = "[utilities.not-yet-invented]\nenabled = true\n";
+        fs::write(&path, text).unwrap();
+        assert!(Config::update_at(&path, |c| c.draw.size = 9).is_err());
+        assert_eq!(fs::read_to_string(&path).unwrap(), text);
+        // A missing file is created from defaults.
+        let fresh = dir.path().join("fresh.toml");
+        Config::update_at(&fresh, |c| c.draw.size = 9).unwrap();
+        assert_eq!(Config::load_from(&fresh).unwrap().draw.size, 9);
+    }
 
     #[test]
     fn missing_file_yields_defaults() {

@@ -357,9 +357,9 @@ impl Picker {
         let n = self.items.n_items();
         self.items.items_changed(0, n, n);
         self.update_footer();
-        let mut config = Config::load().unwrap_or_default();
-        config.emoji_picker.skin_tone = tone;
-        let _ = config.save();
+        if let Err(e) = Config::update(|c| c.emoji_picker.skin_tone = tone) {
+            eprintln!("kairo: not saving the skin tone: {e}");
+        }
     }
 
     fn show_section(&self, section: Section) {

@@ -20,16 +20,18 @@ pub enum UtilityId {
     TextExtractor,
     PasteFeedback,
     Draw,
+    AppManager,
 }
 
 impl UtilityId {
-    pub const ALL: [UtilityId; 6] = [
+    pub const ALL: [UtilityId; 7] = [
         UtilityId::ColorPicker,
         UtilityId::EmojiPicker,
         UtilityId::Clipboard,
         UtilityId::TextExtractor,
         UtilityId::PasteFeedback,
         UtilityId::Draw,
+        UtilityId::AppManager,
     ];
 
     pub fn as_str(self) -> &'static str {
@@ -40,6 +42,7 @@ impl UtilityId {
             UtilityId::TextExtractor => "text-extractor",
             UtilityId::PasteFeedback => "paste-feedback",
             UtilityId::Draw => "draw",
+            UtilityId::AppManager => "app-manager",
         }
     }
 
@@ -51,6 +54,7 @@ impl UtilityId {
             UtilityId::TextExtractor => "Text Extractor",
             UtilityId::PasteFeedback => "Copy & Paste Feedback",
             UtilityId::Draw => "Draw on Screen",
+            UtilityId::AppManager => "App Manager",
         }
     }
 
@@ -64,6 +68,9 @@ impl UtilityId {
             UtilityId::TextExtractor => "Select a screen region and copy its text",
             UtilityId::PasteFeedback => "A subtle animation when you copy and where you paste",
             UtilityId::Draw => "Annotate over the screen for demos, calls and bug reports",
+            UtilityId::AppManager => {
+                "Every app however it was installed, its true size and the data removed apps left behind"
+            }
         }
     }
 
@@ -76,6 +83,7 @@ impl UtilityId {
             UtilityId::TextExtractor => &[Capability::ScreenCapture],
             UtilityId::PasteFeedback => &[Capability::ScreenEffects],
             UtilityId::Draw => &[Capability::ScreenCapture],
+            UtilityId::AppManager => &[],
         }
     }
 

@@ -21,6 +21,7 @@ Everything runs locally. Nothing is sent anywhere, including OCR.
 | **Text Extractor** | <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd> | Drag over any text on screen and copy it, with offline OCR tuned for screen text, keeping code indentation |
 | **Draw on Screen** | <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> | Draw over the live screen (a meeting, a video) with pen (stylus pressure), highlighter and eraser; press the shortcut again to use your apps while the drawing stays; copy or save |
 | **Copy & Paste Feedback** | always on | A brief, subtle animation over what you copy and where you paste, so you know it worked (GNOME) |
+| **App Manager** | from the hub | Every app however it was installed (apt, snap, Flatpak, AppImage, `/opt`) with its true size including its data, plus what removed apps left behind; exact removal commands, and the Trash for your own files |
 
 Every shortcut can be changed in the hub, which checks it against GNOME's
 shortcuts and your own.
@@ -32,16 +33,13 @@ Awake · Power Rename · Screen Ruler · Always on Top · Quick Launcher
 ### Coming later: Kairo originals
 
 Utilities PowerToys doesn't have, built one at a time (Copy & Paste
-Feedback and Draw on Screen, above, came first):
+Feedback, Draw on Screen and App Manager, above, came first):
 
-1. **Unified App Manager:** every app however it was installed (apt, snap,
-   Flatpak, AppImage, `/opt`) with its true size including user data, and
-   leftover data from apps you removed long ago.
-2. **Cursor Identifier:** the pointer pulses when focus jumps to another
+1. **Cursor Identifier:** the pointer pulses when focus jumps to another
    screen; hold a key to inspect the color, coordinates and widget under it.
-3. **Animated Idle Screen:** a modern screensaver that stays out of the way of
+2. **Animated Idle Screen:** a modern screensaver that stays out of the way of
    videos, music, games and the lock screen.
-4. **Screen Time:** private, local statistics of which apps you used and for
+3. **Screen Time:** private, local statistics of which apps you used and for
    how long.
 
 Design notes, feasibility and risks for each are in [docs/PLAN.md](docs/PLAN.md).

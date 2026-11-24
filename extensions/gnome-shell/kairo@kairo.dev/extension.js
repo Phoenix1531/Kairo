@@ -11,7 +11,7 @@
 //   the flash and the delay of the screenshot portal;
 // - draws Copy & Paste Feedback (feedback.js), following kairod's Feedback
 //   property for its settings;
-// - serves dev.kairo.Shell1.RegisterOverlay and SetOverlayPassThrough for
+// - serves dev.kairo.Shell1.RegisterOverlayGroup and SetOverlayPassThrough for
 //   Draw on Screen; overlay.js keeps the overlay's windows placed, stacked
 //   and click-through as needed (Wayland apps can't do that themselves).
 //
@@ -48,19 +48,21 @@ const SHELL_INTERFACE = `
       <arg type="s" name="app_id" direction="out"/>
     </method>
     <!-- Captures every monitor to a PNG in $XDG_RUNTIME_DIR and returns its
-         path. The caller deletes the file. -->
+         path, without the caller's Draw on Screen palette. The caller
+         deletes the file. -->
     <method name="Screenshot">
       <arg type="s" name="path" direction="out"/>
     </method>
     <!-- Plays the Copy & Paste Feedback effects under the pointer. -->
     <method name="PreviewFeedback"/>
     <!-- Draw on Screen: registers the caller's overlay group (canvas
-         windows by title, one per monitor, and the palette window) and
+         windows by title, each with the monitor it covers as x, y, width,
+         height in layout pixels, and the palette window by title) and
          keeps it placed and stacked until its windows go away. anchor is
          where the palette starts: top, bottom, top-left, top-right,
          bottom-left or bottom-right. Returns whether all windows appeared. -->
-    <method name="RegisterOverlay">
-      <arg type="as" name="canvases" direction="in"/>
+    <method name="RegisterOverlayGroup">
+      <arg type="a(siiii)" name="canvases" direction="in"/>
       <arg type="s" name="palette" direction="in"/>
       <arg type="s" name="anchor" direction="in"/>
       <arg type="b" name="registered" direction="out"/>
@@ -84,9 +86,15 @@ export default class KairoExtension extends Extension {
         this._cancellable = new Gio.Cancellable();
         this._reportedError = false;
         this._selection = global.display.get_selection();
+        // Counts clipboard changes, so a copy whose content arrives after
+        // the next copy is dropped (see _onCopy).
+        this._copySeq = 0;
         this._ownerChangedId = this._selection.connect(
             'owner-changed', (_selection, type, source) => {
-                if (type === Meta.SelectionType.SELECTION_CLIPBOARD && source) {
+                if (type !== Meta.SelectionType.SELECTION_CLIPBOARD)
+                    return;
+                this._copySeq++;
+                if (source) {
                     this._onCopy(source.get_mimetypes());
                     this._feedback.copied();
                 }
@@ -166,7 +174,8 @@ export default class KairoExtension extends Extension {
     }
 
     async ScreenshotAsync(_params, invocation) {
-        if (!await this._fromKairo(invocation))
+        const pid = await this._fromKairo(invocation);
+        if (!pid)
             return;
         const path = GLib.build_filenamev([
             GLib.get_user_runtime_dir(), `kairo-capture-${GLib.get_monotonic_time()}.png`,
@@ -175,6 +184,8 @@ export default class KairoExtension extends Extension {
             const stream = Gio.File.new_for_path(path)
                 .replace(null, false, Gio.FileCreateFlags.PRIVATE, null);
             const shooter = new Shell.Screenshot();
+            // Draw on Screen's palette stays out of its own captures.
+            const restore = this._overlays.hidePalette(pid);
             await new Promise((resolve, reject) => {
                 shooter.screenshot(false, stream, (source, result) => {
                     try {
@@ -184,7 +195,7 @@ export default class KairoExtension extends Extension {
                         reject(e);
                     }
                 });
-            });
+            }).finally(restore);
             stream.close(null);
             invocation.return_value(new GLib.Variant('(s)', [path]));
         } catch (e) {
@@ -200,7 +211,7 @@ export default class KairoExtension extends Extension {
         invocation.return_value(null);
     }
 
-    async RegisterOverlayAsync([canvases, palette, anchor], invocation) {
+    async RegisterOverlayGroupAsync([canvases, palette, anchor], invocation) {
         const pid = await this._fromKairo(invocation);
         if (!pid)
             return;
@@ -263,17 +274,23 @@ export default class KairoExtension extends Extension {
             this._keyboard.notify_keyval(time, key, Clutter.KeyState.RELEASED);
     }
 
+    // Reading the clipboard reads whatever it holds *now*, so this checks
+    // that no newer copy came in meanwhile: otherwise a password copied
+    // right after would be stored under this copy's app, past the
+    // password-manager hint and the ignore list.
     _onCopy(mimes) {
         const app = Shell.WindowTracker.get_default().focus_app;
         const source = app?.get_id() ?? '';
         const cancellable = this._cancellable;
+        const seq = this._copySeq;
+        const current = () => !cancellable.is_cancelled() && seq === this._copySeq;
         this._call('ClipboardOffer', new GLib.Variant('(ass)', [mimes, source]), reply => {
             const [mime] = reply.deepUnpack();
-            if (!mime)
+            if (!mime || !current())
                 return;
             St.Clipboard.get_default().get_content(
                 St.ClipboardType.CLIPBOARD, mime, (_clipboard, bytes) => {
-                    if (cancellable.is_cancelled() || !bytes || bytes.get_size() === 0)
+                    if (!current() || !bytes || bytes.get_size() === 0)
                         return;
                     const args = GLib.Variant.new_tuple([
                         new GLib.Variant('s', mime),

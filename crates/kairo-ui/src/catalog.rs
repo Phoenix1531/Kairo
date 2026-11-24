@@ -56,6 +56,7 @@ pub fn icon(id: UtilityId) -> &'static str {
         UtilityId::TextExtractor => "kairo-text-extractor",
         UtilityId::PasteFeedback => "kairo-paste-feedback",
         UtilityId::Draw => "kairo-draw",
+        UtilityId::AppManager => "kairo-app-manager",
     }
 }
 
@@ -67,6 +68,7 @@ pub fn category(id: UtilityId) -> Category {
         | UtilityId::TextExtractor
         | UtilityId::PasteFeedback
         | UtilityId::Draw => Category::Productivity,
+        UtilityId::AppManager => Category::System,
     }
 }
 
@@ -77,7 +79,8 @@ pub fn optional_capabilities(id: UtilityId) -> &'static [Capability] {
         UtilityId::ColorPicker
         | UtilityId::TextExtractor
         | UtilityId::PasteFeedback
-        | UtilityId::Draw => &[],
+        | UtilityId::Draw
+        | UtilityId::AppManager => &[],
     }
 }
 
@@ -91,7 +94,7 @@ pub struct Planned {
 
 /// V2 (PowerToys favourites), then Kairo originals (docs/PLAN.md §4), in the
 /// order they are planned.
-pub const PLANNED: [Planned; 9] = [
+pub const PLANNED: [Planned; 8] = [
     Planned {
         name: "Quick Launcher",
         description: "Launch apps, files and commands",
@@ -121,12 +124,6 @@ pub const PLANNED: [Planned; 9] = [
         description: "Bulk rename files with search, replace and regex",
         icon: "kairo-power-rename",
         category: Category::Files,
-    },
-    Planned {
-        name: "Unified App Manager",
-        description: "Every app from apt, snap, Flatpak and AppImage, with true sizes and leftover data",
-        icon: "kairo-app-manager",
-        category: Category::System,
     },
     Planned {
         name: "Cursor Identifier",

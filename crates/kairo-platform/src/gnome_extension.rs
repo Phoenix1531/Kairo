@@ -89,6 +89,13 @@ pub async fn preview_feedback(conn: &zbus::Connection) -> zbus::Result<()> {
     .map(drop)
 }
 
+/// A Draw on Screen canvas window, by title, and the monitor it covers:
+/// `(x, y, width, height)` in logical (layout) pixels.
+pub struct Canvas {
+    pub title: String,
+    pub monitor: (i32, i32, i32, i32),
+}
+
 /// Draw on Screen: registers this process's overlay group (canvas windows by
 /// title, one per monitor, and the palette window). The extension then keeps
 /// each canvas over its monitor's work area, above other windows and on every
@@ -97,20 +104,39 @@ pub async fn preview_feedback(conn: &zbus::Connection) -> zbus::Result<()> {
 /// `bottom`, `top-left`, …). Returns whether all windows appeared.
 pub async fn register_overlay(
     conn: &zbus::Connection,
-    canvases: &[String],
+    canvases: &[Canvas],
     palette: &str,
     anchor: &str,
 ) -> zbus::Result<bool> {
-    conn.call_method(
-        Some("dev.kairo.Shell"),
-        "/dev/kairo/Shell",
-        Some("dev.kairo.Shell1"),
-        "RegisterOverlay",
-        &(canvases, palette, anchor),
-    )
-    .await?
-    .body()
-    .deserialize()
+    let groups: Vec<(&str, i32, i32, i32, i32)> = canvases
+        .iter()
+        .map(|c| (c.title.as_str(), c.monitor.0, c.monitor.1, c.monitor.2, c.monitor.3))
+        .collect();
+    let (dest, path, iface) = (Some("dev.kairo.Shell"), "/dev/kairo/Shell", Some("dev.kairo.Shell1"));
+    let reply = match conn
+        .call_method(dest, path, iface, "RegisterOverlayGroup", &(groups, palette, anchor))
+        .await
+    {
+        // GNOME loads an updated extension only at the next login, so the
+        // one running may predate monitors being sent: it places canvases
+        // on the monitor of the pointer, which is right with one monitor.
+        Err(zbus::Error::MethodError(name, _, _)) if name.as_str() == "org.freedesktop.DBus.Error.UnknownMethod" => {
+            // With several monitors it would stack every canvas on one of
+            // them, and copies would show another screen without the drawing.
+            if canvases.len() > 1 {
+                return Err(zbus::Error::Failure(
+                    "the Kairo extension GNOME is running is an older version that can't place \
+                     canvases on several monitors; log out and back in to load the updated one"
+                        .into(),
+                ));
+            }
+            let titles: Vec<&str> = canvases.iter().map(|c| c.title.as_str()).collect();
+            conn.call_method(dest, path, iface, "RegisterOverlay", &(titles, palette, anchor))
+                .await?
+        }
+        reply => reply?,
+    };
+    reply.body().deserialize()
 }
 
 /// Lets clicks fall through this process's registered canvases to the apps

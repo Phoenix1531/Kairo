@@ -193,7 +193,15 @@ impl Canvas {
         }
     }
 
+    /// Closes a stroke or eraser drag still in progress as its own change, so
+    /// undo, redo and clear (pressed mid-drag) act on a consistent history.
+    fn settle(&mut self) {
+        self.end();
+        self.end_erase();
+    }
+
     pub fn clear(&mut self) {
+        self.settle();
         if !self.strokes.is_empty() {
             let all = std::mem::take(&mut self.strokes);
             self.record(Change::Cleared(all));
@@ -201,6 +209,7 @@ impl Canvas {
     }
 
     pub fn undo(&mut self) -> bool {
+        self.settle();
         let Some(change) = self.undo.pop() else {
             return false;
         };
@@ -220,6 +229,7 @@ impl Canvas {
     }
 
     pub fn redo(&mut self) -> bool {
+        self.settle();
         let Some(change) = self.redo.pop() else {
             return false;
         };
@@ -349,6 +359,37 @@ mod tests {
         assert_eq!(ys(&canvas), [10.0, 50.0, 90.0]);
         canvas.redo();
         assert_eq!(ys(&canvas), [50.0]);
+    }
+
+    #[test]
+    fn undo_or_clear_during_an_eraser_drag_keeps_history_consistent() {
+        let ys = |c: &Canvas| c.strokes.iter().map(|s| s.points[0].y).collect::<Vec<_>>();
+        let mut canvas = Canvas::default();
+        for y in [10.0, 50.0, 90.0] {
+            line(&mut canvas, y);
+        }
+        // Ctrl+Z while the eraser is still down over the last line.
+        assert!(canvas.erase_at(40.0, 90.0, 5.0));
+        assert!(canvas.undo());
+        canvas.end_erase();
+        assert_eq!(ys(&canvas), [10.0, 50.0, 90.0]);
+        while canvas.undo() {}
+        assert!(canvas.is_empty());
+        while canvas.redo() {}
+        assert_eq!(ys(&canvas), [10.0, 50.0]);
+
+        // Delete mid-drag, then undo everything: no panic, all back.
+        let mut canvas = Canvas::default();
+        for y in [10.0, 50.0, 90.0] {
+            line(&mut canvas, y);
+        }
+        assert!(canvas.erase_at(40.0, 90.0, 5.0));
+        canvas.clear();
+        canvas.end_erase();
+        assert!(canvas.is_empty());
+        canvas.undo();
+        canvas.undo();
+        assert_eq!(ys(&canvas), [10.0, 50.0, 90.0]);
     }
 
     #[test]

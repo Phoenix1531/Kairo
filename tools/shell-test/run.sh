@@ -51,7 +51,8 @@ gsettings set org.gnome.shell enabled-extensions "['kairo@kairo.dev', 'kairo-tes
 gsettings set org.gnome.shell disable-user-extensions false
 gsettings set org.gnome.shell welcome-dialog-last-shown-version '999'
 gsettings set org.gnome.desktop.interface enable-animations true
-gnome-shell --headless --virtual-monitor 1280x800 --wayland --no-x11 \
+# Two monitors: Draw on Screen must put a canvas on each.
+gnome-shell --headless --virtual-monitor 1280x800 --virtual-monitor 1024x768 --wayland --no-x11 \
     --wayland-display kairo-test-0 --sm-disable >"$WORK/shell.log" 2>&1 &
 SHELL_PID=$!
 for _ in $(seq 1 30); do

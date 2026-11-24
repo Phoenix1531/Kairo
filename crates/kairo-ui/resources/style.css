@@ -601,3 +601,65 @@ button.draw-close:hover {
   border-radius: 999px;
   border: 1px solid alpha(@iris, 0.45);
 }
+
+/* ---------- App Manager ---------- */
+
+.stat-value {
+  font-size: 1.5em;
+  font-weight: 700;
+}
+
+button.stat-card {
+  padding: 12px 16px;
+}
+
+.app-list > row {
+  padding: 8px 12px;
+}
+
+.app-size {
+  font-weight: 600;
+  font-feature-settings: "tnum";
+  min-width: 72px;
+}
+
+.app-list .app-size {
+  margin-left: 4px;
+}
+
+.app-list-empty {
+  padding: 18px 6px;
+}
+
+.tag-pill {
+  border-radius: 999px;
+  padding: 1px 9px;
+  font-size: 0.78em;
+  font-weight: 600;
+}
+
+.tag-pill.tag-neutral {
+  background: alpha(@slate, 0.9);
+  color: alpha(@mist, 0.8);
+}
+
+.tag-pill.tag-system {
+  background: alpha(@iris, 0.14);
+  color: @accent_color;
+}
+
+.tag-pill.tag-leftover {
+  background: alpha(#E8C07A, 0.14);
+  color: #E8C07A;
+}
+
+.tag-pill.tag-unsure {
+  background: transparent;
+  border: 1px dashed alpha(@slate, 1);
+  color: alpha(@mist, 0.65);
+}
+
+row.location-row .title {
+  font-family: monospace;
+  font-size: 0.92em;
+}

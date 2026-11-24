@@ -62,6 +62,7 @@ fn content(shell: &Rc<Shell>, id: UtilityId) -> gtk::ScrolledWindow {
         UtilityId::Clipboard => body.append(&clipboard_options(shell)),
         UtilityId::PasteFeedback => body.append(&paste_feedback_options(shell)),
         UtilityId::Draw => body.append(&draw_options(shell)),
+        UtilityId::AppManager => body.append(&app_manager_options(shell)),
     }
     if id.is_launchable() {
         body.append(&shortcut(shell, id));
@@ -327,6 +328,25 @@ fn draw_options(shell: &Rc<Shell>) -> adw::PreferencesGroup {
     open.connect_activated(move |_| {
         if let Some(shell) = weak.upgrade() {
             shell.trigger(UtilityId::Draw);
+        }
+    });
+    group.add(&open);
+    group
+}
+
+fn app_manager_options(shell: &Rc<Shell>) -> adw::PreferencesGroup {
+    let group = adw::PreferencesGroup::builder().title("General").build();
+    let open = adw::ActionRow::builder()
+        .title("Open App Manager")
+        .subtitle("apt, snap, Flatpak, AppImage and other apps, with their data")
+        .activatable(true)
+        .build();
+    open.add_prefix(&widgets::icon("kairo-app-manager", 22));
+    open.add_suffix(&gtk::Image::from_icon_name("go-next-symbolic"));
+    let weak = shell.weak();
+    open.connect_activated(move |_| {
+        if let Some(shell) = weak.upgrade() {
+            shell.trigger(UtilityId::AppManager);
         }
     });
     group.add(&open);

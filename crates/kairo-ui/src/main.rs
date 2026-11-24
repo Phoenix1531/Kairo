@@ -5,6 +5,7 @@
 //! trigger fast. After the last window closes the process lingers for
 //! `general.ui_keep_warm_secs`, then exits (docs/PLAN.md §2).
 
+mod app_manager;
 mod catalog;
 mod clipboard_history;
 mod color_picker;
@@ -51,6 +52,7 @@ pub fn implemented(id: UtilityId) -> bool {
             | UtilityId::TextExtractor
             | UtilityId::PasteFeedback
             | UtilityId::Draw
+            | UtilityId::AppManager
     )
 }
 
@@ -65,6 +67,7 @@ pub fn launch(app: &adw::Application, id: UtilityId) {
         // Works in the background; "running" it opens its settings.
         UtilityId::PasteFeedback => shell::present_utility(app, id),
         UtilityId::Draw => draw::start(app),
+        UtilityId::AppManager => app_manager::present(app),
     }
 }
 
@@ -91,8 +94,14 @@ fn main() -> glib::ExitCode {
     // The Eclipse palette is dark-only.
     app.connect_startup(|_| {
         adw::StyleManager::default().set_color_scheme(adw::ColorScheme::ForceDark);
-        if let Err(e) = shortcuts::sync(&Config::load().unwrap_or_default()) {
-            eprintln!("{e}");
+        // A config that doesn't parse mustn't reset the desktop's shortcuts.
+        match Config::load() {
+            Ok(config) => {
+                if let Err(e) = shortcuts::sync(&config) {
+                    eprintln!("{e}");
+                }
+            }
+            Err(e) => eprintln!("kairo: not syncing shortcuts: {e}"),
         }
     });
 

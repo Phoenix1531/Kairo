@@ -21,6 +21,9 @@ type PortalWaiter = Box<dyn FnOnce(Portals)>;
 pub struct Shell {
     pub window: adw::ApplicationWindow,
     pub config: RefCell<Config>,
+    /// Why the config file couldn't be read, if it couldn't: the hub then
+    /// shows defaults but never writes them over the user's file.
+    load_error: Option<String>,
     pub session: Session,
     toasts: adw::ToastOverlay,
     nav: adw::NavigationView,
@@ -68,10 +71,13 @@ pub fn present(app: &adw::Application) {
 
     let toasts = adw::ToastOverlay::new();
     let nav = adw::NavigationView::new();
-    let config = Config::load().unwrap_or_else(|e| {
-        toasts.add_toast(adw::Toast::new(&format!("{e}; showing defaults")));
-        Config::default()
-    });
+    let (config, load_error) = match Config::load() {
+        Ok(config) => (config, None),
+        Err(e) => {
+            toasts.add_toast(adw::Toast::new(&format!("{e}; showing defaults")));
+            (Config::default(), Some(e.to_string()))
+        }
+    };
 
     let enable_actions = UtilityId::ALL
         .into_iter()
@@ -90,6 +96,7 @@ pub fn present(app: &adw::Application) {
     let shell = Rc::new(Shell {
         window: window.clone(),
         config: RefCell::new(config),
+        load_error,
         session: Session::detect(),
         toasts: toasts.clone(),
         nav: nav.clone(),
@@ -308,6 +315,10 @@ impl Shell {
     /// Persists the config, updates desktop shortcuts and asks the daemon to
     /// pick it up.
     pub fn save(&self) {
+        if let Some(e) = &self.load_error {
+            self.toast(&format!("Not saved: fix or remove the config file first ({e})"));
+            return;
+        }
         if let Err(e) = self.config.borrow().save() {
             self.toast(&e.to_string());
             return;

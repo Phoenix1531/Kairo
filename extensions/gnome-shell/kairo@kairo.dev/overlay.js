@@ -7,8 +7,10 @@
 // compositor side owns the group and keeps these invariants for its
 // lifetime, in response to GNOME's own signals:
 //
-// 1. Each canvas covers its monitor's work area, stays above normal windows
-//    and is on every workspace. Not fullscreen: Mutter paints a black
+// 1. Each canvas covers its own monitor's work area (the monitor given at
+//    registration: Wayland apps can't pick one, so Mutter opens every
+//    window where the pointer is), stays above normal windows and is on
+//    every workspace. Not fullscreen: Mutter paints a black
 //    backdrop behind fullscreen windows and keeps only unmaximized,
 //    non-fullscreen windows in the "above" layer.
 // 2. The palette is above every canvas.
@@ -18,6 +20,7 @@
 
 import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
+import Mtk from 'gi://Mtk';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
@@ -39,12 +42,13 @@ export class OverlayManager {
     }
 
     /**
-     * Registers (or replaces) pid's group. Resolves to whether every window
-     * was found.
+     * Registers (or replaces) pid's group. `canvases` are [title, x, y,
+     * width, height] with the monitor each covers. Resolves to whether
+     * every window was found.
      */
-    async register(pid, canvasTitles, paletteTitle, anchor) {
+    async register(pid, canvases, paletteTitle, anchor) {
         this._groups.get(pid)?.destroy();
-        const group = new Group(pid, canvasTitles, paletteTitle, anchor, () => {
+        const group = new Group(pid, canvases, paletteTitle, anchor, () => {
             if (this._groups.get(pid) === group)
                 this._groups.delete(pid);
         });
@@ -57,6 +61,20 @@ export class OverlayManager {
         return found;
     }
 
+    /**
+     * Hides pid's palette, if it has one, until the returned function is
+     * called: captures show the screen and the drawing, not the controls.
+     */
+    hidePalette(pid) {
+        const actor = this._groups.get(pid)?.paletteActor();
+        if (!actor)
+            return () => {};
+        actor.opacity = 0;
+        return () => {
+            actor.opacity = 255;
+        };
+    }
+
     /** Whether pid has a group to switch. */
     setPassThrough(pid, on) {
         const group = this._groups.get(pid);
@@ -66,13 +84,17 @@ export class OverlayManager {
 }
 
 class Group {
-    constructor(pid, canvasTitles, paletteTitle, anchor, onDropped) {
+    constructor(pid, canvases, paletteTitle, anchor, onDropped) {
         this._pid = pid;
-        this._canvasTitles = canvasTitles;
+        this._canvasTitles = canvases.map(([title]) => title);
+        // The monitor each canvas belongs on, as a layout rectangle.
+        this._monitorRects = canvases.map(([, x, y, width, height]) =>
+            new Mtk.Rectangle({x, y, width, height}));
         this._paletteTitle = paletteTitle;
         this._anchor = anchor;
         this._onDropped = onDropped;
         this._canvases = [];
+        this._monitorOf = new Map();
         this._palette = null;
         this._passThrough = false;
         this._paletteAnchored = false;
@@ -94,6 +116,7 @@ class Group {
             await new Promise(resolve => this._later(50, resolve));
         }
 
+        this._canvases.forEach((canvas, i) => this._monitorOf.set(canvas, this._monitorRects[i]));
         for (const canvas of this._canvases) {
             const actor = canvas.get_compositor_private();
             if (actor)
@@ -125,6 +148,10 @@ class Group {
     setPassThrough(on) {
         this._passThrough = on;
         this._applyPassThrough();
+    }
+
+    paletteActor() {
+        return this._destroyed ? null : this._palette?.get_compositor_private() ?? null;
     }
 
     destroy() {
@@ -161,7 +188,9 @@ class Group {
     _cover(canvas) {
         if (this._destroyed)
             return;
-        const area = Main.layoutManager.getWorkAreaForMonitor(canvas.get_monitor());
+        // Looked up each time: monitor numbers change when one is added.
+        const monitor = global.display.get_monitor_index_for_rect(this._monitorOf.get(canvas));
+        const area = Main.layoutManager.getWorkAreaForMonitor(monitor);
         if (canvas.is_fullscreen())
             canvas.unmake_fullscreen();
         if (canvas.get_maximized())

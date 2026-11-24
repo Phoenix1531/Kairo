@@ -24,7 +24,8 @@ use std::time::Duration;
 use adw::prelude::*;
 use gtk::{cairo, gdk, glib};
 use kairo_config::Config;
-use kairo_platform::gnome_extension;
+use kairo_platform::gnome_extension::{self, ExtensionState};
+use kairo_platform::Compositor;
 
 use super::canvas::{Canvas, Color, Point, Tool};
 use crate::{daemon, screen};
@@ -55,6 +56,56 @@ const ANCHORS: [&str; 6] = [
     "bottom-left",
     "bottom-right",
 ];
+
+/// On GNOME, Draw on Screen needs Kairo's Shell extension; tells the user
+/// what to do when it couldn't take the drawing. `detail` is the error.
+fn explain_missing_extension(detail: String) {
+    glib::spawn_future_local(async move {
+        let state = daemon::run_async(async {
+            let conn = zbus::Connection::session().await.ok()?;
+            Some(gnome_extension::state(&conn).await)
+        })
+        .await
+        .flatten()
+        .unwrap_or(ExtensionState::Unknown);
+        let body = match &state {
+            ExtensionState::NeedsRelogin => {
+                "Kairo's GNOME extension was installed or updated, and GNOME loads it at login. \
+                 Log out and back in, then try again."
+                    .to_owned()
+            }
+            ExtensionState::Disabled => "Kairo's GNOME extension is turned off.".to_owned(),
+            ExtensionState::NotInstalled => {
+                "Kairo's GNOME extension isn't installed. Reinstall Kairo, then log out and back in.".to_owned()
+            }
+            ExtensionState::Error(e) => format!("Kairo's GNOME extension failed to load: {e}"),
+            ExtensionState::Active | ExtensionState::Unknown => {
+                format!("GNOME didn't take the drawing windows. If you updated Kairo, log out and back in.\n\n{detail}")
+            }
+        };
+        let dialog = adw::AlertDialog::builder()
+            .heading("Draw on Screen needs Kairo's GNOME extension")
+            .body(body)
+            .close_response("close")
+            .build();
+        dialog.add_response("close", "Close");
+        if state == ExtensionState::Disabled {
+            dialog.add_response("enable", "Turn On");
+            dialog.set_response_appearance("enable", adw::ResponseAppearance::Suggested);
+            dialog.set_default_response(Some("enable"));
+        }
+        dialog.connect_response(Some("enable"), |_, _| {
+            glib::spawn_future_local(async {
+                let _ = daemon::run_async(async {
+                    let conn = zbus::Connection::session().await?;
+                    gnome_extension::enable(&conn).await
+                })
+                .await;
+            });
+        });
+        dialog.present(None::<&gtk::Widget>);
+    });
+}
 
 /// One monitor's canvas.
 struct View {
@@ -219,11 +270,16 @@ pub fn present(app: &adw::Application) {
     // Hand the windows to the Shell extension as one group; without it,
     // fall back to fullscreen.
     let weak = Rc::downgrade(&session);
-    let canvases: Vec<String> = session
+    // Each canvas with the monitor it belongs on: a Wayland window can't
+    // pick its monitor, so GNOME would open them all where the pointer is.
+    let canvases: Vec<gnome_extension::Canvas> = session
         .views
         .borrow()
         .iter()
-        .map(|v| v.window.title().unwrap_or_default().to_string())
+        .map(|v| gnome_extension::Canvas {
+            title: v.window.title().unwrap_or_default().to_string(),
+            monitor: (v.geometry.x(), v.geometry.y(), v.geometry.width(), v.geometry.height()),
+        })
         .collect();
     let anchor = session.anchor.clone();
     glib::spawn_future_local(async move {
@@ -240,6 +296,19 @@ pub fn present(app: &adw::Application) {
         }
         if matches!(registered, Some(Ok(true))) {
             session.backend.set(Backend::Extension);
+        } else if kairo_platform::Session::detect().compositor == Compositor::Gnome {
+            // GNOME paints fullscreen windows over black and only keeps
+            // windows above others for the extension, so there's no
+            // fallback worth showing: say what's missing instead.
+            let detail = match registered {
+                Some(Err(e)) => e.to_string(),
+                Some(Ok(_)) => "its windows weren't found in time".to_owned(),
+                None => "there's no session bus".to_owned(),
+            };
+            eprintln!("kairo: the GNOME extension didn't take the drawing: {detail}");
+            session.close();
+            explain_missing_extension(detail);
+            return;
         } else {
             eprintln!(
                 "kairo: the GNOME extension didn't take the drawing ({registered:?}); \
@@ -258,10 +327,17 @@ pub fn present(app: &adw::Application) {
     // Development aid: draw a few strokes through the same path a drag
     // takes, for tests where pointer input can't be injected.
     #[cfg(debug_assertions)]
-    if std::env::var_os("KAIRO_DRAW_DEMO").is_some() {
+    if let Some(demo) = std::env::var_os("KAIRO_DRAW_DEMO") {
         let s = session.clone();
         glib::timeout_add_local_once(Duration::from_millis(1500), move || {
             s.demo();
+            // `save`: then save the screen and close, for checking captures
+            // on a real session.
+            if demo == "save" {
+                s.capture(Act::Save);
+                let s = s.clone();
+                glib::timeout_add_local_once(Duration::from_millis(3000), move || s.close());
+            }
         });
     }
 }
@@ -965,7 +1041,8 @@ impl Session {
         self.set_chrome_visible(false);
         let session = self.clone();
         glib::spawn_future_local(async move {
-            // Let a frame without the palette reach the screen.
+            // Let a frame without the toasts reach the screen. (The
+            // extension hides the palette itself while it captures.)
             glib::timeout_future(Duration::from_millis(150)).await;
             let grabbed = screen::grab().await;
             session.set_chrome_visible(true);
@@ -1015,7 +1092,9 @@ impl Session {
     }
 
     /// Hides the palette and toasts for a capture. Transparent rather than
-    /// hidden: a hidden window would be placed anew when shown.
+    /// hidden: a hidden window would be placed anew when shown. (GNOME's
+    /// screenshot doesn't see this opacity; there the extension hides the
+    /// palette for the capture.)
     fn set_chrome_visible(&self, visible: bool) {
         if let Some(palette) = self.palette.borrow().as_ref() {
             palette.window.set_opacity(if visible { 1.0 } else { 0.0 });
@@ -1059,13 +1138,15 @@ impl Session {
         if let Some((list, id)) = self.monitors_handler.take() {
             list.disconnect(id);
         }
-        let mut config = Config::load().unwrap_or_default();
-        let draw = &mut config.draw;
         let (color, size) = (COLORS[self.color.get()].to_owned(), self.size.get() as u8);
-        if draw.color != color || draw.size != size {
-            draw.color = color;
-            draw.size = size;
-            let _ = config.save();
+        let current = Config::load().map(|c| c.draw);
+        if current.is_ok_and(|d| d.color != color || d.size != size) {
+            if let Err(e) = Config::update(|c| {
+                c.draw.color = color;
+                c.draw.size = size;
+            }) {
+                eprintln!("kairo: not saving the pen: {e}");
+            }
         }
         // After the current event: destroying the window handling it leaves
         // GTK's pointer state stuck.
