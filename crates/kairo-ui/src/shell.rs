@@ -41,6 +41,32 @@ thread_local! {
     static CURRENT: RefCell<Weak<Shell>> = const { RefCell::new(Weak::new()) };
 }
 
+/// Changes the config from outside the hub: through the open hub, so its
+/// copy stays current and its next save doesn't undo this, else in the file.
+/// Either way kairod picks it up.
+pub fn change_config(change: impl FnOnce(&mut Config)) {
+    match CURRENT.with_borrow(Weak::upgrade) {
+        Some(shell) => {
+            change(&mut shell.config.borrow_mut());
+            shell.save();
+        }
+        None => match Config::update(change) {
+            Ok(()) => {
+                glib::spawn_future_local(daemon::reload_config());
+            }
+            Err(e) => eprintln!("kairo: not saved: {e}"),
+        },
+    }
+}
+
+/// Turns a utility on, showing it on the hub's switch if the hub is open.
+pub fn enable(id: UtilityId) {
+    match CURRENT.with_borrow(Weak::upgrade) {
+        Some(shell) => shell.enable_action(id).change_state(&true.to_variant()),
+        None => change_config(|c| c.set_enabled(id, true)),
+    }
+}
+
 /// Opens the hub on `id`'s page.
 pub fn present_utility(app: &adw::Application, id: UtilityId) {
     present(app);

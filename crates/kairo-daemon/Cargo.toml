@@ -12,6 +12,7 @@ path = "src/main.rs"
 
 [dependencies]
 kairo-clipboard.workspace = true
+kairo-usage.workspace = true
 kairo-core.workspace = true
 kairo-config.workspace = true
 kairo-ipc.workspace = true

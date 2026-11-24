@@ -9,17 +9,15 @@ pub enum Category {
     Productivity,
     Design,
     System,
-    Windows,
     Files,
 }
 
 impl Category {
-    pub const ALL: [Category; 6] = [
+    pub const ALL: [Category; 5] = [
         Category::All,
         Category::Productivity,
         Category::Design,
         Category::System,
-        Category::Windows,
         Category::Files,
     ];
 
@@ -29,7 +27,6 @@ impl Category {
             Category::Productivity => "Productivity",
             Category::Design => "Design",
             Category::System => "System",
-            Category::Windows => "Window Management",
             Category::Files => "Files",
         }
     }
@@ -38,7 +35,6 @@ impl Category {
     pub fn chip_label(self) -> &'static str {
         match self {
             Category::All => "All",
-            Category::Windows => "Windows",
             other => other.title(),
         }
     }
@@ -57,6 +53,8 @@ pub fn icon(id: UtilityId) -> &'static str {
         UtilityId::PasteFeedback => "kairo-paste-feedback",
         UtilityId::Draw => "kairo-draw",
         UtilityId::AppManager => "kairo-app-manager",
+        UtilityId::ScreenTime => "kairo-screen-time",
+        UtilityId::IdleScreen => "kairo-idle-screen",
     }
 }
 
@@ -68,7 +66,7 @@ pub fn category(id: UtilityId) -> Category {
         | UtilityId::TextExtractor
         | UtilityId::PasteFeedback
         | UtilityId::Draw => Category::Productivity,
-        UtilityId::AppManager => Category::System,
+        UtilityId::AppManager | UtilityId::ScreenTime | UtilityId::IdleScreen => Category::System,
     }
 }
 
@@ -80,7 +78,9 @@ pub fn optional_capabilities(id: UtilityId) -> &'static [Capability] {
         | UtilityId::TextExtractor
         | UtilityId::PasteFeedback
         | UtilityId::Draw
-        | UtilityId::AppManager => &[],
+        | UtilityId::AppManager
+        | UtilityId::ScreenTime
+        | UtilityId::IdleScreen => &[],
     }
 }
 
@@ -94,18 +94,12 @@ pub struct Planned {
 
 /// V2 (PowerToys favourites), then Kairo originals (docs/PLAN.md §4), in the
 /// order they are planned.
-pub const PLANNED: [Planned; 8] = [
+pub const PLANNED: [Planned; 3] = [
     Planned {
         name: "Quick Launcher",
         description: "Launch apps, files and commands",
         icon: "kairo-launcher",
         category: Category::Productivity,
-    },
-    Planned {
-        name: "Awake",
-        description: "Keep the system from sleeping for a while",
-        icon: "kairo-awake",
-        category: Category::System,
     },
     Planned {
         name: "Screen Ruler",
@@ -114,34 +108,10 @@ pub const PLANNED: [Planned; 8] = [
         category: Category::Design,
     },
     Planned {
-        name: "Always on Top",
-        description: "Pin any window above the others",
-        icon: "kairo-always-on-top",
-        category: Category::Windows,
-    },
-    Planned {
         name: "Power Rename",
         description: "Bulk rename files with search, replace and regex",
         icon: "kairo-power-rename",
         category: Category::Files,
-    },
-    Planned {
-        name: "Cursor Identifier",
-        description: "Find the pointer after screen jumps and inspect what's under it",
-        icon: "kairo-cursor",
-        category: Category::Design,
-    },
-    Planned {
-        name: "Animated Idle Screen",
-        description: "A modern screensaver that steps aside for videos, games and the lock screen",
-        icon: "kairo-idle-screen",
-        category: Category::System,
-    },
-    Planned {
-        name: "Screen Time",
-        description: "Private, local statistics of which apps you use and for how long",
-        icon: "kairo-screen-time",
-        category: Category::System,
     },
 ];
 

@@ -86,6 +86,18 @@ pub fn present(shell: &Rc<Shell>, id: UtilityId) {
     body.append(&prompt);
     body.append(&preview);
     body.append(&status);
+    body.append(
+        &gtk::Label::builder()
+            .label(
+                "If GNOME shows “Allow inhibiting shortcuts”, click Allow: it lets the \
+                 shortcut you press reach Kairo instead of GNOME.",
+            )
+            .wrap(true)
+            .justify(gtk::Justification::Center)
+            .max_width_chars(42)
+            .css_classes(["shortcut-allow"])
+            .build(),
+    );
     body.append(&buttons);
 
     let view = adw::ToolbarView::new();
@@ -107,11 +119,13 @@ pub fn present(shell: &Rc<Shell>, id: UtilityId) {
         pending: RefCell::new(Pending::Nothing),
     });
 
+    // On the window, not the dialog: keyboard focus can stay on the page
+    // behind it, and then the dialog never sees a key.
     let keys = gtk::EventControllerKey::new();
     keys.set_propagation_phase(gtk::PropagationPhase::Capture);
     let e = editor.clone();
-    keys.connect_key_pressed(move |_, key, _, state| e.key(key, state));
-    dialog.add_controller(keys);
+    keys.connect_key_pressed(move |keys, key, code, state| e.key(key, code, keys.group(), state));
+    shell.window.add_controller(keys.clone());
 
     let e = editor.clone();
     set.connect_clicked(move |_| e.apply());
@@ -129,18 +143,48 @@ pub fn present(shell: &Rc<Shell>, id: UtilityId) {
     }
     let weak = shell.weak();
     dialog.connect_closed(move |_| {
-        if let Some(shell) = weak.upgrade()
-            && let Err(message) = shortcuts::sync(&shell.config.borrow())
-        {
+        let Some(shell) = weak.upgrade() else { return };
+        shell.window.remove_controller(&keys);
+        if let Some(toplevel) = toplevel(&shell) {
+            toplevel.restore_system_shortcuts();
+        }
+        if let Err(message) = shortcuts::sync(&shell.config.borrow()) {
             shell.toast(&message);
         }
     });
     dialog.present(Some(&shell.window));
+    // GNOME handles many Super combinations itself before an app sees them;
+    // while recording, ask it to pass every key through, as GNOME Settings'
+    // shortcut editor does. (GNOME may ask the user to allow it once.)
+    if let Some(toplevel) = toplevel(shell) {
+        // GNOME may hand focus to the desktop when its permission prompt
+        // closes; take it back, or the keys pressed next go there.
+        let window = shell.window.clone();
+        let granted = toplevel.connect_shortcuts_inhibited_notify(move |toplevel| {
+            if toplevel.is_shortcuts_inhibited() {
+                window.present();
+            }
+        });
+        let toplevel_ = toplevel.clone();
+        let granted = std::cell::Cell::new(Some(granted));
+        dialog.connect_closed(move |_| {
+            if let Some(id) = granted.take() {
+                toplevel_.disconnect(id);
+            }
+        });
+        toplevel.inhibit_system_shortcuts(None::<&gdk::Event>);
+    }
 }
 
 impl Editor {
-    fn key(&self, key: gdk::Key, state: gdk::ModifierType) -> glib::Propagation {
+    fn key(&self, key: gdk::Key, code: u32, group: u32, state: gdk::ModifierType) -> glib::Propagation {
         let mods = state & gtk::accelerator_get_default_mod_mask();
+        // The key itself, not what Shift makes of it: Super+Shift+1 is
+        // `<Shift><Super>1`, which GNOME can bind, not `exclam`, which it
+        // never fires.
+        let key = gdk::Display::default()
+            .and_then(|d| d.translate_key(code, gdk::ModifierType::empty(), group as i32))
+            .map_or(key, |(base, ..)| base);
         if is_modifier(key) {
             return glib::Propagation::Stop;
         }
@@ -241,6 +285,10 @@ impl Editor {
         self.shell.toast(&message);
         self.dialog.close();
     }
+}
+
+fn toplevel(shell: &Shell) -> Option<gdk::Toplevel> {
+    shell.window.surface().and_downcast::<gdk::Toplevel>()
 }
 
 fn is_modifier(key: gdk::Key) -> bool {

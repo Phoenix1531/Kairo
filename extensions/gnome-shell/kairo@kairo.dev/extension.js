@@ -11,6 +11,10 @@
 //   the flash and the delay of the screenshot portal;
 // - draws Copy & Paste Feedback (feedback.js), following kairod's Feedback
 //   property for its settings;
+// - reports the focused app and idleness to kairod for Screen Time
+//   (screen_time.js);
+// - shows the Idle Screen (idle_screen.js), following kairod's IdleScreen
+//   property;
 // - serves dev.kairo.Shell1.RegisterOverlayGroup and SetOverlayPassThrough for
 //   Draw on Screen; overlay.js keeps the overlay's windows placed, stacked
 //   and click-through as needed (Wayland apps can't do that themselves).
@@ -30,7 +34,9 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import {Feedback} from './feedback.js';
+import {IdleScreen} from './idle_screen.js';
 import {OverlayManager} from './overlay.js';
+import {ScreenTime} from './screen_time.js';
 
 const BUS_NAME = 'dev.kairo.Daemon';
 const OBJECT_PATH = '/dev/kairo/Daemon';
@@ -55,6 +61,8 @@ const SHELL_INTERFACE = `
     </method>
     <!-- Plays the Copy & Paste Feedback effects under the pointer. -->
     <method name="PreviewFeedback"/>
+    <!-- Shows the Idle Screen until the next input. -->
+    <method name="PreviewIdleScreen"/>
     <!-- Draw on Screen: registers the caller's overlay group (canvas
          windows by title, each with the monitor it covers as x, y, width,
          height in layout pixels, and the palette window by title) and
@@ -101,19 +109,30 @@ export default class KairoExtension extends Extension {
             });
 
         this._feedback = new Feedback();
+        this._idleScreen = new IdleScreen();
         this._overlays = new OverlayManager();
+        this._screenTime = new ScreenTime((app, idleSecs) =>
+            this._call('ScreenTimeFocus', new GLib.Variant('(su)', [app, idleSecs]), () => {}));
         // Settings come from kairod, now and whenever it (re)starts or
         // reloads its config.
         this._feedbackChangedId = Gio.DBus.session.signal_subscribe(
             BUS_NAME, 'org.freedesktop.DBus.Properties', 'PropertiesChanged', OBJECT_PATH,
             null, Gio.DBusSignalFlags.NONE, (...args) => {
                 const [iface, changed] = args[5].deepUnpack();
-                if (iface === INTERFACE && changed.Feedback)
+                if (iface !== INTERFACE)
+                    return;
+                if (changed.Feedback)
                     this._feedback.apply(changed.Feedback.deepUnpack());
+                if (changed.IdleScreen)
+                    this._idleScreen.apply(changed.IdleScreen.deepUnpack());
             });
         this._daemonWatchId = Gio.bus_watch_name_on_connection(
             Gio.DBus.session, BUS_NAME, Gio.BusNameWatcherFlags.NONE,
-            () => this._loadFeedbackSettings(), null);
+            () => {
+                this._loadFeedbackSettings();
+                // A restarted kairod doesn't know what has focus.
+                this._screenTime.report();
+            }, null);
         this._loadFeedbackSettings();
 
         this._keyboard = Clutter.get_default_backend().get_default_seat()
@@ -130,6 +149,11 @@ export default class KairoExtension extends Extension {
         Gio.DBus.session.signal_unsubscribe(this._feedbackChangedId);
         Gio.bus_unwatch_name(this._daemonWatchId);
         this._feedback.destroy();
+        this._idleScreen.destroy();
+        this._idleScreen = null;
+        // Before the cancellable: its last report must still go out.
+        this._screenTime.destroy();
+        this._screenTime = null;
         this._overlays.destroy();
         this._overlays = null;
         this._feedback = null;
@@ -204,6 +228,13 @@ export default class KairoExtension extends Extension {
         }
     }
 
+    async PreviewIdleScreenAsync(_params, invocation) {
+        if (!await this._fromKairo(invocation))
+            return;
+        this._idleScreen.preview();
+        invocation.return_value(null);
+    }
+
     async PreviewFeedbackAsync(_params, invocation) {
         if (!await this._fromKairo(invocation))
             return;
@@ -231,6 +262,9 @@ export default class KairoExtension extends Extension {
         this._call('org.freedesktop.DBus.Properties.Get',
             new GLib.Variant('(ss)', [INTERFACE, 'Feedback']),
             reply => this._feedback?.apply(reply.deepUnpack()[0].deepUnpack()));
+        this._call('org.freedesktop.DBus.Properties.Get',
+            new GLib.Variant('(ss)', [INTERFACE, 'IdleScreen']),
+            reply => this._idleScreen?.apply(reply.deepUnpack()[0].deepUnpack()));
     }
 
     // The caller's pid if it is kairo-ui (judged by its executable), else 0

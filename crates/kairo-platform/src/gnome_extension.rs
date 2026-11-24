@@ -48,6 +48,15 @@ pub async fn state(conn: &zbus::Connection) -> ExtensionState {
     // GNOME Shell's ExtensionState: ENABLED/ACTIVE = 1, DISABLED = 2,
     // ERROR = 3, OUT_OF_DATE = 4, INITIALIZED = 6, UNINSTALLED = 99.
     match state as i64 {
+        // Running, but GNOME loads newer installed files only at login.
+        1 if info
+            .get("version")
+            .and_then(|v| f64::try_from(v).ok())
+            .zip(installed_version())
+            .is_some_and(|(running, installed)| running < installed) =>
+        {
+            ExtensionState::NeedsRelogin
+        }
         1 => ExtensionState::Active,
         2 | 6 => ExtensionState::Disabled,
         4 => ExtensionState::Error("not marked compatible with this GNOME version".into()),
@@ -83,6 +92,19 @@ pub async fn preview_feedback(conn: &zbus::Connection) -> zbus::Result<()> {
         "/dev/kairo/Shell",
         Some("dev.kairo.Shell1"),
         "PreviewFeedback",
+        &(),
+    )
+    .await
+    .map(drop)
+}
+
+/// Shows the Idle Screen until the next input.
+pub async fn preview_idle_screen(conn: &zbus::Connection) -> zbus::Result<()> {
+    conn.call_method(
+        Some("dev.kairo.Shell"),
+        "/dev/kairo/Shell",
+        Some("dev.kairo.Shell1"),
+        "PreviewIdleScreen",
         &(),
     )
     .await
@@ -156,6 +178,12 @@ pub async fn set_overlay_pass_through(conn: &zbus::Connection, on: bool) -> zbus
 }
 
 fn installed() -> bool {
+    extension_dirs().next().is_some()
+}
+
+/// Where the extension's files are installed, the user's copy first (as
+/// GNOME looks them up).
+fn extension_dirs() -> impl Iterator<Item = PathBuf> {
     let user = std::env::var_os("XDG_DATA_HOME")
         .map(PathBuf::from)
         .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/share")));
@@ -164,5 +192,28 @@ fn installed() -> bool {
             PathBuf::from("/usr/share"),
             PathBuf::from("/usr/local/share"),
         ])
-        .any(|dir| dir.join("gnome-shell/extensions").join(UUID).is_dir())
+        .map(|dir| dir.join("gnome-shell/extensions").join(UUID))
+        .filter(|dir| dir.is_dir())
+}
+
+/// The `version` of the installed files' `metadata.json`.
+fn installed_version() -> Option<f64> {
+    extension_dirs()
+        .find_map(|dir| std::fs::read_to_string(dir.join("metadata.json")).ok())
+        .and_then(|text| metadata_version(&text))
+}
+
+fn metadata_version(json: &str) -> Option<f64> {
+    let rest = json.split("\"version\"").nth(1)?.trim_start().strip_prefix(':')?.trim_start();
+    rest.split(|c: char| !c.is_ascii_digit() && c != '.').next()?.parse().ok()
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn reads_the_metadata_version() {
+        let json = "{\n  \"uuid\": \"kairo@kairo.dev\",\n  \"shell-version\": [\"46\"],\n  \"version\": 3\n}\n";
+        assert_eq!(super::metadata_version(json), Some(3.0));
+        assert_eq!(super::metadata_version("{}"), None);
+    }
 }

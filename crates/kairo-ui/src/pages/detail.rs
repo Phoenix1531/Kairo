@@ -63,6 +63,8 @@ fn content(shell: &Rc<Shell>, id: UtilityId) -> gtk::ScrolledWindow {
         UtilityId::PasteFeedback => body.append(&paste_feedback_options(shell)),
         UtilityId::Draw => body.append(&draw_options(shell)),
         UtilityId::AppManager => body.append(&app_manager_options(shell)),
+        UtilityId::ScreenTime => body.append(&screen_time_options(shell)),
+        UtilityId::IdleScreen => body.append(&idle_screen_options(shell)),
     }
     if id.is_launchable() {
         body.append(&shortcut(shell, id));
@@ -351,6 +353,247 @@ fn app_manager_options(shell: &Rc<Shell>) -> adw::PreferencesGroup {
     });
     group.add(&open);
     group
+}
+
+fn idle_screen_options(shell: &Rc<Shell>) -> adw::PreferencesGroup {
+    let group = adw::PreferencesGroup::builder()
+        .title("General")
+        .description(
+            "Shows after the minutes below without input, on every monitor. Not while a video, \
+             music or a fullscreen game plays. Any key or move of the mouse ends it, and the \
+             first key still reaches your app.",
+        )
+        .build();
+    const MINUTES: [u32; 5] = [1, 2, 3, 5, 10];
+    // GNOME turns the screen off (and locks) after its own idle delay.
+    let screen_off = gtk::gio::SettingsSchemaSource::default()
+        .and_then(|source| source.lookup("org.gnome.desktop.session", true))
+        .map(|_| gtk::gio::Settings::new("org.gnome.desktop.session").uint("idle-delay"))
+        .filter(|secs| *secs > 0);
+    let subtitle = move |minutes: u32| match screen_off {
+        Some(secs) if minutes * 60 >= secs => format!(
+            "GNOME turns the screen off after {} min, before this: pick less",
+            secs / 60
+        ),
+        Some(secs) => format!("GNOME turns the screen off after {} min", secs / 60),
+        None => "Minutes without input".to_owned(),
+    };
+    let current = shell.config.borrow().idle_screen.minutes;
+    let labels = MINUTES.map(|m| format!("{m} min"));
+    let delay = adw::ComboRow::builder()
+        .title("Show after")
+        .subtitle(subtitle(current))
+        .model(&gtk::StringList::new(&labels.iter().map(String::as_str).collect::<Vec<_>>()))
+        .selected(MINUTES.iter().position(|m| *m == current).unwrap_or(3) as u32)
+        .build();
+    delay.add_prefix(&widgets::icon("kairo-timer", 22));
+    let weak = shell.weak();
+    delay.connect_selected_notify(move |row| {
+        if let (Some(shell), Some(minutes)) = (weak.upgrade(), MINUTES.get(row.selected() as usize)) {
+            row.set_subtitle(&subtitle(*minutes));
+            shell.config.borrow_mut().idle_screen.minutes = *minutes;
+            shell.save();
+        }
+    });
+    group.add(&delay);
+
+    const STYLES: [(&str, &str); 5] = [
+        ("clock", "Clock"),
+        ("text", "3D Text"),
+        ("aurora", "Aurora"),
+        ("bounce", "Bouncing Logo"),
+        ("photos", "Photos"),
+    ];
+    let current = shell.config.borrow().idle_screen.clone();
+    let style = adw::ComboRow::builder()
+        .title("Style")
+        .subtitle("How it looks")
+        .model(&gtk::StringList::new(&STYLES.map(|(_, label)| label)))
+        .selected(STYLES.iter().position(|(id, _)| *id == current.style).unwrap_or(0) as u32)
+        .build();
+    style.add_prefix(&widgets::icon("kairo-design", 22));
+    let text = adw::EntryRow::builder()
+        .title("Text")
+        .text(&current.text)
+        .show_apply_button(true)
+        .visible(current.style == "text")
+        .build();
+    text.add_prefix(&widgets::icon("kairo-text-extractor", 22));
+    let folder = adw::ActionRow::builder()
+        .title("Photos folder")
+        .subtitle(photos_label(&current.photos_dir))
+        .activatable(true)
+        .visible(current.style == "photos")
+        .build();
+    folder.add_prefix(&widgets::icon("kairo-folder-open", 22));
+    folder.add_suffix(&gtk::Image::from_icon_name("go-next-symbolic"));
+    let weak = shell.weak();
+    folder.connect_activated(move |row| {
+        let Some(shell) = weak.upgrade() else { return };
+        let dialog = gtk::FileDialog::builder().title("Show Photos From").modal(true).build();
+        let (weak, row) = (shell.weak(), row.clone());
+        dialog.select_folder(Some(&shell.window), gtk::gio::Cancellable::NONE, move |result| {
+            let (Ok(folder), Some(shell)) = (result, weak.upgrade()) else { return };
+            if let Some(path) = folder.path() {
+                let path = path.display().to_string();
+                row.set_subtitle(&photos_label(&path));
+                shell.config.borrow_mut().idle_screen.photos_dir = path;
+                shell.save();
+            }
+        });
+    });
+    let (weak, text_row, folder_row) = (shell.weak(), text.clone(), folder.clone());
+    style.connect_selected_notify(move |row| {
+        if let (Some(shell), Some((id, _))) = (weak.upgrade(), STYLES.get(row.selected() as usize)) {
+            text_row.set_visible(*id == "text");
+            folder_row.set_visible(*id == "photos");
+            shell.config.borrow_mut().idle_screen.style = (*id).to_owned();
+            shell.save();
+        }
+    });
+    let weak = shell.weak();
+    text.connect_apply(move |row| {
+        if let Some(shell) = weak.upgrade() {
+            shell.config.borrow_mut().idle_screen.text = row.text().trim().to_owned();
+            shell.save();
+        }
+    });
+    group.add(&style);
+    group.add(&text);
+    group.add(&folder);
+
+    let preview = adw::ActionRow::builder()
+        .title("Try it")
+        .subtitle("Shows it now; move the mouse to end it")
+        .activatable(true)
+        .build();
+    preview.add_prefix(&widgets::icon("kairo-idle-screen", 22));
+    preview.add_suffix(&gtk::Image::from_icon_name("media-playback-start-symbolic"));
+    let weak = shell.weak();
+    preview.connect_activated(move |_| {
+        let weak = weak.clone();
+        glib::spawn_future_local(async move {
+            let shown = daemon::run_async(async {
+                let conn = zbus::Connection::session().await?;
+                gnome_extension::preview_idle_screen(&conn).await
+            })
+            .await;
+            if !matches!(shown, Some(Ok(())))
+                && let Some(shell) = weak.upgrade()
+            {
+                shell.toast(
+                    "The Kairo GNOME extension isn't running this version yet; log out and back in",
+                );
+            }
+        });
+    });
+    group.add(&preview);
+    group
+}
+
+fn screen_time_options(shell: &Rc<Shell>) -> adw::PreferencesGroup {
+    let group = adw::PreferencesGroup::builder().title("General").build();
+    let open = adw::ActionRow::builder()
+        .title("Open Screen Time")
+        .subtitle("Today and the last 7 days, by app")
+        .activatable(true)
+        .build();
+    open.add_prefix(&widgets::icon("kairo-screen-time", 22));
+    open.add_suffix(&gtk::Image::from_icon_name("go-next-symbolic"));
+    let weak = shell.weak();
+    open.connect_activated(move |_| {
+        if let Some(shell) = weak.upgrade() {
+            shell.trigger(UtilityId::ScreenTime);
+        }
+    });
+    group.add(&open);
+
+    const KEEP: [(u32, &str); 4] = [(7, "1 week"), (30, "1 month"), (90, "3 months"), (365, "1 year")];
+    let current = shell.config.borrow().screen_time.keep_days;
+    let keep = adw::ComboRow::builder()
+        .title("Keep history for")
+        .subtitle("Older days are deleted")
+        .model(&gtk::StringList::new(&KEEP.map(|(_, label)| label)))
+        .selected(KEEP.iter().position(|(days, _)| *days == current).unwrap_or(2) as u32)
+        .build();
+    keep.add_prefix(&widgets::icon("kairo-timer", 22));
+    let weak = shell.weak();
+    keep.connect_selected_notify(move |row| {
+        if let (Some(shell), Some((days, _))) = (weak.upgrade(), KEEP.get(row.selected() as usize)) {
+            shell.config.borrow_mut().screen_time.keep_days = *days;
+            shell.save();
+        }
+    });
+    group.add(&keep);
+
+    // Apps marked "Stop tracking" in the Screen Time window.
+    let ignored = shell.config.borrow().screen_time.ignore_apps.clone();
+    for app in ignored {
+        let (name, _) = crate::screen_time::describe(&app);
+        let row = adw::ActionRow::builder()
+            .title(&name)
+            .subtitle("Not tracked")
+            .use_markup(false)
+            .build();
+        row.add_prefix(&widgets::icon("kairo-eye", 22));
+        let track = gtk::Button::builder()
+            .label("Track Again")
+            .valign(gtk::Align::Center)
+            .build();
+        let (weak, row_) = (shell.weak(), row.clone());
+        track.connect_clicked(move |_| {
+            if let Some(shell) = weak.upgrade() {
+                shell.config.borrow_mut().screen_time.ignore_apps.retain(|a| *a != app);
+                shell.save();
+                row_.set_visible(false);
+            }
+        });
+        row.add_suffix(&track);
+        group.add(&row);
+    }
+
+    let clear = adw::ActionRow::builder()
+        .title("Clear history")
+        .subtitle("Deletes everything Screen Time has recorded")
+        .build();
+    clear.add_prefix(&gtk::Image::from_icon_name("user-trash-symbolic"));
+    let button = gtk::Button::builder()
+        .label("Clear…")
+        .valign(gtk::Align::Center)
+        .css_classes(["destructive-action"])
+        .build();
+    let weak = shell.weak();
+    button.connect_clicked(move |_| {
+        let Some(shell) = weak.upgrade() else { return };
+        let dialog = adw::AlertDialog::builder()
+            .heading("Clear Screen Time history?")
+            .body("Every day recorded so far is deleted. This can't be undone.")
+            .close_response("cancel")
+            .default_response("cancel")
+            .build();
+        dialog.add_response("cancel", "Cancel");
+        dialog.add_response("clear", "Clear History");
+        dialog.set_response_appearance("clear", adw::ResponseAppearance::Destructive);
+        let weak = shell.weak();
+        dialog.choose(&shell.window, gtk::gio::Cancellable::NONE, move |response| {
+            let Some(shell) = weak.upgrade() else { return };
+            if response == "clear" {
+                match kairo_usage::Store::open_default().and_then(|s| s.clear()) {
+                    Ok(()) => shell.toast("Screen Time history cleared"),
+                    Err(e) => shell.toast(&format!("Couldn't clear: {e}")),
+                }
+            }
+        });
+    });
+    clear.add_suffix(&button);
+    group.add(&clear);
+    group
+}
+
+/// The photos folder as shown: chosen photos also come from its folders.
+fn photos_label(dir: &str) -> String {
+    let dir = if dir.is_empty() { "Pictures" } else { dir };
+    format!("{dir}, and the folders in it")
 }
 
 fn save_dir_label(dir: &str) -> String {

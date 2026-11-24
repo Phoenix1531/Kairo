@@ -43,6 +43,50 @@ pub struct Config {
     #[serde(rename = "paste-feedback")]
     pub paste_feedback: PasteFeedbackConfig,
     pub draw: DrawConfig,
+    #[serde(rename = "screen-time")]
+    pub screen_time: ScreenTimeConfig,
+    #[serde(rename = "idle-screen")]
+    pub idle_screen: IdleScreenConfig,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct IdleScreenConfig {
+    /// Minutes without input before it shows.
+    pub minutes: u32,
+    /// `clock`, `text`, `aurora`, `bounce` or `photos`.
+    pub style: String,
+    /// What the `text` style shows.
+    pub text: String,
+    /// Where the `photos` style takes pictures from (and its folders);
+    /// empty means Pictures.
+    pub photos_dir: String,
+}
+
+impl Default for IdleScreenConfig {
+    fn default() -> Self {
+        Self {
+            minutes: 5,
+            style: "clock".to_owned(),
+            text: "Be right back".to_owned(),
+            photos_dir: String::new(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ScreenTimeConfig {
+    /// History older than this is deleted.
+    pub keep_days: u32,
+    /// App ids (`org.gnome.Nautilus.desktop`) that aren't counted.
+    pub ignore_apps: Vec<String>,
+}
+
+impl Default for ScreenTimeConfig {
+    fn default() -> Self {
+        Self { keep_days: 90, ignore_apps: Vec::new() }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -251,6 +295,8 @@ impl Default for Config {
             clipboard: ClipboardConfig::default(),
             paste_feedback: PasteFeedbackConfig::default(),
             draw: DrawConfig::default(),
+            screen_time: ScreenTimeConfig::default(),
+            idle_screen: IdleScreenConfig::default(),
         }
     }
 }
@@ -275,7 +321,9 @@ impl Default for UtilityConfig {
 impl UtilityConfig {
     fn default_for(id: UtilityId) -> Self {
         Self {
-            enabled: true,
+            // Screen Time records what you do, and the Idle Screen takes
+            // over the screen: both wait to be asked.
+            enabled: !matches!(id, UtilityId::ScreenTime | UtilityId::IdleScreen),
             shortcut: Self::default_shortcut(id).map(str::to_owned),
         }
     }
@@ -290,7 +338,7 @@ impl UtilityConfig {
             UtilityId::TextExtractor => Some("<Super><Shift>t"),
             UtilityId::PasteFeedback => None,
             UtilityId::Draw => Some("<Super><Shift>d"),
-            UtilityId::AppManager => None,
+            UtilityId::AppManager | UtilityId::ScreenTime | UtilityId::IdleScreen => None,
         }
     }
 }

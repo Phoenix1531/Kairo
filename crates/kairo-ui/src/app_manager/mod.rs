@@ -16,7 +16,7 @@ use std::rc::Rc;
 
 use adw::prelude::*;
 use gtk::{gdk, gio, glib};
-use kairo_apps::{App, Leftover, Origin, Scan, Source};
+use kairo_apps::{App, Command, Leftover, Origin, Scan, Source};
 
 use crate::widgets;
 
@@ -62,6 +62,10 @@ pub struct Manager {
     status: gtk::Label,
     spinner: gtk::Spinner,
     refresh: gtk::Button,
+    refresh_content: adw::ButtonContent,
+    /// Shown over every page while a removal runs.
+    busy: gtk::Revealer,
+    busy_label: gtk::Label,
     filter: Cell<Filter>,
     /// The list's items, in row order.
     shown: RefCell<Vec<Item>>,
@@ -70,6 +74,8 @@ pub struct Manager {
     ignored: RefCell<BTreeSet<String>>,
     show_ignored: Cell<bool>,
     scanning: Cell<bool>,
+    /// A removal is running.
+    removing: Cell<bool>,
     /// A removal command was copied: scan again when the user comes back.
     rescan_on_return: Cell<bool>,
     /// The detail page showing, to rebuild after changes.
@@ -116,13 +122,18 @@ impl Manager {
             .build();
         let clamp = adw::Clamp::builder().maximum_size(420).child(&search).build();
         let spinner = gtk::Spinner::new();
-        let refresh = gtk::Button::builder()
+        let refresh_content = adw::ButtonContent::builder()
             .icon_name("view-refresh-symbolic")
+            .label("Scan Again")
+            .build();
+        let refresh = gtk::Button::builder()
+            .child(&refresh_content)
             .tooltip_text("Scan again (F5)")
+            .css_classes(["suggested-action"])
             .build();
         let header = adw::HeaderBar::builder().title_widget(&clamp).build();
-        header.pack_start(&refresh);
-        header.pack_start(&spinner);
+        header.pack_end(&refresh);
+        header.pack_end(&spinner);
 
         let (scroller, body) = widgets::page_body(900);
         body.set_spacing(14);
@@ -167,8 +178,23 @@ impl Manager {
             .build();
         let nav = adw::NavigationView::new();
         nav.add(&root);
+        let busy_label = gtk::Label::builder().xalign(0.0).wrap(true).build();
+        let busy_bar = gtk::Box::builder().spacing(12).css_classes(["busy-bar"]).build();
+        busy_bar.append(&gtk::Spinner::builder().spinning(true).build());
+        busy_bar.append(&busy_label);
+        let busy = gtk::Revealer::builder()
+            .child(&busy_bar)
+            .reveal_child(false)
+            .transition_type(gtk::RevealerTransitionType::SlideUp)
+            .halign(gtk::Align::Center)
+            .valign(gtk::Align::End)
+            .margin_bottom(24)
+            .build();
+        // Floats over whichever page is showing.
+        let overlay = gtk::Overlay::builder().child(&nav).build();
+        overlay.add_overlay(&busy);
         let toasts = adw::ToastOverlay::new();
-        toasts.set_child(Some(&nav));
+        toasts.set_child(Some(&overlay));
 
         let window = adw::ApplicationWindow::builder()
             .application(app)
@@ -196,12 +222,16 @@ impl Manager {
             status,
             spinner,
             refresh,
+            refresh_content,
+            busy,
+            busy_label,
             filter: Cell::new(Filter::Apps),
             shown: RefCell::new(Vec::new()),
             scan: RefCell::new(cached),
             ignored: RefCell::new(ignored),
             show_ignored: Cell::new(false),
             scanning: Cell::new(false),
+            removing: Cell::new(false),
             rescan_on_return: Cell::new(false),
             open_item: RefCell::new(None),
             cache_dir,
@@ -316,6 +346,7 @@ impl Manager {
         self.spinner.set_spinning(scanning);
         self.spinner.set_visible(scanning);
         self.refresh.set_sensitive(!scanning);
+        self.refresh_content.set_label(if scanning { "Scanning…" } else { "Scan Again" });
         let text = match (scanning, self.scan.borrow().as_ref()) {
             (true, Some(_)) => "Scanning again…".to_owned(),
             (true, None) => String::new(),
@@ -696,9 +727,154 @@ impl Manager {
         self.rebuild();
     }
 
+    /// Whether the app with key `owner` is open, after telling the user to
+    /// close it: removing files an app is using can lose its work.
+    fn held_back(&self, owner: Option<&str>) -> bool {
+        let scan = self.scan.borrow();
+        let Some(app) = owner.and_then(|key| scan.as_ref()?.apps.iter().find(|a| a.key == key)) else {
+            return false;
+        };
+        if !kairo_apps::proc::Running::now().includes(app) {
+            return false;
+        }
+        let dialog = adw::AlertDialog::builder()
+            .heading(format!("{} is open", app.name))
+            .body("Close it first, then try again: removing files an app is using can lose its work or crash it.")
+            .close_response("close")
+            .build();
+        dialog.add_response("close", "OK");
+        dialog.present(Some(&self.window));
+        true
+    }
+
+    /// Removes something with its package manager: after a dry run (apt)
+    /// and a confirmation listing exactly what goes, runs `command` behind
+    /// one password prompt (`pkexec`), then scans again. `owner` is the
+    /// key of the app being removed, held back while it's open.
+    pub fn run(self: &Rc<Self>, what: &str, command: &Command, owner: Option<&str>) {
+        if self.removing.get() {
+            self.toast("Another removal is still running");
+            return;
+        }
+        if self.held_back(owner) {
+            return;
+        }
+        let (weak, what, command) = (Rc::downgrade(self), what.to_owned(), command.clone());
+        glib::spawn_future_local(async move {
+            // What apt would remove, as it works it out.
+            let apt_steps: Vec<Vec<String>> =
+                command.steps.iter().filter(|s| s.first().is_some_and(|p| p == "apt-get")).map(|s| s[1..].to_vec()).collect();
+            let simulated = gio::spawn_blocking(move || -> std::io::Result<Vec<String>> {
+                let mut all = Vec::new();
+                for args in &apt_steps {
+                    all.extend(kairo_apps::dpkg::simulate(args)?);
+                }
+                Ok(all)
+            })
+            .await;
+            let Some(m) = weak.upgrade() else { return };
+            let packages = match simulated {
+                Ok(Ok(packages)) => packages,
+                Ok(Err(e)) => return m.failed(&what, &format!("apt's dry run failed: {e}")),
+                Err(_) => return m.failed(&what, "apt's dry run stopped unexpectedly"),
+            };
+            m.confirm_run(&what, &command, &packages);
+        });
+    }
+
+    fn confirm_run(self: &Rc<Self>, what: &str, command: &Command, packages: &[String]) {
+        let mut body = String::new();
+        if !packages.is_empty() {
+            body.push_str(&format!(
+                "apt removes {} package{}: {}.\n\n",
+                packages.len(),
+                if packages.len() == 1 { "" } else { "s" },
+                packages.join(", ")
+            ));
+        }
+        body.push_str(&format!("Kairo runs:\n{}", command.display()));
+        if command.root {
+            body.push_str("\n\nYou'll be asked for your password.");
+        }
+        let dialog = adw::AlertDialog::builder()
+            .heading(format!("Remove {what}?"))
+            .body(body)
+            .default_response("cancel")
+            .close_response("cancel")
+            .build();
+        dialog.add_response("cancel", "Cancel");
+        dialog.add_response("remove", "Remove");
+        dialog.set_response_appearance("remove", adw::ResponseAppearance::Destructive);
+        let (weak, what, command) = (Rc::downgrade(self), what.to_owned(), command.clone());
+        dialog.choose(&self.window, gio::Cancellable::NONE, move |response| {
+            if let (true, Some(m)) = (response == "remove", weak.upgrade()) {
+                m.execute(what, command);
+            }
+        });
+    }
+
+    fn execute(self: &Rc<Self>, what: String, command: Command) {
+        let script = command.script();
+        let mut argv: Vec<&std::ffi::OsStr> = Vec::new();
+        if command.root {
+            argv.push(std::ffi::OsStr::new("pkexec"));
+        }
+        argv.extend(["sh", "-c", script.as_str()].map(std::ffi::OsStr::new));
+        let process = match gio::Subprocess::newv(
+            &argv,
+            gio::SubprocessFlags::STDOUT_PIPE | gio::SubprocessFlags::STDERR_MERGE,
+        ) {
+            Ok(process) => process,
+            Err(e) => return self.failed(&what, e.message()),
+        };
+        self.removing.set(true);
+        self.busy_label.set_label(&if command.root {
+            format!("Removing {what}… Enter your password when asked.")
+        } else {
+            format!("Removing {what}…")
+        });
+        self.busy.set_reveal_child(true);
+        let weak = Rc::downgrade(self);
+        glib::spawn_future_local(async move {
+            let output = process.communicate_utf8_future(None).await;
+            let Some(m) = weak.upgrade() else { return };
+            m.removing.set(false);
+            m.busy.set_reveal_child(false);
+            let log = output.ok().and_then(|(out, _)| out).map(|o| o.to_string()).unwrap_or_default();
+            match process.exit_status() {
+                0 => {
+                    m.toast(&format!("Removed {what}"));
+                    m.rescan();
+                }
+                // pkexec: the password prompt was dismissed or failed.
+                126 | 127 if command.root => m.toast("Not removed: no password given"),
+                _ => {
+                    let tail: Vec<&str> = log.lines().rev().take(12).collect();
+                    let tail: Vec<&str> = tail.into_iter().rev().collect();
+                    m.failed(&what, &tail.join("\n"));
+                    m.rescan();
+                }
+            }
+        });
+    }
+
+    fn failed(&self, what: &str, detail: &str) {
+        let dialog = adw::AlertDialog::builder()
+            .heading(format!("Couldn't remove {what}"))
+            .body(detail)
+            .close_response("close")
+            .build();
+        dialog.add_response("close", "Close");
+        dialog.present(Some(&self.window));
+    }
+
     /// Asks, then moves `paths` to the Trash. `what` names them in the
-    /// question ("VLC's settings and data").
-    pub fn trash(self: &Rc<Self>, what: &str, paths: Vec<PathBuf>, note: Option<&str>) {
+    /// question ("VLC's settings and data"); `owner` is the key of the app
+    /// they belong to, held back while it's open.
+    pub fn trash(self: &Rc<Self>, what: &str, paths: Vec<PathBuf>, note: Option<&str>, owner: Option<&str>) {
+        if self.held_back(owner) {
+            return;
+        }
         // Only what's inside the home folder, and never the folder itself.
         let paths: Vec<PathBuf> =
             paths.into_iter().filter(|p| p.starts_with(&self.home) && *p != self.home).collect();

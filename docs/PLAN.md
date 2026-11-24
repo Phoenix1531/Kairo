@@ -99,7 +99,7 @@ kairo/
     kairo-ocr/         OCR engine (detection + recognition + layout)
   utilities/
     color-picker/  emoji-picker/  clipboard/  text-extractor/
-    awake/  power-rename/  screen-ruler/  always-on-top/  launcher/
+    power-rename/  screen-ruler/  launcher/
   extensions/
     gnome-shell/       JS: clipboard events, window ops → D-Bus
     kwin/              KWin script: window ops
@@ -251,10 +251,8 @@ often light-on-dark, and full of code and UI labels. Winning here is the product
 
 | Utility | Approach | Difficulty |
 |---|---|---|
-| Awake | logind `Inhibit` (idle/sleep), timed/indefinite/while-process-runs, tray toggle | Trivial — candidate to pull into V1 as a bonus |
 | Power Rename | Standalone GTK window + `kairo rename` CLI; regex, case, numbering, date/EXIF tokens; live preview; collision & cycle detection (a→b, b→a via temp names); undo journal; Nautilus/Dolphin/Thunar integrations | Medium, no platform risk |
 | Screen Ruler | Reuses freeze-frame overlay; edge detection with tolerance (bounds, spacing, H/V measure); physical vs logical px toggle | Medium |
-| Always on Top | X11 EWMH; KWin script; GNOME extension; Sway/Hyprland IPC. Per-backend, honest "unsupported" elsewhere | Medium, high fragmentation |
 | Quick Launcher | `.desktop` index, file search (own inotify index or plocate), calculator, unit conversion, shell commands, plugin API | Large — its own mini-product |
 
 ### Kairo originals — utilities PowerToys doesn't have
@@ -267,11 +265,10 @@ as earlier ones land.
 | # | Utility | One line | New capability | Difficulty |
 |---|---|---|---|---|
 | 1 | Unified App Manager | Every installed app across apt, snap, Flatpak, AppImage and `/opt`, with true size including user data, and orphaned data from apps removed long ago | none (filesystem + package DBs) | Large, low platform risk |
-| 2 | Cursor Identifier | Pulse the pointer when focus jumps screens; hold a key to inspect what's under it | Pointer position, AT-SPI2 | Small–medium |
-| 3 | Copy & Paste Feedback | A brief, subtle animation on copy and at the caret on paste | AT-SPI2 caret, Shell-extension drawing | Medium |
-| 4 | Draw on Screen | Annotate over the screen with pen, stylus pressure, undo | Live overlay (freeze mode needs none) | Medium (freeze) / large (live) |
-| 5 | Animated Idle Screen | A modern, smart screensaver that steps aside for media and the lock screen | Idle detection, live overlay | Medium |
-| 6 | Screen Time | Local, private statistics of which apps had focus, and for how long | Focused app, idle detection | Medium |
+| 2 | Copy & Paste Feedback | A brief, subtle animation on copy and at the caret on paste | AT-SPI2 caret, Shell-extension drawing | Medium |
+| 3 | Draw on Screen | Annotate over the screen with pen, stylus pressure, undo | Live overlay (freeze mode needs none) | Medium (freeze) / large (live) |
+| 4 | Animated Idle Screen | A modern, smart screensaver that steps aside for media and the lock screen | Idle detection, live overlay | Medium |
+| 5 | Screen Time | Local, private statistics of which apps had focus, and for how long | Focused app, idle detection | Medium |
 
 #### 1. Unified App Manager
 - **What:** one view of every application however it was installed (apt,
@@ -326,30 +323,29 @@ as earlier ones land.
     snaps/Flatpaks, `rc` packages (with `sudo apt purge '~c'` for the rest),
     menu entries whose program is gone. Toolchains (npm, nvm, rustup,
     Maven…) claim their folders first and are never leftovers.
-  - *Removal*: packages get the exact command to copy (Kairo rescans when
-    the window is focused again); home-folder files go to the Trash after a
-    confirmation that lists them, recoverably. App caches have a Clear Cache
-    button; settings and data go one folder at a time with a warning, never
-    in bulk. "Not a leftover" is remembered.
+  - *Removal*: package removals are `kairo_apps::Command` steps. Remove…
+    runs apt's dry run (`apt-get -s`, no rights needed), shows exactly which
+    packages go and the commands, then runs them as one `sh` script behind a
+    single `pkexec` prompt (`-y` and `DEBIAN_FRONTEND=noninteractive`
+    added only there) and rescans; the same command can still be copied.
+    Flatpak removals run unprivileged (Flatpak asks itself). Home-folder
+    files go to the Trash after a confirmation that lists them,
+    recoverably. App caches have a Clear Cache button; settings and data go
+    one folder at a time with a warning, never in bulk. "Not a leftover" is
+    remembered.
+  - *Open apps are held back* (`proc.rs`): Trash and Remove refuse while an
+    app runs, found by the systemd scope GNOME starts it in
+    (`app-<id>-<n>.scope`, `app-flatpak-…`, `snap.<name>.…`), its programs
+    or their own folder (not shared bin folders), or a running AppImage's
+    `APPIMAGE`.
+  - *Reclaim*: snap revisions kept for rollback (`snap remove <name>
+    --revision <rev>`) and packages `apt-get -s autoremove` lists (removed
+    with `apt-get autoremove --purge`) show as leftovers.
   - Sizes are `st_blocks` with hardlink dedup, no symlinks, one filesystem,
     in parallel; the last scan is cached and shown at once (~5 s warm, ~25 s
     cold on the dev box, dominated by npm's cache).
 
-#### 2. Cursor Identifier
-- **What:** find and identify the pointer. Plain "find my mouse" duplicates
-  PowerToys and GNOME's built-in locate-pointer, so the versions worth
-  building are an **automatic pulse** when focus jumps to another monitor or
-  workspace (when people actually lose the cursor, with no input needed), and
-  an **inspect mode**: hold a key to see the pixel color, screen coordinates,
-  monitor scale, and the accessible name and role of the widget under it.
-- **How:** Wayland hides the global pointer from normal clients, so it runs
-  in the GNOME Shell extension (`global.get_pointer()`) or a KWin script; X11
-  uses `XQueryPointer`. Widget details come from AT-SPI2.
-- **Risks:** the lowest value per effort on this list; worth it mainly as a
-  developer/design tool that shares plumbing with Color Picker and Copy &
-  Paste Feedback.
-
-#### 3. Copy & Paste Feedback
+#### 2. Copy & Paste Feedback
 - **What:** a brief animation when you copy (lift and shrink) and when you
   paste (scale and fade at the insertion point).
 - **Why:** copy and paste is among the most repeated actions on a computer
@@ -378,7 +374,7 @@ as earlier ones land.
   exclusion in the hub (config `ignore_apps` only); Chrome/Electron pastes
   you make yourself (they only report to screen readers).
 
-#### 4. Draw on Screen
+#### 3. Draw on Screen
 - **What:** a shortcut opens a small floating palette (pen size, color,
   eraser, undo, close) for drawing freehand over the screen.
 - **Why:** essential for teaching, demos, screen sharing, bug reports and
@@ -423,7 +419,7 @@ as earlier ones land.
   virtual pointer input to apps. Next: shapes (arrow, rectangle), text, a
   movable palette, the top-bar area.
 
-#### 5. Animated Idle Screen
+#### 4. Animated Idle Screen
 - **What:** after some minutes idle, an animated screen (bouncing text or
   logo, clock, photos, shader backgrounds). Not a lock screen, not blank.
 - **Why:** screensavers are extinct on Linux: GNOME removed its own,
@@ -439,8 +435,34 @@ as earlier ones land.
 - **Risks:** power (cap the frame rate, render on the GPU, never wake fans);
   dismissal (instant on any input, and never swallow the first keystroke);
   and it must step aside for the real lock screen, never compete with it.
+- **Status (2026-11-24):** built for GNOME, off until turned on. Utility
+  id `idle-screen` (background, like Copy & Paste Feedback). Drawn by the
+  extension (`idle_screen.js`) as non-reactive St layers on `Main.uiGroup`,
+  one per monitor: only the Shell can cover the top bar and fullscreen
+  windows. No grab, so the first key or click reaches the app below; any
+  input ends it (Mutter's `add_user_active_watch`). It shows after
+  kairod's `IdleScreen` property's minutes (default 5) via the core idle
+  monitor, unless a window is fullscreen, an app inhibits idle
+  (`org.gnome.SessionManager.IsInhibited`) or an MPRIS player is playing
+  (`session.js`, shared with Screen Time), rechecked every 30 s while idle.
+  The lock screen disables extensions, which ends it; the hub warns when
+  the delay isn't below GNOME's own screen-off delay. Power: the only
+  animation is the clock moving every minute (4 s ease) and its text
+  changing; the glow is a static opaque radial gradient. The hub's
+  "Try it" calls `PreviewIdleScreen`. Tested headless
+  (`tools/shell-test/idle.js`): appears on both monitors after a minute,
+  isn't reactive, one key ends it. Styles (config `style`, hub picker):
+  *clock*; *text* (the user's `text` extruded as stacked copies stepping
+  back and darkening, swinging ±20° in Clutter's perspective every 7 s);
+  *aurora* (three palette-colored radial lights easing to new spots
+  over 14–20 s, small clock); *bounce* ("Kairo" gliding wall to wall at
+  90 px/s, recoloring at each wall); *photos* (Pictures and its folders,
+  up to 300, cross-fading every 20 s with a slow zoom; the clock if none).
+  The styles that move continuously (aurora, bounce, photos' zoom, text's
+  swing) cost more GPU than the clock's minute steps. Each style was tested
+  headless (`KAIRO_IDLE_STYLE=<style> tools/shell-test/run.sh idle …`).
 
-#### 6. Screen Time
+#### 5. Screen Time
 - **What:** local statistics of which applications had focus, for how long,
   across days and weeks.
 - **Why:** a flagship feature on iOS, Android and macOS with no first-party
@@ -458,6 +480,25 @@ as earlier ones land.
   conversations. Local only, never synced, titles off by default, one-click
   purge, exclusions honoured. Data must stay small, or the tracker becomes
   its own storage problem.
+- **Status (2026-11-24):** built, GNOME only, off until turned on. Utility
+  id `screen-time`. The extension (`screen_time.js`) sends kairod
+  `ScreenTimeFocus(app, idle_secs)`: the focused app's id (`wmclass:X` for
+  windows GNOME can't match to an app) on every focus change, "" on idle
+  (5 minutes without input, unless `org.gnome.SessionManager` says idle is
+  inhibited, as by a video, rechecked each minute), on the lock screen (the
+  extension is disabled there) and at logout; it reports again when kairod
+  restarts. No titles are sent at all. `kairo_usage::Tracker` turns reports
+  into spans: idle time is taken back from the previous app, a clock jump
+  (suspend) ends the span where it began, and long spans are written every
+  minute except the last 10 minutes, held so a late idle report can still
+  remove them; the window asks kairod for that unwritten part
+  (`ScreenTimePending`). Storage: seconds per app per 15-minute slot (every
+  time zone is a multiple of 15 minutes, so local days are whole slots) in
+  `screen-time.db`, pruned to `keep_days` (90). The window shows today or
+  the last 7 days with a per-day chart; "Stop tracking" deletes an app's
+  history and adds it to `ignore_apps`, which the hub can undo; the hub
+  clears everything. Config changes from outside the hub go through the
+  open hub (`shell::change_config`) so its copy doesn't overwrite them.
 
 ---
 
@@ -519,8 +560,8 @@ Effort assumes 1–2 full-time developers; scale accordingly.
 | **M3 Clipboard Manager** (~4 wk) | data-control backend, GNOME extension, storage, privacy features | 7-day dogfood with no lost entries, idle budget held |
 | **M4 Text Extractor** (~5–6 wk) | OCR worker, preprocessing, layout, QR | Meets benchmark targets |
 | **M5 V1 hardening** (~3 wk) | Packaging, docs, onboarding (permissions explained up front), accessibility pass, public beta | Tier-1 & Tier-2 release checklist green |
-| **V2** | Awake → Power Rename → Screen Ruler → Always on Top → Quick Launcher | Ordered by value ÷ platform risk |
-| **Originals** | Unified App Manager → Cursor Identifier → Copy & Paste Feedback → Draw on Screen → Animated Idle Screen → Screen Time (§4) | One at a time; each meets its own quality bar before the next starts |
+| **V2** | Power Rename → Screen Ruler → Quick Launcher | Ordered by value ÷ platform risk |
+| **Originals** | Unified App Manager → Copy & Paste Feedback → Draw on Screen → Animated Idle Screen → Screen Time (§4) | One at a time; each meets its own quality bar before the next starts |
 
 Ordering rationale: Color Picker first because it validates the shared
 capture/overlay stack cheaply; Text Extractor last in V1 because it depends on

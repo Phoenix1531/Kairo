@@ -34,6 +34,10 @@ pub trait Daemon {
 
     fn clipboard_add(&self, mime: &str, source: &str, data: &[u8]) -> zbus::Result<()>;
 
+    /// Screen Time: the app being counted and since when (Unix seconds),
+    /// not yet in the database; ("", 0) when nothing is.
+    fn screen_time_pending(&self) -> zbus::Result<(String, i64)>;
+
     #[zbus(property)]
     fn version(&self) -> zbus::Result<String>;
 }

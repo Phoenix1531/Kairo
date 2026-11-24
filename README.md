@@ -21,6 +21,8 @@ Everything runs locally. Nothing is sent anywhere, including OCR.
 | **Text Extractor** | <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd> | Drag over any text on screen and copy it, with offline OCR tuned for screen text, keeping code indentation |
 | **Draw on Screen** | <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> | Draw over the live screen (a meeting, a video) with pen (stylus pressure), highlighter and eraser; press the shortcut again to use your apps while the drawing stays; copy or save |
 | **Copy & Paste Feedback** | always on | A brief, subtle animation over what you copy and where you paste, so you know it worked (GNOME) |
+| **Screen Time** | from the hub (off until you turn it on) | Which apps you used today and over the last 7 days. Only app ids, never window titles; idle time isn't counted; stays on this computer, with per-app opt-out and one-click clear (GNOME) |
+| **Idle Screen** | after a few idle minutes (off until you turn it on) | A calm animated screen when you step away, in five styles: drifting clock, your text in 3D, aurora lights, bouncing logo, or your photos; never over videos, music or fullscreen games; any input ends it and the first key still reaches your app (GNOME) |
 | **App Manager** | from the hub | Every app however it was installed (apt, snap, Flatpak, AppImage, `/opt`) with its true size including its data, plus what removed apps left behind; exact removal commands, and the Trash for your own files |
 
 Every shortcut can be changed in the hub, which checks it against GNOME's
@@ -28,21 +30,11 @@ shortcuts and your own.
 
 ### Coming next: PowerToys favourites
 
-Awake · Power Rename · Screen Ruler · Always on Top · Quick Launcher
+Power Rename · Screen Ruler · Quick Launcher
 
-### Coming later: Kairo originals
-
-Utilities PowerToys doesn't have, built one at a time (Copy & Paste
-Feedback, Draw on Screen and App Manager, above, came first):
-
-1. **Cursor Identifier:** the pointer pulses when focus jumps to another
-   screen; hold a key to inspect the color, coordinates and widget under it.
-2. **Animated Idle Screen:** a modern screensaver that stays out of the way of
-   videos, music, games and the lock screen.
-3. **Screen Time:** private, local statistics of which apps you used and for
-   how long.
-
-Design notes, feasibility and risks for each are in [docs/PLAN.md](docs/PLAN.md).
+Copy & Paste Feedback, Draw on Screen, App Manager, Screen Time and the Idle
+Screen are Kairo originals: utilities PowerToys doesn't have. Design notes,
+feasibility and risks are in [docs/PLAN.md](docs/PLAN.md).
 
 ## Install
 

@@ -14,6 +14,7 @@ pub mod dpkg;
 pub mod flatpak;
 pub mod model;
 pub mod names;
+pub mod proc;
 pub mod scan;
 pub mod size;
 pub mod snap;

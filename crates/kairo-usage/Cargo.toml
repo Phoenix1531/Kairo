@@ -1,0 +1,18 @@
+[package]
+name = "kairo-usage"
+description = "Screen Time: which app had focus and for how long, kept locally in SQLite"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+thiserror.workspace = true
+directories.workspace = true
+rusqlite.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

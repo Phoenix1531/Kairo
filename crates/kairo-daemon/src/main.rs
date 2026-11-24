@@ -22,6 +22,35 @@ struct Daemon {
     ui_binary: PathBuf,
     /// Clipboard history, opened on the first copy.
     clipboard: Mutex<Option<Store>>,
+    screen_time: Arc<Mutex<ScreenTime>>,
+}
+
+/// Screen Time's tracker and its store, opened on first use.
+#[derive(Default)]
+struct ScreenTime {
+    tracker: kairo_usage::Tracker,
+    store: Option<kairo_usage::Store>,
+}
+
+impl ScreenTime {
+    fn save(&mut self, span: Option<kairo_usage::Span>) {
+        let Some(span) = span else { return };
+        if self.store.is_none() {
+            match kairo_usage::Store::open_default() {
+                Ok(store) => self.store = Some(store),
+                Err(e) => return warn!("screen time: {e}"),
+            }
+        }
+        if let Some(Err(e)) = self.store.as_mut().map(|s| s.add(&span)) {
+            warn!("screen time: {e}");
+        }
+    }
+}
+
+fn unix_now() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs() as i64)
 }
 
 #[zbus::interface(name = "dev.kairo.Daemon1")]
@@ -72,11 +101,19 @@ impl Daemon {
         #[zbus(signal_emitter)] emitter: SignalEmitter<'_>,
     ) -> fdo::Result<()> {
         let fresh = Config::load().map_err(|e| fdo::Error::Failed(e.to_string()))?;
+        if !fresh.utility(UtilityId::ScreenTime).enabled {
+            let mut st = self.screen_time.lock().unwrap_or_else(|e| e.into_inner());
+            let span = st.tracker.focus(None, 0, unix_now());
+            st.save(span);
+        }
         *self.config.write().await = fresh;
         info!("config reloaded");
         // The Shell extension follows this property.
         if let Err(e) = self.feedback_changed(&emitter).await {
             warn!("could not announce new feedback settings: {e}");
+        }
+        if let Err(e) = self.idle_screen_changed(&emitter).await {
+            warn!("could not announce new idle screen settings: {e}");
         }
         Ok(())
     }
@@ -122,6 +159,29 @@ impl Daemon {
         Ok(())
     }
 
+    /// Called by the GNOME Shell extension when the focused app changes
+    /// (`app` is its id, or "" for nothing to count: idle, locked, the
+    /// desktop). `idle_secs`: how long there had been no input before this
+    /// report; that time isn't counted.
+    async fn screen_time_focus(&self, app: &str, idle_secs: u32) {
+        let app = {
+            let config = self.config.read().await;
+            let counted = config.utility(UtilityId::ScreenTime).enabled
+                && !config.screen_time.ignore_apps.iter().any(|ignored| ignored == app);
+            counted.then_some(app)
+        };
+        let mut st = self.screen_time.lock().unwrap_or_else(|e| e.into_inner());
+        let span = st.tracker.focus(app, i64::from(idle_secs), unix_now());
+        st.save(span);
+    }
+
+    /// The app being counted and since when (Unix seconds): time Screen
+    /// Time hasn't written yet. ("", 0) when nothing is.
+    async fn screen_time_pending(&self) -> (String, i64) {
+        let st = self.screen_time.lock().unwrap_or_else(|e| e.into_inner());
+        st.tracker.pending(unix_now()).map_or((String::new(), 0), |s| (s.app, s.start))
+    }
+
     /// Copy & Paste Feedback settings for the GNOME Shell extension:
     /// (animate copies, animate pastes, strength, app ids to skip). Both
     /// flags are off while the utility is turned off.
@@ -136,6 +196,17 @@ impl Daemon {
             feedback.intensity.strength(),
             feedback.ignore_apps.clone(),
         )
+    }
+
+    /// Idle Screen settings for the GNOME Shell extension: (on, minutes
+    /// without input before it shows, style, the text style's text, the
+    /// photos style's folder or "" for Pictures).
+    #[zbus(property)]
+    async fn idle_screen(&self) -> (bool, u32, String, String, String) {
+        let config = self.config.read().await;
+        let idle = &config.idle_screen;
+        let on = config.utility(UtilityId::IdleScreen).enabled;
+        (on, idle.minutes, idle.style.clone(), idle.text.clone(), idle.photos_dir.clone())
     }
 
     #[zbus(property)]
@@ -166,10 +237,13 @@ async fn main() -> anyhow::Result<()> {
         warn!("{e}; using defaults");
         Config::default()
     });
+    let config = Arc::new(RwLock::new(config));
+    let screen_time = Arc::new(Mutex::new(ScreenTime::default()));
     let daemon = Daemon {
-        config: Arc::new(RwLock::new(config)),
+        config: config.clone(),
         ui_binary: find_ui_binary(),
         clipboard: Mutex::new(None),
+        screen_time: screen_time.clone(),
     };
 
     let conn = zbus::connection::Builder::session()?
@@ -194,11 +268,36 @@ async fn main() -> anyhow::Result<()> {
         "kairod ready on {BUS_NAME}"
     );
 
+    // Screen Time: write long spans as they grow, notice suspends, and
+    // drop history past its retention every few hours.
+    let ticking = screen_time.clone();
+    tokio::spawn(async move {
+        let mut tick = tokio::time::interval(std::time::Duration::from_secs(kairo_usage::TICK_SECS as u64));
+        let mut n = 0u64;
+        loop {
+            tick.tick().await;
+            n += 1;
+            let now = unix_now();
+            let keep_days = config.read().await.screen_time.keep_days;
+            let mut st = ticking.lock().unwrap_or_else(|e| e.into_inner());
+            let span = st.tracker.tick(now);
+            st.save(span);
+            if n % 360 == 1 {
+                if let Some(Err(e)) = st.store.as_ref().map(|s| s.prune(now - i64::from(keep_days) * 86_400)) {
+                    warn!("screen time: {e}");
+                }
+            }
+        }
+    });
+
     let mut term = signal(SignalKind::terminate())?;
     tokio::select! {
         _ = tokio::signal::ctrl_c() => {}
         _ = term.recv() => {}
     }
     info!("shutting down");
+    let mut st = screen_time.lock().unwrap_or_else(|e| e.into_inner());
+    let span = st.tracker.focus(None, 0, unix_now());
+    st.save(span);
     Ok(())
 }

@@ -21,10 +21,12 @@ pub enum UtilityId {
     PasteFeedback,
     Draw,
     AppManager,
+    ScreenTime,
+    IdleScreen,
 }
 
 impl UtilityId {
-    pub const ALL: [UtilityId; 7] = [
+    pub const ALL: [UtilityId; 9] = [
         UtilityId::ColorPicker,
         UtilityId::EmojiPicker,
         UtilityId::Clipboard,
@@ -32,6 +34,8 @@ impl UtilityId {
         UtilityId::PasteFeedback,
         UtilityId::Draw,
         UtilityId::AppManager,
+        UtilityId::ScreenTime,
+        UtilityId::IdleScreen,
     ];
 
     pub fn as_str(self) -> &'static str {
@@ -43,6 +47,8 @@ impl UtilityId {
             UtilityId::PasteFeedback => "paste-feedback",
             UtilityId::Draw => "draw",
             UtilityId::AppManager => "app-manager",
+            UtilityId::ScreenTime => "screen-time",
+            UtilityId::IdleScreen => "idle-screen",
         }
     }
 
@@ -55,6 +61,8 @@ impl UtilityId {
             UtilityId::PasteFeedback => "Copy & Paste Feedback",
             UtilityId::Draw => "Draw on Screen",
             UtilityId::AppManager => "App Manager",
+            UtilityId::ScreenTime => "Screen Time",
+            UtilityId::IdleScreen => "Idle Screen",
         }
     }
 
@@ -71,6 +79,8 @@ impl UtilityId {
             UtilityId::AppManager => {
                 "Every app however it was installed, its true size and the data removed apps left behind"
             }
+            UtilityId::ScreenTime => "Which apps you use and for how long, kept only on this computer",
+            UtilityId::IdleScreen => "A calm animated screen when you step away; never over videos, music or games",
         }
     }
 
@@ -84,13 +94,15 @@ impl UtilityId {
             UtilityId::PasteFeedback => &[Capability::ScreenEffects],
             UtilityId::Draw => &[Capability::ScreenCapture],
             UtilityId::AppManager => &[],
+            UtilityId::ScreenTime => &[Capability::FocusTracking],
+            UtilityId::IdleScreen => &[Capability::ScreenEffects],
         }
     }
 
     /// Whether the utility is something you open (and so has a shortcut),
     /// rather than something that works in the background.
     pub fn is_launchable(self) -> bool {
-        !matches!(self, UtilityId::PasteFeedback)
+        !matches!(self, UtilityId::PasteFeedback | UtilityId::IdleScreen)
     }
 }
 
@@ -122,21 +134,20 @@ pub enum Capability {
     ScreenCapture,
     ClipboardWatch,
     InputInjection,
-    WindowControl,
-    InhibitSleep,
     /// Drawing over every window, e.g. Copy & Paste Feedback.
     ScreenEffects,
+    /// Knowing which app has focus, and when the user is idle.
+    FocusTracking,
 }
 
 impl Capability {
-    pub const ALL: [Capability; 7] = [
+    pub const ALL: [Capability; 6] = [
         Capability::GlobalShortcuts,
         Capability::ScreenCapture,
         Capability::ClipboardWatch,
         Capability::InputInjection,
-        Capability::WindowControl,
-        Capability::InhibitSleep,
         Capability::ScreenEffects,
+        Capability::FocusTracking,
     ];
 
     pub fn display_name(self) -> &'static str {
@@ -145,9 +156,8 @@ impl Capability {
             Capability::ScreenCapture => "Screen capture",
             Capability::ClipboardWatch => "Clipboard history",
             Capability::InputInjection => "Paste into apps",
-            Capability::WindowControl => "Window control",
-            Capability::InhibitSleep => "Inhibit sleep",
             Capability::ScreenEffects => "Screen effects",
+            Capability::FocusTracking => "Focused app",
         }
     }
 }

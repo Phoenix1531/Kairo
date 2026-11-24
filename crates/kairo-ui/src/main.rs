@@ -15,6 +15,7 @@ mod emoji_picker;
 mod pages;
 mod paste;
 mod screen;
+mod screen_time;
 mod shell;
 mod shortcut_editor;
 mod shortcuts;
@@ -53,6 +54,8 @@ pub fn implemented(id: UtilityId) -> bool {
             | UtilityId::PasteFeedback
             | UtilityId::Draw
             | UtilityId::AppManager
+            | UtilityId::ScreenTime
+            | UtilityId::IdleScreen
     )
 }
 
@@ -65,9 +68,10 @@ pub fn launch(app: &adw::Application, id: UtilityId) {
         UtilityId::Clipboard => clipboard_history::present(app),
         UtilityId::TextExtractor => text_extractor::start(app),
         // Works in the background; "running" it opens its settings.
-        UtilityId::PasteFeedback => shell::present_utility(app, id),
+        UtilityId::PasteFeedback | UtilityId::IdleScreen => shell::present_utility(app, id),
         UtilityId::Draw => draw::start(app),
         UtilityId::AppManager => app_manager::present(app),
+        UtilityId::ScreenTime => screen_time::present(app),
     }
 }
 

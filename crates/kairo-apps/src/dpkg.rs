@@ -274,6 +274,36 @@ pub fn files_size(admin_dir: &Path, package: &str) -> u64 {
         .sum()
 }
 
+/// The packages `apt-get` would remove for `args` (`["purge", "vlc"]`,
+/// `["autoremove", "--purge"]`), from a simulation: it needs no rights and
+/// changes nothing.
+pub fn simulate(args: &[String]) -> std::io::Result<Vec<String>> {
+    let out = std::process::Command::new("apt-get")
+        .arg("-s")
+        .args(args)
+        .env("LC_ALL", "C")
+        .output()?;
+    if !out.status.success() {
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        let reason = stderr.lines().rfind(|l| !l.trim().is_empty()).unwrap_or("apt-get failed");
+        return Err(std::io::Error::other(reason.to_owned()));
+    }
+    Ok(simulated_removals(&String::from_utf8_lossy(&out.stdout)))
+}
+
+/// `Purg vlc [3.0.20]` and `Remv libvlc5 [3.0.20]` lines of a simulation.
+fn simulated_removals(text: &str) -> Vec<String> {
+    let mut names: Vec<String> = text
+        .lines()
+        .filter_map(|l| l.strip_prefix("Purg ").or_else(|| l.strip_prefix("Remv ")))
+        .filter_map(|rest| rest.split_whitespace().next())
+        .map(str::to_owned)
+        .collect();
+    names.sort();
+    names.dedup();
+    names
+}
+
 /// Which package owns each of `wanted` (absolute paths), from the
 /// `info/<package>.list` files.
 pub fn owners(admin_dir: &Path, wanted: &HashSet<PathBuf>) -> HashMap<PathBuf, String> {
@@ -413,6 +443,13 @@ Conffiles:
             db.dependents(&["gnome-terminal".to_owned(), "xfce4-terminal".to_owned()]),
             ["xorg"]
         );
+    }
+
+    #[test]
+    fn reads_simulations() {
+        let text = "NOTE: This is only a simulation!\nReading package lists...\n\
+                    Purg vlc [3.0.20-3] \nRemv libvlc5:amd64 [3.0.20-3]\nPurg vlc [3.0.20-3]\nInst x\n";
+        assert_eq!(simulated_removals(text), ["libvlc5:amd64", "vlc"]);
     }
 
     #[test]

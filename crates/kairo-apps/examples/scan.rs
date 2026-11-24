@@ -15,11 +15,15 @@ fn main() {
             a.locations.iter().filter(|l| l.kind != kairo_apps::Kind::Program).map(|l| l.path.display().to_string()).collect::<Vec<_>>()
         );
         if let kairo_apps::Removal::Command { command, also_removes } = &a.removal {
+            let command = command.display();
             if !also_removes.is_empty() || command.len() > 60 {
                 println!("             {command}  also: {also_removes:?}");
             }
         }
     }
+    let running = kairo_apps::proc::Running::now();
+    let open: Vec<&str> = scan.apps.iter().filter(|a| running.includes(a)).map(|a| a.name.as_str()).collect();
+    println!("\nopen now: {open:?}");
     println!("\n{} leftovers", scan.leftovers.len());
     for l in &scan.leftovers {
         println!("{:9.1} MB  {:40} {:?} {:?}", mb(l.bytes()), l.title, l.reason, l.locations.iter().map(|l| l.path.display().to_string()).take(3).collect::<Vec<_>>());

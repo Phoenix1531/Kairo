@@ -83,10 +83,10 @@ impl Location {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Removal {
-    /// A package-manager command, for the user to run in a terminal: it
-    /// needs administrator rights and the package manager's own checks.
+    /// A package-manager command, run by Kairo after a confirmation or
+    /// copied into a terminal.
     Command {
-        command: String,
+        command: Command,
         /// Other installed packages the command removes too.
         also_removes: Vec<String>,
     },
@@ -117,6 +117,9 @@ pub struct App {
     pub packages: Vec<String>,
     /// Menu names and ids, for search.
     pub aliases: Vec<String>,
+    /// The programs its menu entries run, for telling whether it's open.
+    #[serde(default)]
+    pub programs: Vec<PathBuf>,
 }
 
 impl App {
@@ -142,6 +145,11 @@ pub enum Reason {
     RemovedFlatpak { id: String },
     /// A menu entry whose program no longer exists.
     BrokenLauncher { program: String },
+    /// Revisions snapd keeps after updating a snap, to roll back to.
+    OldSnapRevisions,
+    /// Packages installed as dependencies that nothing needs any more
+    /// (`apt autoremove`).
+    UnusedPackages { packages: Vec<String> },
     /// Nothing installed matches the folder's name. A best guess: the app
     /// may have been removed, or installed in a way Kairo can't see.
     Unrecognised,
@@ -161,12 +169,15 @@ pub struct Leftover {
     pub reason: Reason,
     pub locations: Vec<Location>,
     /// For what can't go to the Trash (files outside the home folder).
-    pub command: Option<String>,
+    pub command: Option<Command>,
+    /// Installed size of packages it removes, which have no files listed.
+    #[serde(default)]
+    pub package_bytes: u64,
 }
 
 impl Leftover {
     pub fn bytes(&self) -> u64 {
-        self.locations.iter().map(|l| l.bytes).sum()
+        self.locations.iter().map(|l| l.bytes).sum::<u64>() + self.package_bytes
     }
 
     pub fn modified(&self) -> i64 {
@@ -196,7 +207,7 @@ pub struct Runtimes {
     /// Runtimes nothing uses any more.
     pub unused: Vec<String>,
     /// Removes the unused ones.
-    pub command: Option<String>,
+    pub command: Option<Command>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -225,11 +236,82 @@ impl Scan {
     }
 }
 
+/// What a package manager has to run, step by step: shown to copy into a
+/// terminal, or run by Kairo behind one password prompt.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Command {
+    /// Each step's program and arguments.
+    pub steps: Vec<Vec<String>>,
+    /// Needs administrator rights: `sudo` when copied, `pkexec` when run.
+    pub root: bool,
+}
+
+impl Command {
+    pub fn root(steps: Vec<Vec<String>>) -> Command {
+        Command { steps, root: true }
+    }
+
+    pub fn user(steps: Vec<Vec<String>>) -> Command {
+        Command { steps, root: false }
+    }
+
+    /// For a terminal: `sudo apt-get purge vlc && sudo …`.
+    pub fn display(&self) -> String {
+        let sudo = if self.root { "sudo " } else { "" };
+        self.steps
+            .iter()
+            .map(|step| format!("{sudo}{}", join(step)))
+            .collect::<Vec<_>>()
+            .join(" && ")
+    }
+
+    /// One `sh` script running every step, stopping at the first failure.
+    /// There's no terminal to answer questions: apt-get and flatpak get
+    /// `-y`, as Kairo has already shown what they'll do and asked.
+    pub fn script(&self) -> String {
+        let steps: Vec<String> = self
+            .steps
+            .iter()
+            .map(|step| {
+                let mut step = step.clone();
+                if matches!(step.first().map(String::as_str), Some("apt-get" | "flatpak")) {
+                    step.insert(1, "-y".to_owned());
+                }
+                join(&step)
+            })
+            .collect();
+        format!("export DEBIAN_FRONTEND=noninteractive; {}", steps.join(" && "))
+    }
+}
+
+fn join(step: &[String]) -> String {
+    step.iter().map(|a| quote(a)).collect::<Vec<_>>().join(" ")
+}
+
 /// Shell-quotes a path or argument for a copied command.
 pub fn quote(arg: &str) -> String {
     if !arg.is_empty() && arg.chars().all(|c| c.is_ascii_alphanumeric() || "-_./:+@=".contains(c)) {
         arg.to_owned()
     } else {
         format!("'{}'", arg.replace('\'', r"'\''"))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn commands_read_and_run_the_same_steps() {
+        let words = |w: &[&str]| w.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>();
+        let apt = Command::root(vec![words(&["apt-get", "purge", "vlc", "~c"]), words(&["snap", "remove", "x"])]);
+        assert_eq!(apt.display(), "sudo apt-get purge vlc '~c' && sudo snap remove x");
+        assert_eq!(
+            apt.script(),
+            "export DEBIAN_FRONTEND=noninteractive; apt-get -y purge vlc '~c' && snap remove x"
+        );
+        let rm = Command::root(vec![words(&["rm", "-r", "/opt/it's mine"])]);
+        assert_eq!(rm.display(), r"sudo rm -r '/opt/it'\''s mine'");
+        assert_eq!(Command::user(vec![words(&["flatpak", "uninstall", "id"])]).display(), "flatpak uninstall id");
     }
 }

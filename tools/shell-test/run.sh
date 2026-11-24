@@ -30,7 +30,15 @@ if [ -z "${KAIRO_SHELL_TEST_INNER:-}" ]; then
         >"$EXT/kairo-test@kairo.dev/metadata.json"
     printf '[D-BUS Service]\nName=dev.kairo.Daemon\nExec=%s/target/debug/kairod\n' "$ROOT" \
         >"$WORK/data/dbus-1/services/dev.kairo.Daemon.service"
-    printf '[draw]\nsave_dir = "%s/saved"\n' "$WORK" >"$WORK/config/kairo/config.toml"
+    printf '[draw]\nsave_dir = "%s/saved"\n\n[utilities.screen-time]\nenabled = true\n' "$WORK" \
+        >"$WORK/config/kairo/config.toml"
+    if [ "$SCENARIO" = idle ]; then
+        # KAIRO_IDLE_STYLE picks the style; photos come from a test folder.
+        printf '\n[utilities.idle-screen]\nenabled = true\n\n[idle-screen]\nminutes = 1\nstyle = "%s"\ntext = "Be right back"\nphotos_dir = "%s/pictures"\n' \
+            "${KAIRO_IDLE_STYLE:-clock}" "$WORK" >>"$WORK/config/kairo/config.toml"
+        mkdir -p "$WORK/pictures"
+        convert -size 640x400 gradient:'#5B9DF5'-'#F0506E' "$WORK/pictures/test.png" 2>/dev/null || true
+    fi
     printf 'user-db:kairotest\n' >"$WORK/dconf-profile"
     # Set before the bus starts: services it activates (kairod) inherit the
     # bus's environment, and must use the test's data, not the user's.
@@ -65,6 +73,9 @@ done
 export WAYLAND_DISPLAY=kairo-test-0 GDK_BACKEND=wayland
 case "$SCENARIO" in
     feedback) python3 -u "$HERE/text-app.py" >"$WORK/app.log" 2>&1 & ;;
+    shortcut)
+        KAIRO_NON_UNIQUE=1 KAIRO_HUB_PAGE=edit:clipboard \
+            "$ROOT/target/debug/kairo-ui" >"$WORK/app.log" 2>&1 & ;;
     draw)
         python3 -u "$HERE/live-app.py" >"$WORK/live-app.log" 2>&1 &
         GSK_RENDERER="${GSK_RENDERER:-}" KAIRO_NON_UNIQUE=1 KAIRO_DRAW_DEMO=1 \

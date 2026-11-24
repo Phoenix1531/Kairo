@@ -11,6 +11,7 @@ kairo-apps.workspace = true
 kairo-clipboard.workspace = true
 kairo-color.workspace = true
 kairo-emoji.workspace = true
+kairo-usage.workspace = true
 kairo-core.workspace = true
 kairo-config.workspace = true
 kairo-ipc.workspace = true

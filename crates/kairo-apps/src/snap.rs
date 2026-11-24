@@ -19,6 +19,8 @@ pub struct Snap {
     pub providers: Vec<String>,
     /// Every retained revision's `.snap` file.
     pub files: Vec<PathBuf>,
+    /// The revision in use (`/snap/<name>/current`).
+    pub current: Option<String>,
     /// Bases, content snaps (GNOME platform, Mesa drivers) and snapd: snaps
     /// other snaps use rather than apps of their own. See [`mark_runtimes`].
     pub runtime: bool,
@@ -27,6 +29,22 @@ pub struct Snap {
 impl Snap {
     pub fn is_runtime(&self) -> bool {
         self.runtime
+    }
+
+    /// Revisions kept after updates, to roll back to: every file but the
+    /// current revision's, with its revision.
+    pub fn old_revisions(&self) -> Vec<(&PathBuf, &str)> {
+        let Some(current) = self.current.as_deref() else {
+            return Vec::new();
+        };
+        let prefix = format!("{}_", self.name);
+        self.files
+            .iter()
+            .filter_map(|f| {
+                let rev = f.file_name()?.to_str()?.strip_prefix(&prefix)?.strip_suffix(".snap")?;
+                (rev != current).then_some((f, rev))
+            })
+            .collect()
     }
 }
 
@@ -82,6 +100,9 @@ pub fn scan(paths: &Paths) -> Vec<Snap> {
                 .cloned()
                 .collect();
             snap.files.sort();
+            snap.current = fs::read_link(entry.path().join("current"))
+                .ok()
+                .map(|rev| rev.to_string_lossy().into_owned());
             Some(snap)
         })
         .collect();
@@ -180,6 +201,7 @@ pub fn parse(yaml: &str) -> Option<Snap> {
         apps,
         providers,
         files: Vec::new(),
+        current: None,
         runtime: false,
     })
 }
@@ -225,6 +247,15 @@ mod tests {
         assert!(snaps[1].is_runtime());
         let legacy = parse("name: old\nversion: 1\napps:\n  old:\n    command: x\n").unwrap();
         assert_eq!(legacy.base.as_deref(), Some("core"));
+    }
+
+    #[test]
+    fn finds_old_revisions() {
+        let mut s = parse(TELEGRAM).unwrap();
+        s.files = ["/v/telegram-desktop_7190.snap", "/v/telegram-desktop_7201.snap"].map(PathBuf::from).to_vec();
+        assert!(s.old_revisions().is_empty(), "current unknown");
+        s.current = Some("7201".to_owned());
+        assert_eq!(s.old_revisions(), [(&PathBuf::from("/v/telegram-desktop_7190.snap"), "7190")]);
     }
 
     #[test]

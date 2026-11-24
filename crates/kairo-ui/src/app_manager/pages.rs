@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use std::rc::Rc;
 
 use adw::prelude::*;
-use kairo_apps::{App, Kind, Leftover, Location, Origin, Reason, Removal, Runtimes, Source, Tool};
+use kairo_apps::{App, Command, Kind, Leftover, Location, Origin, Reason, Removal, Runtimes, Source, Tool};
 
 use super::{Item, Manager, ago, app_icon, format_size, recently, runtimes_title};
 use crate::widgets;
@@ -43,6 +43,8 @@ pub(super) fn reason_summary(leftover: &Leftover, place: &str) -> String {
         Reason::RemovedSnap { .. } => "Data of a removed snap".to_owned(),
         Reason::RemovedFlatpak { .. } => "Data of a removed Flatpak".to_owned(),
         Reason::BrokenLauncher { .. } => "Menu entry for a program that's gone".to_owned(),
+        Reason::OldSnapRevisions => "Kept by snapd to roll back an update".to_owned(),
+        Reason::UnusedPackages { .. } => "Installed for other packages, needed by nothing now".to_owned(),
         Reason::Unrecognised => format!("{place} · changed {}", ago(leftover.modified())),
     }
 }
@@ -77,7 +79,7 @@ fn app_page(m: &Rc<Manager>, app: &App) -> gtk::ScrolledWindow {
         program.add(&row);
     }
     for location in app.locations.iter().filter(|l| matches!(l.kind, Kind::Program | Kind::Launcher)) {
-        program.add(&location_row(m, location, false, None));
+        program.add(&location_row(m, location, false, None, None));
     }
     removal(m, app, &program);
     body.append(&program);
@@ -100,16 +102,17 @@ fn app_page(m: &Rc<Manager>, app: &App) -> gtk::ScrolledWindow {
     if !caches.is_empty() {
         let button = gtk::Button::builder().label("Clear Cache").valign(gtk::Align::Center).build();
         let (weak, what) = (Rc::downgrade(m), format!("{}’s cache", app.name));
-        let note = format!("{} downloads or rebuilds what it needs again. Close it first if it's open.", app.name);
+        let note = format!("{} downloads or rebuilds what it needs again.", app.name);
+        let key = app.key.clone();
         button.connect_clicked(move |_| {
             if let Some(m) = weak.upgrade() {
-                m.trash(&what, caches.clone(), Some(&note));
+                m.trash(&what, caches.clone(), Some(&note), Some(&key));
             }
         });
         group.set_header_suffix(Some(&button));
     }
     for location in data {
-        group.add(&location_row(m, location, true, Some(&app.name)));
+        group.add(&location_row(m, location, true, Some(&app.name), Some(&app.key)));
     }
     body.append(&group);
     scroller
@@ -125,8 +128,8 @@ fn removal(m: &Rc<Manager>, app: &App, group: &adw::PreferencesGroup) {
                 _ => "Flatpak",
             };
             let mut text = format!(
-                "To remove it, run this in a terminal. Kairo doesn't run it for you: it needs your \
-                 password and {manager}'s own checks."
+                "Kairo runs {manager}'s own removal after showing exactly what goes, behind one \
+                 password prompt. Or copy the command into a terminal."
             );
             if app.source == Source::Snap {
                 text.push_str(" It also removes the snap's data in ~/snap.");
@@ -143,7 +146,7 @@ fn removal(m: &Rc<Manager>, app: &App, group: &adw::PreferencesGroup) {
                     Some("status-limited"),
                 ));
             }
-            group.add(&command_row(m, command));
+            group.add(&command_row(m, command, &app.name, Some(&app.key)));
         }
         Removal::Trash => {
             group.add(&note("It lives in your home folder, so moving it to the Trash removes it.", None));
@@ -152,10 +155,10 @@ fn removal(m: &Rc<Manager>, app: &App, group: &adw::PreferencesGroup) {
             button.set_halign(gtk::Align::Start);
             button.set_margin_top(6);
             let (weak, what) = (Rc::downgrade(m), format!("{}, its menu entry and its data", app.name));
-            let note_text = format!("Close {} first if it's open.", app.name);
+            let key = app.key.clone();
             button.connect_clicked(move |_| {
                 if let Some(m) = weak.upgrade() {
-                    m.trash(&what, paths.clone(), Some(&note_text));
+                    m.trash(&what, paths.clone(), None, Some(&key));
                 }
             });
             group.add(&button);
@@ -194,6 +197,14 @@ fn leftover_page(m: &Rc<Manager>, leftover: &Leftover) -> gtk::ScrolledWindow {
         Reason::BrokenLauncher { program } => {
             format!("This menu entry starts “{program}”, which no longer exists.")
         }
+        Reason::OldSnapRevisions => "After each update snapd keeps the previous revision of a snap, to roll \
+            back to. Removing them frees the space; the versions in use stay."
+            .to_owned(),
+        Reason::UnusedPackages { packages } => format!(
+            "apt installed these for packages that are gone, and nothing needs them now: {}. \
+             apt works out the list itself (autoremove).",
+            packages.join(", ")
+        ),
         Reason::Unrecognised => "No installed app matches this folder's name. It may belong to an app you \
             removed, or to something Kairo can't see, such as a command-line tool installed by a script. \
             Look inside before removing it."
@@ -219,22 +230,25 @@ fn leftover_page(m: &Rc<Manager>, leftover: &Leftover) -> gtk::ScrolledWindow {
         let (weak, what) = (Rc::downgrade(m), format!("“{}”", leftover.title));
         button.connect_clicked(move |_| {
             if let Some(m) = weak.upgrade() {
-                m.trash(&what, trashable.clone(), None);
+                m.trash(&what, trashable.clone(), None, None);
             }
         });
         group.set_header_suffix(Some(&button));
     }
     for location in &leftover.locations {
-        group.add(&location_row(m, location, !single, None));
+        group.add(&location_row(m, location, !single, None, None));
     }
-    body.append(&group);
+    // Unused packages have no files to list.
+    if !leftover.locations.is_empty() {
+        body.append(&group);
+    }
 
     if let Some(command) = &leftover.command {
         let group = adw::PreferencesGroup::builder()
-            .title("System files")
-            .description("Outside your home folder, so they need administrator rights. Run this in a terminal:")
+            .title("Remove")
+            .description("Outside your home folder, so it needs your password.")
             .build();
-        group.add(&command_row(m, command));
+        group.add(&command_row(m, command, &leftover.title, None));
         body.append(&group);
     }
 
@@ -270,7 +284,7 @@ fn tool_page(m: &Rc<Manager>, tool: &Tool) -> gtk::ScrolledWindow {
     let group = adw::PreferencesGroup::builder().title("Folders").build();
     for location in &tool.locations {
         // Only caches: the rest would break the tool.
-        group.add(&location_row(m, location, location.kind == Kind::Cache, Some(&tool.name)));
+        group.add(&location_row(m, location, location.kind == Kind::Cache, Some(&tool.name), None));
     }
     body.append(&group);
     if let Some(cleanup) = &tool.cleanup {
@@ -278,7 +292,7 @@ fn tool_page(m: &Rc<Manager>, tool: &Tool) -> gtk::ScrolledWindow {
             .title("Clean up")
             .description("Its own command clears what it can download again:")
             .build();
-        group.add(&command_row(m, cleanup));
+        group.add(&copy_row(m, cleanup));
         body.append(&group);
     }
     scroller
@@ -300,16 +314,16 @@ fn runtimes_page(m: &Rc<Manager>, runtimes: &Runtimes) -> gtk::ScrolledWindow {
     match (&runtimes.command, runtimes.source) {
         (Some(command), Source::Snap) => {
             group.set_description(Some(&format!(
-                "No installed snap uses {}. Run this in a terminal to remove them:",
+                "No installed snap uses {}.",
                 runtimes.unused.join(", ")
             )));
-            group.add(&command_row(m, command));
+            group.add(&command_row(m, command, "unused snap runtimes", None));
         }
         (Some(command), _) => {
             group.set_description(Some(
-                "Flatpak knows which runtimes no app needs; this lists them and asks before removing:",
+                "Flatpak knows which runtimes no app needs, and removes only those.",
             ));
-            group.add(&command_row(m, command));
+            group.add(&command_row(m, command, "unused Flatpak runtimes", None));
         }
         (None, _) => group.set_description(Some("Every runtime is in use.")),
     }
@@ -363,7 +377,13 @@ fn size_summary(app: &App) -> gtk::Box {
 
 /// A file or folder with its size, a Show in Files button and, when
 /// `allow_trash`, a Trash button. `owner` names the app it belongs to.
-fn location_row(m: &Rc<Manager>, location: &Location, allow_trash: bool, owner: Option<&str>) -> adw::ActionRow {
+fn location_row(
+    m: &Rc<Manager>,
+    location: &Location,
+    allow_trash: bool,
+    owner: Option<&str>,
+    owner_key: Option<&str>,
+) -> adw::ActionRow {
     let mut facts = vec![location.kind.label().to_owned()];
     if location.modified > 0 {
         facts.push(format!("changed {}", ago(location.modified)));
@@ -406,12 +426,13 @@ fn location_row(m: &Rc<Manager>, location: &Location, allow_trash: bool, owner: 
         let (weak, path) = (Rc::downgrade(m), location.path.clone());
         let what = m.display_path(&location.path);
         let note = owner.map(|owner| match location.kind {
-            Kind::Cache => format!("{owner} rebuilds its cache as needed. Close it first if it's open."),
-            _ => format!("{owner} loses what's in it, such as settings, accounts or saved work. Close it first if it's open."),
+            Kind::Cache => format!("{owner} rebuilds its cache as needed."),
+            _ => format!("{owner} loses what's in it, such as settings, accounts or saved work."),
         });
+        let key = owner_key.map(str::to_owned);
         trash.connect_clicked(move |_| {
             if let Some(m) = weak.upgrade() {
-                m.trash(&what, vec![path.clone()], note.as_deref());
+                m.trash(&what, vec![path.clone()], note.as_deref(), key.as_deref());
             }
         });
         row.add_suffix(&trash);
@@ -419,8 +440,30 @@ fn location_row(m: &Rc<Manager>, location: &Location, allow_trash: bool, owner: 
     row
 }
 
+/// A Remove button running `command` (see [`Manager::run`]), over the
+/// command itself to copy instead.
+fn command_row(m: &Rc<Manager>, command: &Command, what: &str, owner: Option<&str>) -> gtk::Box {
+    let remove = trash_button("Remove…");
+    remove.set_halign(gtk::Align::Start);
+    let (weak, what, owned) = (Rc::downgrade(m), what.to_owned(), command.clone());
+    let owner = owner.map(str::to_owned);
+    remove.connect_clicked(move |_| {
+        if let Some(m) = weak.upgrade() {
+            m.run(&what, &owned, owner.as_deref());
+        }
+    });
+    let column = gtk::Box::builder()
+        .orientation(gtk::Orientation::Vertical)
+        .spacing(4)
+        .margin_top(8)
+        .build();
+    column.append(&remove);
+    column.append(&copy_row(m, &command.display()));
+    column
+}
+
 /// A copyable command.
-fn command_row(m: &Rc<Manager>, command: &str) -> gtk::Box {
+fn copy_row(m: &Rc<Manager>, command: &str) -> gtk::Box {
     let label = gtk::Label::builder()
         .label(command)
         .xalign(0.0)

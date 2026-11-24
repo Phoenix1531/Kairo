@@ -1115,6 +1115,7 @@ dependencies = [
  "kairo-config",
  "kairo-core",
  "kairo-ipc",
+ "kairo-usage",
  "tokio",
  "tracing",
  "tracing-subscriber",
@@ -1167,9 +1168,20 @@ dependencies = [
  "kairo-emoji",
  "kairo-ipc",
  "kairo-platform",
+ "kairo-usage",
  "libadwaita",
  "tokio",
  "zbus",
+]
+
+[[package]]
+name = "kairo-usage"
+version = "0.1.0"
+dependencies = [
+ "directories",
+ "rusqlite",
+ "tempfile",
+ "thiserror",
 ]
 
 [[package]]

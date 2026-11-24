@@ -13,6 +13,7 @@ kairo-color = { path = "crates/kairo-color" }
 kairo-apps = { path = "crates/kairo-apps" }
 kairo-clipboard = { path = "crates/kairo-clipboard" }
 kairo-emoji = { path = "crates/kairo-emoji" }
+kairo-usage = { path = "crates/kairo-usage" }
 
 kairo-core = { path = "crates/kairo-core" }
 kairo-config = { path = "crates/kairo-config" }

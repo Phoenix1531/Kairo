@@ -87,9 +87,8 @@ impl Session {
                 ScreenCapture => Native("XShm"),
                 ClipboardWatch => Native("XFixes"),
                 InputInjection => Native("XTest"),
-                WindowControl => Native("EWMH"),
-                InhibitSleep => Native("logind"),
                 ScreenEffects => Unsupported("not built for X11 yet"),
+                FocusTracking => Unsupported("not built for X11 yet"),
             };
         }
         if self.kind == SessionKind::Unknown {
@@ -118,18 +117,11 @@ impl Session {
             InputInjection if portals.remote_desktop => Native("RemoteDesktop portal"),
             InputInjection => Fallback("copy only; paste manually"),
 
-            WindowControl => match self.compositor {
-                Gnome => Extension("Kairo GNOME Shell extension"),
-                Kde => Extension("Kairo KWin script"),
-                Sway => Native("sway IPC"),
-                Hyprland => Native("Hyprland IPC"),
-                Cosmic | Other => Unsupported("no window-control API"),
-            },
-
-            InhibitSleep => Native("logind"),
-
             ScreenEffects if self.compositor == Gnome => Extension("Kairo GNOME Shell extension"),
             ScreenEffects => Unsupported("not built for this desktop yet"),
+
+            FocusTracking if self.compositor == Gnome => Extension("Kairo GNOME Shell extension"),
+            FocusTracking => Unsupported("not built for this desktop yet"),
         }
     }
 }
@@ -286,11 +278,11 @@ mod tests {
     }
 
     #[test]
-    fn x11_supports_everything_natively_but_screen_effects() {
+    fn x11_supports_everything_natively_but_shell_features() {
         let s = session(&[("XDG_SESSION_TYPE", "x11")]);
         for cap in Capability::ALL {
             let support = s.support(cap, &Portals::default());
-            if cap == Capability::ScreenEffects {
+            if matches!(cap, Capability::ScreenEffects | Capability::FocusTracking) {
                 // Not built for X11 yet.
                 assert!(!support.is_usable());
             } else {

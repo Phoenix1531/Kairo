@@ -5,7 +5,7 @@ use std::fs;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 
-use crate::model::{App, Kind, Leftover, Location, Origin, Reason, Removal, Runtimes, Scan, Source, Tool, quote};
+use crate::model::{App, Command, Kind, Leftover, Location, Origin, Reason, Removal, Runtimes, Scan, Source, Tool};
 use crate::names::{self, Known};
 use crate::{desktop, dpkg, flatpak, size, snap, tools};
 
@@ -140,7 +140,7 @@ pub fn scan(env: &Env) -> Scan {
                 let own = !in_home || !matches!(target, Target::Apt(_) | Target::Snap(_) | Target::Flatpak(_));
                 let shown = entry.shown_in(&env.desktops);
                 let i = b.app_for(&target, &db, &snaps, &seeded, &flatpaks);
-                b.add_entry(i, entry, own, shown);
+                b.add_entry(i, entry, own, shown, program.as_deref());
             }
         }
     }
@@ -249,6 +249,7 @@ pub fn scan(env: &Env) -> Scan {
                     reason: Reason::RemovedSnap { name },
                     locations: vec![location],
                     command: None,
+                    package_bytes: 0,
                 }),
             }
             continue;
@@ -263,6 +264,7 @@ pub fn scan(env: &Env) -> Scan {
                     reason: Reason::RemovedFlatpak { id: name },
                     locations: vec![location],
                     command: None,
+                    package_bytes: 0,
                 });
             }
             continue;
@@ -293,7 +295,8 @@ pub fn scan(env: &Env) -> Scan {
                     title: p.name.clone(),
                     reason: Reason::RemovedPackage { package: p.name.clone() },
                     locations,
-                    command: Some(format!("sudo apt purge {}", quote(&p.name))),
+                    command: Some(Command::root(vec![args(["apt-get", "purge", &p.name])])),
+                    package_bytes: 0,
                 });
             }
             None => rest.push((p.name.clone(), conffiles.collect::<Vec<_>>())),
@@ -310,8 +313,45 @@ pub fn scan(env: &Env) -> Scan {
             },
             locations: rest.into_iter().flat_map(|(_, l)| l).collect(),
             // `~c`: every package in the config-files state.
-            command: Some("sudo apt purge '~c'".to_owned()),
+            command: Some(Command::root(vec![args(["apt-get", "purge", "~c"])])),
+            package_bytes: 0,
         });
+    }
+
+    // Snap revisions kept to roll back to.
+    let old: Vec<(&snap::Snap, &PathBuf, &str)> =
+        snaps.iter().flat_map(|s| s.old_revisions().into_iter().map(move |(f, rev)| (s, f, rev))).collect();
+    if !old.is_empty() {
+        b.leftovers.push(Leftover {
+            key: "snap:revisions".to_owned(),
+            title: format!("{} old snap revision{}", old.len(), if old.len() == 1 { "" } else { "s" }),
+            reason: Reason::OldSnapRevisions,
+            locations: old.iter().map(|(_, f, _)| Location::new((*f).clone(), Kind::Program, false)).collect(),
+            command: Some(Command::root(
+                old.iter().map(|(s, _, rev)| args(["snap", "remove", &s.name, "--revision", rev])).collect(),
+            )),
+            package_bytes: 0,
+        });
+    }
+
+    // Dependencies nothing needs any more, as apt itself works them out.
+    if env.dpkg.join("status").exists() {
+        match dpkg::simulate(&args(["autoremove", "--purge"])) {
+            Ok(unused) if !unused.is_empty() => b.leftovers.push(Leftover {
+                key: "apt:autoremove".to_owned(),
+                title: format!("{} unused package{}", unused.len(), if unused.len() == 1 { "" } else { "s" }),
+                package_bytes: unused
+                    .iter()
+                    .filter_map(|n| db.get_installed(n.split(':').next().unwrap_or(n)))
+                    .map(|p| p.installed_size)
+                    .sum(),
+                reason: Reason::UnusedPackages { packages: unused },
+                locations: Vec::new(),
+                command: Some(Command::root(vec![args(["apt-get", "autoremove", "--purge"])])),
+            }),
+            Ok(_) => {}
+            Err(e) => eprintln!("kairo-apps: apt-get -s autoremove: {e}"),
+        }
     }
 
     let runtimes = runtimes(&snaps, &env.flatpak);
@@ -330,6 +370,7 @@ pub fn scan(env: &Env) -> Scan {
             reason: Reason::Unrecognised,
             locations: vec![location],
             command: None,
+            package_bytes: 0,
         });
     }
     measure(&mut scan);
@@ -380,11 +421,7 @@ fn runtimes(snaps: &[snap::Snap], flatpak: &flatpak::Paths) -> Vec<Runtimes> {
                 .map(|f| size::usage(f).bytes)
                 .sum(),
             command: (!unused.is_empty()).then(|| {
-                unused
-                    .iter()
-                    .map(|n| format!("sudo snap remove --purge {}", quote(n)))
-                    .collect::<Vec<_>>()
-                    .join(" && ")
+                Command::root(unused.iter().map(|n| args(["snap", "remove", "--purge", n])).collect())
             }),
             unused,
         });
@@ -397,7 +434,7 @@ fn runtimes(snaps: &[snap::Snap], flatpak: &flatpak::Paths) -> Vec<Runtimes> {
             bytes: size::usages(&flatpak_runtimes).iter().map(|u| u.bytes).sum(),
             // Flatpak knows which runtimes and extensions are in use.
             unused: Vec::new(),
-            command: Some("flatpak uninstall --unused".to_owned()),
+            command: Some(Command::user(vec![args(["flatpak", "uninstall", "--unused"])])),
         });
     }
     out
@@ -668,10 +705,9 @@ impl<'a> Builder<'a> {
                     Removal::Protected { reason: format!("Part of {}", self.env.os_name) }
                 } else {
                     Removal::Command {
-                        command: format!(
-                            "sudo apt purge {}",
-                            group.iter().map(|g| quote(g)).collect::<Vec<_>>().join(" ")
-                        ),
+                        command: Command::root(vec![
+                            ["apt-get", "purge"].iter().map(|s| s.to_string()).chain(group.iter().cloned()).collect(),
+                        ]),
                         also_removes: db.dependents(&group),
                     }
                 };
@@ -700,6 +736,7 @@ impl<'a> Builder<'a> {
                     removal,
                     packages: group.clone(),
                     aliases: group.clone(),
+                    programs: Vec::new(),
                 };
                 (app, vec![package.clone()])
             }
@@ -718,11 +755,12 @@ impl<'a> Builder<'a> {
                         .unwrap_or_default(),
                     // `--purge`: no snapshot of its data is kept.
                     removal: Removal::Command {
-                        command: format!("sudo snap remove --purge {}", quote(name)),
+                        command: Command::root(vec![args(["snap", "remove", "--purge", name])]),
                         also_removes: Vec::new(),
                     },
                     packages: vec![name.clone()],
                     aliases: vec![name.clone()],
+                    programs: Vec::new(),
                 };
                 let mut names = vec![name.clone()];
                 names.extend(s.map(|s| s.apps.clone()).unwrap_or_default());
@@ -743,15 +781,17 @@ impl<'a> Builder<'a> {
                         .map(|f| vec![Location::new(f.dir.clone(), Kind::Program, user)])
                         .unwrap_or_default(),
                     removal: Removal::Command {
-                        command: format!(
-                            "flatpak uninstall --delete-data{} {}",
-                            if user { " --user" } else { "" },
-                            quote(id)
-                        ),
+                        // Flatpak asks for a password itself when it needs one.
+                        command: Command::user(vec![if user {
+                            args(["flatpak", "uninstall", "--delete-data", "--user", id])
+                        } else {
+                            args(["flatpak", "uninstall", "--delete-data", id])
+                        }]),
                         also_removes: Vec::new(),
                     },
                     packages: vec![id.clone()],
                     aliases: vec![id.clone()],
+                    programs: Vec::new(),
                 };
                 (app, vec![id.clone()])
             }
@@ -770,10 +810,14 @@ impl<'a> Builder<'a> {
                     removal: if in_home {
                         Removal::Trash
                     } else {
-                        Removal::Command { command: format!("sudo rm {}", quote(&path.to_string_lossy())), also_removes: Vec::new() }
+                        Removal::Command {
+                            command: Command::root(vec![args(["rm", &path.to_string_lossy()])]),
+                            also_removes: Vec::new(),
+                        }
                     },
                     packages: Vec::new(),
                     aliases: Vec::new(),
+                    programs: Vec::new(),
                 };
                 (app, vec![file])
             }
@@ -795,12 +839,16 @@ impl<'a> Builder<'a> {
                     // tarball's `bin/studio.sh`): trashing it would break
                     // the app and free nothing.
                     removal: if is_opt {
-                        Removal::Command { command: format!("sudo rm -r {}", quote(&dir.to_string_lossy())), also_removes: Vec::new() }
+                        Removal::Command {
+                            command: Command::root(vec![args(["rm", "-r", &dir.to_string_lossy()])]),
+                            also_removes: Vec::new(),
+                        }
                     } else {
                         Removal::Unknown
                     },
                     packages: Vec::new(),
                     aliases: Vec::new(),
+                    programs: Vec::new(),
                 };
                 (app, vec![name])
             }
@@ -819,7 +867,13 @@ impl<'a> Builder<'a> {
 
     /// Adds a menu entry to app `i`: its name, icon and keys, and the entry
     /// itself when it's in the home folder.
-    fn add_entry(&mut self, i: usize, entry: &desktop::Entry, own: bool, shown: bool) {
+    fn add_entry(&mut self, i: usize, entry: &desktop::Entry, own: bool, shown: bool, program: Option<&Path>) {
+        if let Some(program) = program {
+            let program = fs::canonicalize(program).unwrap_or_else(|_| program.to_owned());
+            if !self.apps[i].programs.contains(&program) {
+                self.apps[i].programs.push(program);
+            }
+        }
         // Generic display names ("Terminal", "Files") of the desktop's own
         // apps would claim other apps' folders.
         let name = (self.apps[i].origin == Origin::User).then_some(entry.name.as_str());
@@ -862,7 +916,8 @@ impl<'a> Builder<'a> {
             title: entry.name.clone(),
             reason: Reason::BrokenLauncher { program },
             locations: vec![Location::new(entry.path.clone(), Kind::Launcher, in_home)],
-            command: (!in_home).then(|| format!("sudo rm {}", quote(&entry.path.to_string_lossy()))),
+            command: (!in_home).then(|| Command::root(vec![args(["rm", &entry.path.to_string_lossy()])])),
+            package_bytes: 0,
         });
     }
 }
@@ -880,6 +935,11 @@ enum Naming {
     Entry,
     /// Its own entry, named like the package.
     Principal,
+}
+
+/// A command step from string slices.
+fn args<const N: usize>(words: [&str; N]) -> Vec<String> {
+    words.iter().map(|w| (*w).to_owned()).collect()
 }
 
 fn add_aliases(keys: &mut HashSet<String>) {
