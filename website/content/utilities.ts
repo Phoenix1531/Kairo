@@ -1,0 +1,139 @@
+// The 12 utilities, from crates/kairo-core (ids, names), crates/kairo-config
+// (default shortcuts) and the README (what each does). Keep in sync on release.
+// Order is the site's order: the originals, most striking first, then the
+// essentials people already know from other tools.
+
+export type Utility = {
+  id: string;
+  name: string;
+  tagline: string;
+  description: string;
+  points: string[];
+  /** Keys of the default shortcut, or how it's opened. */
+  keys?: string[];
+  trigger?: string;
+  /** A Kairo original: PowerToys has nothing like it. */
+  original?: boolean;
+  beta?: boolean;
+  shot: string;
+};
+
+export const utilities: Utility[] = [
+  {
+    id: "voice-typing",
+    name: "Voice Typing",
+    tagline: "speak into any text box.",
+    description: "Click into any text box, press the shortcut and speak: your words are typed there. Speech recognition runs on your computer with background-noise filtering, and it stops by itself when you pause.",
+    points: ["Runs offline (Moonshine)", "Filters background noise", "One-time model download, 32 or 67 MB"],
+    keys: ["Super", "Space"],
+    original: true,
+    shot: "/shots/voice-typing.webp",
+  },
+  {
+    id: "draw",
+    name: "Draw on Screen",
+    tagline: "circle it. live, over anything.",
+    description: "Draw over the running screen during a call, a demo or a video. Press the shortcut again to use your apps while the drawing stays.",
+    points: ["Stylus pressure", "Pen, highlighter, eraser", "Copy or save with the drawing"],
+    keys: ["Super", "Shift", "D"],
+    original: true,
+    shot: "/shots/draw.webp",
+  },
+  {
+    id: "app-manager",
+    name: "App Manager",
+    tagline: "what's really eating your disk.",
+    description: "Every app however it was installed (apt, snap, Flatpak, AppImage, /opt) with its true size including its data, plus what removed apps left behind.",
+    points: ["Removal commands that match apt", "Leftovers of removed apps", "Everything to the Trash, never deleted"],
+    trigger: "from the hub",
+    original: true,
+    shot: "/shots/app-manager.webp",
+  },
+  {
+    id: "notch",
+    name: "Kairo Notch",
+    tagline: "your clock, but it opens.",
+    description: "Click the top bar's clock and a notch drops down with six small tools: notes, a Pomodoro timer, music, system stats, a speed test and a file converter.",
+    points: ["Pomodoro counts down in the notch", "Controls any app's music", "Image & PDF compressor"],
+    trigger: "click the clock",
+    original: true,
+    shot: "/shots/notch.webp",
+  },
+  {
+    id: "screen-time",
+    name: "Screen Time",
+    tagline: "where the day went. only you see it.",
+    description: "Which apps you used today and over the last 7 days. App ids only, never window titles; idle time doesn't count; it never leaves your computer.",
+    points: ["Off until you turn it on", "Per-app opt-out", "One-click clear"],
+    trigger: "from the hub",
+    original: true,
+    shot: "/shots/screen-time.webp",
+  },
+  {
+    id: "idle-screen",
+    name: "Idle Screen",
+    tagline: "step away. come back to something calm.",
+    description: "A modern screensaver in five styles: drifting clock, your text in 3D, aurora, bouncing logo or your photos. Never over videos, music or games.",
+    points: ["Five styles", "Steps aside for media", "First key still reaches your app"],
+    trigger: "after a few idle minutes",
+    original: true,
+    shot: "/shots/idle-screen.webp",
+  },
+  {
+    id: "text-extractor",
+    name: "Text Extractor",
+    tagline: "copy text that isn't text.",
+    description: "Drag over anything on screen (a video, a screenshot, a locked PDF) and copy its text. OCR runs offline and keeps code indentation.",
+    points: ["Offline OCR, tuned for screens", "Keeps indentation", "Nothing is uploaded"],
+    keys: ["Super", "Shift", "T"],
+    shot: "/shots/text-extractor.webp",
+  },
+  {
+    id: "clipboard",
+    name: "Clipboard Manager",
+    tagline: "find the thing you copied an hour ago.",
+    description: "A searchable history of text, images and copied files. Pin what matters, paste anything back in one keystroke.",
+    points: ["Skips password-manager copies", "Images and files, not just text", "Ignore list per app"],
+    keys: ["Super", "V"],
+    shot: "/shots/clipboard.webp",
+  },
+  {
+    id: "quick-launcher",
+    name: "Quick Launcher",
+    tagline: "one box. apps, files, sums, commands.",
+    description: "Open apps, files and folders, do quick maths, run a command in a terminal or search the web, all from the same box.",
+    points: ["12*4 answers as you type", "> htop runs in a terminal", "Files and folders in your home"],
+    keys: ["Super", "R"],
+    shot: "/shots/quick-launcher.webp",
+  },
+  {
+    id: "color-picker",
+    name: "Color Picker",
+    tagline: "the exact pixel. not the one next to it.",
+    description: "Freeze the screen and pick any pixel, sharp on HiDPI and fractional scaling. Copy it as HEX, RGB, HSL, OKLCH and more.",
+    points: ["Loupe with pixel grid", "Contrast check", "History of picks"],
+    keys: ["Super", "Shift", "C"],
+    shot: "/shots/color-picker.webp",
+  },
+  {
+    id: "power-rename",
+    name: "Power Rename",
+    tagline: "rename 300 files. undo if you blink.",
+    description: "Search and replace (or regex), case changes, numbering and dates, with a live preview that flags clashes. Never overwrites, and the last batch can be undone.",
+    points: ["Live preview", "Regex, numbering, dates", "One-step undo"],
+    trigger: "Files → right-click → Scripts",
+    shot: "/shots/power-rename.webp",
+  },
+  {
+    id: "emoji-picker",
+    name: "Emoji & Symbols",
+    tagline: "→ ✓ © ½ 🙂, without the googling.",
+    description: "Search emoji and Unicode symbols by name or keyword and drop them straight into the app you were typing in.",
+    points: ["Skin tones remembered", "Arrows, maths, currency", "Inserts where you were"],
+    keys: ["Ctrl", "."],
+    shot: "/shots/emoji-picker.webp",
+  },
+];
+
+export const originals = utilities.filter((u) => u.original);
+export const essentials = utilities.filter((u) => !u.original);

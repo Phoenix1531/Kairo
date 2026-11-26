@@ -1,0 +1,135 @@
+@import "tailwindcss";
+
+/* Ponytail's warm near-black, in Kairo's Iris and Teal. Dark only, on purpose. */
+:root {
+  --bg: #070606;
+  --ink: #efe9dd;
+  --soft: #cfc8ba;
+  --muted: #9a9284;
+  --faint: #6a6358;
+  --line: rgba(239, 233, 221, 0.1);
+  --iris: #a78bfa;
+  --teal: #42c7b7;
+  --card: #0e0d0c;
+  --holo: linear-gradient(120deg, #42c7b7 0%, #a78bfa 55%, #ff9fd8 100%);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-ink: var(--ink);
+  --color-soft: var(--soft);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-line: var(--line);
+  --color-iris: var(--iris);
+  --color-teal: var(--teal);
+  --color-card: var(--card);
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+
+html {
+  background: var(--bg);
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: rgba(167, 139, 250, 0.35);
+}
+
+.holo {
+  background: var(--holo);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.caret::after {
+  content: "▍";
+  margin-left: 2px;
+  color: var(--iris);
+  animation: blink 1.05s steps(1) infinite;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes drift {
+  to {
+    transform: translateY(-50%);
+  }
+}
+
+.code-drift {
+  animation: drift 160s linear infinite;
+}
+
+/* Hero logo: the ring sways and the star twinkles, around their own centres. */
+.logo-ring {
+  transform-origin: 49.8% 48.3%;
+  animation: ring-sway 14s ease-in-out infinite;
+}
+
+@keyframes ring-sway {
+  50% {
+    rotate: 9deg;
+  }
+}
+
+.logo-star {
+  transform-origin: 70.8% 33.7%;
+  animation: twinkle 3.2s ease-in-out infinite;
+}
+
+@keyframes twinkle {
+  50% {
+    scale: 0.72;
+    opacity: 0.65;
+  }
+}
+
+.marquee-track {
+  animation: marquee 40s linear infinite;
+}
+
+/* "Pause motion" and the system setting both stop every animation. */
+html.motion-off *,
+html.motion-off *::before,
+html.motion-off *::after {
+  animation-play-state: paused !important;
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* The theme toggle's refusal: a brief flash of the light it won't allow. */
+.light-flash {
+  background: #fbf8f1 !important;
+  transition: none !important;
+}

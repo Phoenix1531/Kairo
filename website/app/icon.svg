@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="260 242 730 730">
+  <defs>
+    <linearGradient id="orbit-teal" gradientUnits="userSpaceOnUse" x1="845" y1="360" x2="340" y2="760">
+      <stop offset="0" stop-color="#2EE6D0"/>
+      <stop offset="0.55" stop-color="#2BD9C5"/>
+      <stop offset="1" stop-color="#2BD9C5" stop-opacity="0.75"/>
+    </linearGradient>
+    <linearGradient id="orbit-purple" gradientUnits="userSpaceOnUse" x1="500" y1="905" x2="945" y2="570">
+      <stop offset="0" stop-color="#7C5BE6"/>
+      <stop offset="1" stop-color="#A06CF2"/>
+    </linearGradient>
+    <linearGradient id="wing" gradientUnits="userSpaceOnUse" x1="320" y1="390" x2="760" y2="690">
+      <stop offset="0" stop-color="#B67CFB"/>
+      <stop offset="0.5" stop-color="#8B5CF0"/>
+      <stop offset="1" stop-color="#5B3DB5"/>
+    </linearGradient>
+    <linearGradient id="head" gradientUnits="userSpaceOnUse" x1="800" y1="480" x2="740" y2="690">
+      <stop offset="0" stop-color="#EBD4FC"/>
+      <stop offset="1" stop-color="#9A6CEF"/>
+    </linearGradient>
+    <linearGradient id="under" gradientUnits="userSpaceOnUse" x1="380" y1="840" x2="740" y2="680">
+      <stop offset="0" stop-color="#62F5E8"/>
+      <stop offset="0.6" stop-color="#2FCFBF"/>
+      <stop offset="1" stop-color="#1E8F88"/>
+    </linearGradient>
+    <linearGradient id="fold" gradientUnits="userSpaceOnUse" x1="410" y1="830" x2="580" y2="765">
+      <stop offset="0" stop-color="#2AB3A6"/>
+      <stop offset="1" stop-color="#1A6F6C"/>
+    </linearGradient>
+  </defs>
+  <!-- The orbit: one ecosystem of small tools, open where the bird flies out -->
+  <path d="M844.5 363.2 A328 328 0 0 0 338.1 766.0 A332.4 332.4 0 0 1 844.5 363.2 Z" fill="url(#orbit-teal)"/>
+  <path d="M497.9 909.4 A328 328 0 0 0 950.8 569.3 A346.9 346.9 0 0 1 497.9 909.4 Z" fill="url(#orbit-purple)"/>
+  <!-- The origami bird: folded layers taking flight -->
+  <path d="M405 828 L487 866 L583 764 Z" fill="url(#fold)"/>
+  <path d="M358 846 L548 656 L770 697 Z" fill="url(#under)"/>
+  <path d="M305 377 L708 597 L770 697 L457 636 Q444 633 438 622 Z" fill="url(#wing)"/>
+  <path d="M690 585 L770 484 Q776 476 786 476 L803 476 L918 523 L826 530 L770 697 L708 597 Z" fill="url(#head)"/>
+  <!-- The spark: the right tool, the moment it is needed -->
+  <path d="M888 378 Q892 418 931 423 Q892 428 888 468 Q884 428 846 423 Q884 418 888 378 Z" fill="#E6CFFB"/>
+</svg>

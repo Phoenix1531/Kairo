@@ -1,0 +1,39 @@
+// Everything that changes per release or per account, in one place.
+
+export const version = "0.1.0";
+
+/** Switch `kind` to "store" (with the App Center URL) when Kairo is listed there. */
+export const download: { kind: "deb" | "store"; url: string; label: string; size: string; file: string } = {
+  kind: "deb",
+  // TODO(launch): the public binaries-only releases repo.
+  url: "https://github.com/Phoenix1531/kairo-releases/releases/latest/download/kairo_amd64.deb",
+  label: "download .deb",
+  size: "24 MB",
+  file: `kairo_${version}_amd64.deb`,
+};
+
+// TODO(launch): your Buy Me a Coffee username.
+export const coffeeUrl = "https://buymeacoffee.com/kairo";
+
+/**
+ * Measured 2026-11-26 on Ubuntu 24.04, GNOME 46, i5-4210U, release build:
+ * kairod VmRSS 5.5 MB (0.6 MB private), 0.0% CPU idle; .deb 24 MB;
+ * Installed-Size 60776 KiB. Re-measure on release.
+ */
+export const footprint = {
+  daemonMb: 5,
+  idleCpu: 0,
+  debMb: 24,
+  installedMb: 59,
+};
+
+/** Stack Overflow Developer Survey 2025, personal use. */
+export const distroShare = [
+  { name: "Ubuntu", value: 27.8 },
+  { name: "Debian", value: 11.4 },
+  { name: "Arch", value: 9.7 },
+  { name: "Fedora", value: 5.8 },
+  { name: "NixOS", value: 3.4 },
+  { name: "Pop!_OS", value: 2.3 },
+];
+export const surveyUrl = "https://survey.stackoverflow.co/2025/technology";
