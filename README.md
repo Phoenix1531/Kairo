@@ -28,13 +28,14 @@ you ask for it, as with the Notch's speed test.
 | **Idle Screen** | after a few idle minutes (off until you turn it on) | A calm animated screen when you step away, in five styles: drifting clock, your text in 3D, aurora lights, bouncing logo, or your photos; never over videos, music or fullscreen games; any input ends it and the first key still reaches your app (GNOME) |
 | **Quick Launcher** | <kbd>Super</kbd>+<kbd>R</kbd> | One box for apps, files and folders in your home folder, sums (`12*4`), commands (`> htop` runs in a terminal) and a web search |
 | **Power Rename** | from the hub, or Files → right-click → Scripts | Rename many files at once: search and replace (or regex), case changes, numbering and dates, with a live preview that flags clashes; never overwrites a file, and the last batch can be undone |
+| **Kairo Notch** | click the clock (off until you turn it on) | The top bar's clock becomes a notch that opens a panel of six small tools: notes with checklists, a Pomodoro timer that counts down in the notch, a music player (controls any app's music, and plays a folder of your own with shuffle and repeat), live CPU, memory, disk, network and battery, an internet speed test, and an image and PDF converter and compressor (GNOME) |
 | **App Manager** | from the hub | Every app however it was installed (apt, snap, Flatpak, AppImage, `/opt`) with its true size including its data, plus what removed apps left behind; exact removal commands, and the Trash for your own files |
 
 Every shortcut can be changed in the hub, which checks it against GNOME's
 shortcuts and your own.
 
-Copy & Paste Feedback, Draw on Screen, App Manager, Screen Time and the Idle
-Screen are Kairo originals: utilities PowerToys doesn't have. Design notes,
+Copy & Paste Feedback, Draw on Screen, the Kairo Notch, App Manager, Screen
+Time and the Idle Screen are Kairo originals: utilities PowerToys doesn't have. Design notes,
 feasibility and risks are in [docs/PLAN.md](docs/PLAN.md).
 
 ## Install
@@ -50,6 +51,9 @@ Then:
 1. **Log out and back in**, so GNOME finds Kairo's Shell extension.
 2. Open **Kairo** from the app menu once; this registers the shortcuts.
 3. In Kairo → **Clipboard Manager**, turn the GNOME extension on.
+4. Optionally, turn on the **Kairo Notch** in Kairo → Utilities.
+
+After an update that changes the extension, log out and back in again.
 
 ### Build from source
 
@@ -92,14 +96,17 @@ tested on **Ubuntu 24.04 with GNOME 46**; other desktops are on the roadmap.
 | `kairo-ui` | GTK 4 / libadwaita process for the hub, pickers and overlays; stays warm a few minutes after use, then exits |
 | `kairo-ocr` | OCR worker (PP-OCRv5 on ONNX Runtime), started per extraction so its memory is freed afterwards |
 | `kairo` | Command line: `kairo trigger`, `kairo doctor` |
-| `extensions/gnome-shell` | The GNOME Shell extension: reports copies, pastes, captures without the screenshot flash |
+| `extensions/gnome-shell` | The GNOME Shell extension: reports copies and pastes, captures without the screenshot flash, draws the Notch in place of the clock, and places Kairo's windows (Wayland apps can't place their own) |
 
-Configuration lives in `~/.config/kairo/config.toml`; history and models in
-`~/.local/share/kairo/`.
+Configuration lives in `~/.config/kairo/config.toml`; history, notes and models
+in `~/.local/share/kairo/`.
 
 ## Privacy
 
-- OCR, clipboard history and every other feature run entirely on your machine.
+- OCR, clipboard history, notes and every other feature run entirely on your
+  machine. The one exception is the Notch's speed test, which contacts
+  Cloudflare's speed-test servers only when you press Start, and sends only
+  test data.
 - Clipboard history skips copies that password managers mark as secret, and
   apps you list in the ignore list.
 - The GNOME extension only answers Kairo itself; other programs can't use it
@@ -107,6 +114,6 @@ Configuration lives in `~/.config/kairo/config.toml`; history and models in
 
 ## Status
 
-Version 0.1: all four V1 utilities work on GNOME. Not yet done: the OCR accuracy
+Version 0.1: every utility above works on GNOME. Not yet done: the OCR accuracy
 benchmark, packaging for other distributions, KDE and wlroots backends,
 first-run onboarding, and a license decision.
