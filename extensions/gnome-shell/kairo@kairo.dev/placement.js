@@ -13,6 +13,10 @@ const APP_ID = 'dev.kairo.Kairo';
 const CENTERED = new Set(['Quick Launcher']);
 // Hangs from the top bar's middle, under the Notch.
 const UNDER_NOTCH = 'Kairo Notch';
+// Sits at the bottom middle while you speak, out of the way of the text.
+const AT_BOTTOM = 'Voice Typing';
+// Parts of the desktop rather than app windows: kept out of the dock.
+const NOT_APPS = new Set([UNDER_NOTCH, AT_BOTTOM]);
 
 const getRunning = Shell.AppSystem.prototype.get_running;
 
@@ -22,7 +26,7 @@ export class Placement {
         // us set it, so Kairo isn't "running" while the panel is its only
         // window. The dock and Alt+Tab ask through here.
         Shell.AppSystem.prototype.get_running = function () {
-            const panel = w => w.get_gtk_application_id() === APP_ID && w.get_title() === UNDER_NOTCH;
+            const panel = w => w.get_gtk_application_id() === APP_ID && NOT_APPS.has(w.get_title());
             return getRunning.call(this).filter(app => !app.get_windows().every(panel));
         };
         this._createdId = global.display.connect('window-created', (_display, window) => {
@@ -35,6 +39,8 @@ export class Placement {
                     this._center(window);
                 if (window.get_title() === UNDER_NOTCH)
                     this._underNotch(window);
+                if (window.get_title() === AT_BOTTOM)
+                    this._atBottom(window);
             });
         });
     }
@@ -42,6 +48,8 @@ export class Placement {
     destroy() {
         Shell.AppSystem.prototype.get_running = getRunning;
         global.display.disconnect(this._createdId);
+        if (this._restackedId)
+            global.display.disconnect(this._restackedId);
     }
 
     _underNotch(window) {
@@ -50,7 +58,46 @@ export class Placement {
         window.move_frame(true, monitor.x + Math.round((monitor.width - frame.width) / 2),
             monitor.y + Main.panel.height + 6);
         // Opened by a click on the Notch, which no app can hand focus to.
-        // Right after it shows Mutter can still refuse; try a few frames.
+        this._activate(window);
+        // Pinned, it stays open while you use other apps, so it must stay
+        // above them, full-screen ones included: always on top, and raised
+        // again whenever another window goes over it.
+        window.make_above();
+        this._restackedId ??= global.display.connect('restacked', () => this._keepOnTop());
+        window.connect('unmanaged', () => {
+            if (this._restackedId && !this._notchPanel()) {
+                global.display.disconnect(this._restackedId);
+                this._restackedId = 0;
+            }
+        });
+    }
+
+    _notchPanel() {
+        return global.get_window_actors().map(a => a.meta_window)
+            .find(w => !w.is_hidden() && w.get_gtk_application_id() === APP_ID && w.get_title() === UNDER_NOTCH);
+    }
+
+    _keepOnTop() {
+        const panel = this._notchPanel();
+        if (!panel)
+            return;
+        const windows = global.get_window_actors().map(a => a.meta_window).filter(w => !w.is_override_redirect());
+        // Only when something is over it, or raising would restack forever.
+        if (global.display.sort_windows_by_stacking(windows).at(-1) !== panel)
+            panel.raise();
+    }
+
+    _atBottom(window) {
+        const area = Main.layoutManager.getWorkAreaForMonitor(global.display.get_current_monitor());
+        const frame = window.get_frame_rect();
+        window.move_frame(true, area.x + Math.round((area.width - frame.width) / 2),
+            area.y + area.height - frame.height - 32);
+        this._activate(window);
+    }
+
+    // Right after a window shows Mutter can still refuse it focus; try a
+    // few frames.
+    _activate(window) {
         let tries = 0;
         const activate = () => {
             if (global.display.focus_window === window || ++tries > 10 || window.is_hidden())

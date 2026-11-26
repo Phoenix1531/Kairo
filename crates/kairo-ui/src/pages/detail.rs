@@ -6,7 +6,8 @@ use std::rc::{Rc, Weak};
 use adw::prelude::*;
 use gtk::glib;
 use kairo_color::Format;
-use kairo_config::{Intensity, PasteFeedbackConfig, TextExtractorConfig};
+use kairo_config::{Config, Intensity, PasteFeedbackConfig};
+use kairo_voice::models::Size;
 use kairo_core::{Capability, UtilityId};
 use kairo_platform::gnome_extension::{self, ExtensionState};
 use kairo_platform::{Compositor, Support};
@@ -76,6 +77,10 @@ fn content(shell: &Rc<Shell>, id: UtilityId) -> gtk::ScrolledWindow {
             id,
             "Also in Files: select files, right-click, Scripts → Rename with Kairo",
         )),
+        UtilityId::VoiceTyping => {
+            body.append(&voice_model_options(shell));
+            body.append(&voice_typing_options(shell));
+        }
         UtilityId::Notch => body.append(&open_group(
             shell,
             id,
@@ -93,28 +98,28 @@ fn content(shell: &Rc<Shell>, id: UtilityId) -> gtk::ScrolledWindow {
 fn text_extractor_options(shell: &Rc<Shell>) -> adw::PreferencesGroup {
     let group = adw::PreferencesGroup::builder().title("General").build();
     let current = shell.config.borrow().text_extractor.clone();
-    type Field = fn(&mut TextExtractorConfig) -> &mut bool;
+    type Field = fn(&mut Config) -> &mut bool;
     let options: [(&str, &str, &str, bool, Field); 3] = [
         (
             "kairo-copy",
             "Copy result to clipboard",
             "Automatically copy extracted text",
             current.copy_to_clipboard,
-            |c| &mut c.copy_to_clipboard,
+            |c| &mut c.text_extractor.copy_to_clipboard,
         ),
         (
             "kairo-eye",
             "Show result window",
             "Review the extracted text before copying",
             current.show_result_window,
-            |c| &mut c.show_result_window,
+            |c| &mut c.text_extractor.show_result_window,
         ),
         (
             "kairo-sound",
             "Play sound",
             "Play a short sound when text is extracted",
             current.play_sound,
-            |c| &mut c.play_sound,
+            |c| &mut c.text_extractor.play_sound,
         ),
     ];
     for (icon, title, subtitle, active, field) in options {
@@ -130,13 +135,148 @@ fn text_extractor_options(shell: &Rc<Shell>) -> adw::PreferencesGroup {
     group
 }
 
+/// The Moonshine models: download, choose, remove.
+fn voice_model_options(shell: &Rc<Shell>) -> adw::PreferencesGroup {
+    let group = adw::PreferencesGroup::builder()
+        .title("Voice Model")
+        .description(
+            "Speech becomes text on this computer, with Moonshine (MIT licence). \
+             Download a model once from Hugging Face; what you say never leaves your computer.",
+        )
+        .build();
+    let chosen = shell.config.borrow().voice_typing.model.clone();
+    let mut first: Option<gtk::CheckButton> = None;
+    for size in Size::ALL {
+        let megabytes = (size.download_size() + 500_000) / 1_000_000;
+        let row = adw::ActionRow::builder().title(format!("{} · {megabytes} MB", size.label())).subtitle(size.blurb()).build();
+        let check = gtk::CheckButton::builder().active(chosen == size.as_str()).valign(gtk::Align::Center).build();
+        match &first {
+            Some(first) => check.set_group(Some(first)),
+            None => first = Some(check.clone()),
+        }
+        row.add_prefix(&check);
+        row.set_activatable_widget(Some(&check));
+        let progress = gtk::ProgressBar::builder().valign(gtk::Align::Center).width_request(110).visible(false).build();
+        let download = gtk::Button::builder().label("Download").valign(gtk::Align::Center).css_classes(["suggested-action"]).build();
+        let remove = gtk::Button::builder()
+            .icon_name("user-trash-symbolic")
+            .tooltip_text("Remove this model")
+            .valign(gtk::Align::Center)
+            .css_classes(["flat"])
+            .build();
+        row.add_suffix(&progress);
+        row.add_suffix(&download);
+        row.add_suffix(&remove);
+        group.add(&row);
+
+        let refresh = {
+            let (row, check, download, remove) = (row.clone(), check.clone(), download.clone(), remove.clone());
+            move || {
+                let installed = size.installed();
+                download.set_visible(!installed);
+                remove.set_visible(installed);
+                check.set_sensitive(installed);
+                row.set_subtitle(if installed { size.blurb() } else { "Not downloaded" });
+            }
+        };
+        refresh();
+        let weak = shell.weak();
+        check.connect_toggled(move |check| {
+            if let (true, Some(shell)) = (check.is_active(), weak.upgrade()) {
+                shell.config.borrow_mut().voice_typing.model = size.as_str().to_owned();
+                shell.save();
+            }
+        });
+        let r = refresh.clone();
+        remove.connect_clicked(move |_| {
+            if let Err(e) = size.remove() {
+                eprintln!("kairo: removing the voice model: {e}");
+            }
+            r();
+        });
+        let (r, row_, check_) = (refresh.clone(), row.clone(), check.clone());
+        download.connect_clicked(move |button| {
+            button.set_visible(false);
+            progress.set_visible(true);
+            progress.set_fraction(0.0);
+            let (sender, receiver) = std::sync::mpsc::channel();
+            std::thread::spawn(move || {
+                let progress = sender.clone();
+                let result = size.download(|done, total| {
+                    let _ = progress.send(Ok((done, total)));
+                });
+                let _ = sender.send(result.map(|()| (0, 0)).map_err(|e| e.to_string()));
+            });
+            let (r, row, check, progress) = (r.clone(), row_.clone(), check_.clone(), progress.clone());
+            glib::timeout_add_local(std::time::Duration::from_millis(100), move || {
+                while let Ok(message) = receiver.try_recv() {
+                    match message {
+                        Ok((done, total)) if total > 0 => {
+                            progress.set_fraction(done as f64 / total as f64);
+                            row.set_subtitle(&format!("Downloading… {} of {} MB", done / 1_000_000, total / 1_000_000));
+                        }
+                        Ok(_) => {
+                            progress.set_visible(false);
+                            r();
+                            // The first model downloaded is the one used.
+                            check.set_active(true);
+                            return glib::ControlFlow::Break;
+                        }
+                        Err(e) => {
+                            progress.set_visible(false);
+                            r();
+                            row.set_subtitle(&e);
+                            return glib::ControlFlow::Break;
+                        }
+                    }
+                }
+                glib::ControlFlow::Continue
+            });
+        });
+    }
+    group
+}
+
+fn voice_typing_options(shell: &Rc<Shell>) -> adw::PreferencesGroup {
+    let group = adw::PreferencesGroup::builder().title("Listening").build();
+    let current = shell.config.borrow().voice_typing.clone();
+    type Field = fn(&mut Config) -> &mut bool;
+    let options: [(&str, &str, &str, bool, Field); 3] = [
+        (
+            "kairo-sound",
+            "Filter background noise",
+            "Ignores fans and chatter when deciding you've finished, and softens them",
+            current.noise_suppression,
+            |c| &mut c.voice_typing.noise_suppression,
+        ),
+        (
+            "kairo-timer",
+            "Stop when I pause",
+            "Finish after 2 seconds of quiet; off waits for the shortcut, Enter or Done",
+            current.auto_stop,
+            |c| &mut c.voice_typing.auto_stop,
+        ),
+        (
+            "kairo-paste-feedback",
+            "Type into the app",
+            "Off only copies the text",
+            current.paste,
+            |c| &mut c.voice_typing.paste,
+        ),
+    ];
+    for (icon, title, subtitle, active, field) in options {
+        group.add(&switch_row(shell.weak(), icon, title, subtitle, active, field));
+    }
+    group
+}
+
 fn switch_row(
     shell: Weak<Shell>,
     icon: &str,
     title: &str,
     subtitle: &str,
     active: bool,
-    field: fn(&mut TextExtractorConfig) -> &mut bool,
+    field: fn(&mut Config) -> &mut bool,
 ) -> adw::ActionRow {
     let switch = gtk::Switch::builder()
         .active(active)
@@ -144,7 +284,7 @@ fn switch_row(
         .build();
     switch.connect_active_notify(move |switch| {
         if let Some(shell) = shell.upgrade() {
-            *field(&mut shell.config.borrow_mut().text_extractor) = switch.is_active();
+            *field(&mut shell.config.borrow_mut()) = switch.is_active();
             shell.save();
         }
     });

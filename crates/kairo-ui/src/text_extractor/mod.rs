@@ -36,7 +36,7 @@ pub fn start(app: &adw::Application) {
 
 /// Runs the OCR worker on `image` and returns the text it found.
 pub async fn read(image: &Path) -> Result<String, String> {
-    let worker = worker_binary();
+    let worker = worker_binary("kairo-ocr");
     let process = gio::Subprocess::newv(
         &[worker.as_os_str(), image.as_os_str()],
         gio::SubprocessFlags::STDOUT_PIPE | gio::SubprocessFlags::STDERR_PIPE,
@@ -59,11 +59,12 @@ pub async fn read(image: &Path) -> Result<String, String> {
     }
 }
 
-/// `kairo-ocr` is installed next to `kairo-ui`; fall back to `$PATH`.
-fn worker_binary() -> PathBuf {
+/// Workers (`kairo-ocr`, `kairo-voice`) are installed next to `kairo-ui`;
+/// fall back to `$PATH`.
+pub(crate) fn worker_binary(name: &str) -> PathBuf {
     std::env::current_exe()
         .ok()
-        .and_then(|exe| exe.parent().map(|dir| dir.join("kairo-ocr")))
+        .and_then(|exe| exe.parent().map(|dir| dir.join(name)))
         .filter(|path| path.exists())
-        .unwrap_or_else(|| PathBuf::from("kairo-ocr"))
+        .unwrap_or_else(|| PathBuf::from(name))
 }

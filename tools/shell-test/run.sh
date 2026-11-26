@@ -42,6 +42,16 @@ if [ -z "${KAIRO_SHELL_TEST_INNER:-}" ]; then
     if [ "$SCENARIO" = notch ]; then
         printf '\n[utilities.notch]\nenabled = true\n' >>"$WORK/config/kairo/config.toml"
     fi
+    if [ "$SCENARIO" = voice ]; then
+        # KAIRO_VOICE_WAV (a spoken 16-bit WAV) stands in for the microphone;
+        # the user's downloaded Base model is borrowed, read-only.
+        : "${KAIRO_VOICE_WAV:?set KAIRO_VOICE_WAV to a spoken WAV file}"
+        MODEL="${XDG_DATA_HOME:-$HOME/.local/share}/kairo/models/moonshine-base"
+        [ -f "$MODEL/encoder.onnx" ] || { echo "no voice model in $MODEL" >&2; exit 2; }
+        mkdir -p "$WORK/data/kairo/models"
+        ln -s "$MODEL" "$WORK/data/kairo/models/moonshine-base"
+        export KAIRO_VOICE_FILE=$(realpath "$KAIRO_VOICE_WAV")
+    fi
     printf 'user-db:kairotest\n' >"$WORK/dconf-profile"
     # Set before the bus starts: services it activates (kairod) inherit the
     # bus's environment, and must use the test's data, not the user's.
@@ -60,6 +70,8 @@ fi
 # Kairo, so the shell gets the user's own config dir for everything else.
 gsettings set org.gnome.shell enabled-extensions "['kairo@kairo.dev', 'kairo-test@kairo.dev']"
 gsettings set org.gnome.shell disable-user-extensions false
+# No desktop icons: screenshots would show the user's ~/Desktop.
+gsettings set org.gnome.shell disabled-extensions "['ding@rastersoft.com']"
 gsettings set org.gnome.shell welcome-dialog-last-shown-version '999'
 gsettings set org.gnome.desktop.interface enable-animations true
 # Two monitors: Draw on Screen must put a canvas on each.
@@ -74,6 +86,7 @@ done
 # Services the bus starts from here on (kairod, and the kairo-ui it runs)
 # must reach this shell.
 dbus-update-activation-environment WAYLAND_DISPLAY=kairo-test-0 GDK_BACKEND=wayland
+[ -n "${KAIRO_VOICE_FILE:-}" ] && dbus-update-activation-environment KAIRO_VOICE_FILE="$KAIRO_VOICE_FILE"
 # A kairod the extension already started has neither; the next call
 # starts a fresh one.
 for pid in $(pgrep -x kairod); do
@@ -85,7 +98,10 @@ done
 # fresh bus while a portal lookup times out; the drivers wait for them.)
 export WAYLAND_DISPLAY=kairo-test-0 GDK_BACKEND=wayland
 case "$SCENARIO" in
-    feedback) python3 -u "$HERE/text-app.py" >"$WORK/app.log" 2>&1 & ;;
+    # KAIRO_SHOT_CMD: any command, run with this session's environment.
+    shot) bash -c "$KAIRO_SHOT_CMD" >"$WORK/app.log" 2>&1 & ;;
+    # notch: another window to click, so focus really leaves the panel.
+    feedback | voice | notch) python3 -u "$HERE/text-app.py" >"$WORK/app.log" 2>&1 & ;;
     shortcut)
         KAIRO_NON_UNIQUE=1 KAIRO_HUB_PAGE=edit:clipboard \
             "$ROOT/target/debug/kairo-ui" >"$WORK/app.log" 2>&1 & ;;
@@ -105,6 +121,11 @@ done
 kill "$SHELL_PID" 2>/dev/null || true
 sleep 1
 kill -9 "$SHELL_PID" 2>/dev/null || true
+# What ended up in the text app, for scenarios that type into it. (After
+# the shell is gone: it doesn't append, so it would write over this.)
+if [ "$SCENARIO" = voice ]; then
+    echo "KAIROTEST check typed=$(grep '^TEXT ' "$WORK/app.log" | tail -1 | cut -c6-)" >>"$WORK/shell.log"
+fi
 # Services this bus activated would outlive it; stop them.
 for pid in $(pgrep -x kairod); do
     tr '\0' '\n' <"/proc/$pid/environ" 2>/dev/null \

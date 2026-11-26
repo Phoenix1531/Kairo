@@ -238,11 +238,11 @@ impl Daemon {
 
     /// Copy & Paste Feedback settings for the GNOME Shell extension:
     /// (animate copies, animate pastes, strength, app ids to skip). Both
-    /// flags are off while the utility is turned off.
+    /// flags are off while the utility is turned off, or shelved.
     #[zbus(property)]
     async fn feedback(&self) -> (bool, bool, f64, Vec<String>) {
         let config = self.config.read().await;
-        let on = config.utility(UtilityId::PasteFeedback).enabled;
+        let on = config.utility(UtilityId::PasteFeedback).enabled && !UtilityId::PasteFeedback.is_shelved();
         let feedback = &config.paste_feedback;
         (
             on && feedback.copy,

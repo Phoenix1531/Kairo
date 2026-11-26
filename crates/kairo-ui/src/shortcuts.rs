@@ -15,13 +15,15 @@ const MEDIA_KEYS: &str = "org.gnome.settings-daemon.plugins.media-keys";
 const CUSTOM: &str = "org.gnome.settings-daemon.plugins.media-keys.custom-keybinding";
 const BASE_PATH: &str = "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/";
 const SHELL_KEYS: &str = "org.gnome.shell.keybindings";
+const WM_KEYS: &str = "org.gnome.desktop.wm.keybindings";
 /// GNOME Shell's own bindings win over custom ones, so a Kairo shortcut that
-/// GNOME also uses would never fire. Only these are taken over; each keeps
-/// its other keys (Super+M still opens the notification list).
-const SHELL_CONFLICTS: [&str; 1] = ["toggle-message-tray"];
+/// GNOME also uses would never fire. Only these are taken over, and only
+/// for the keys a Kairo shortcut uses; each keeps its others (Super+M still
+/// opens the notification list, the Keyboard key still switches layout).
+const TAKEN_OVER: [(&str, &str); 2] = [(SHELL_KEYS, "toggle-message-tray"), (WM_KEYS, "switch-input-source")];
 /// GNOME's built-in shortcut lists, checked for conflicts.
 const GNOME_SCHEMAS: [&str; 5] = [
-    "org.gnome.desktop.wm.keybindings",
+    WM_KEYS,
     SHELL_KEYS,
     "org.gnome.mutter.keybindings",
     "org.gnome.mutter.wayland.keybindings",
@@ -108,15 +110,15 @@ fn write(config: &Config, paused: bool) -> Result<(), String> {
     Ok(())
 }
 
-/// Removes `accel` from the GNOME Shell bindings in [`SHELL_CONFLICTS`].
+/// Removes `accel` from the GNOME bindings in [`TAKEN_OVER`].
 fn release_from_shell(accel: &str) -> Result<(), String> {
-    let installed = gio::SettingsSchemaSource::default()
-        .is_some_and(|source| source.lookup(SHELL_KEYS, true).is_some());
-    if !installed {
-        return Ok(());
-    }
-    let shell = gio::Settings::new(SHELL_KEYS);
-    for key in SHELL_CONFLICTS {
+    for (schema, key) in TAKEN_OVER {
+        let installed = gio::SettingsSchemaSource::default()
+            .is_some_and(|source| source.lookup(schema, true).is_some());
+        if !installed {
+            continue;
+        }
+        let shell = gio::Settings::new(schema);
         let keys: Vec<String> = shell.strv(key).iter().map(|k| k.to_string()).collect();
         if !keys.iter().any(|k| same_accel(k, accel)) {
             continue;
@@ -158,7 +160,7 @@ pub fn conflict(accel: &str, id: UtilityId, config: &Config) -> Option<String> {
         let settings = gio::Settings::new(schema_id);
         for key in schema.list_keys() {
             // Kairo takes these over (see release_from_shell).
-            if schema_id == SHELL_KEYS && SHELL_CONFLICTS.contains(&key.as_str()) {
+            if TAKEN_OVER.contains(&(schema_id, key.as_str())) {
                 continue;
             }
             let schema_key = schema.key(&key);

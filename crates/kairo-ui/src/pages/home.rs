@@ -120,7 +120,8 @@ fn quick_actions(shell: &Rc<Shell>) -> gtk::FlowBox {
 
 fn utility_cards(shell: &Rc<Shell>) -> gtk::FlowBox {
     let grid = card_grid(2);
-    for id in UtilityId::ALL {
+    let shown: Vec<UtilityId> = UtilityId::ALL.into_iter().filter(|id| !id.is_shelved()).collect();
+    for &id in &shown {
         let text = gtk::Box::builder()
             .orientation(gtk::Orientation::Vertical)
             .spacing(4)
@@ -170,7 +171,9 @@ fn utility_cards(shell: &Rc<Shell>) -> gtk::FlowBox {
     let weak = shell.weak();
     grid.connect_child_activated(move |_, child| {
         if let Some(shell) = weak.upgrade() {
-            shell.open_detail(UtilityId::ALL[child.index() as usize]);
+            if let Some(&id) = shown.get(child.index() as usize) {
+                shell.open_detail(id);
+            }
         }
     });
     grid

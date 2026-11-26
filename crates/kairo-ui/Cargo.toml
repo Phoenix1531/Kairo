@@ -14,6 +14,7 @@ kairo-emoji.workspace = true
 kairo-usage.workspace = true
 kairo-rename.workspace = true
 kairo-notch.workspace = true
+kairo-voice.workspace = true
 lofty.workspace = true
 kairo-core.workspace = true
 kairo-config.workspace = true

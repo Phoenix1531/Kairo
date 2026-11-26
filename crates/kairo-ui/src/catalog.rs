@@ -58,6 +58,7 @@ pub fn icon(id: UtilityId) -> &'static str {
         UtilityId::QuickLauncher => "kairo-launcher",
         UtilityId::PowerRename => "kairo-power-rename",
         UtilityId::Notch => "kairo-notch",
+        UtilityId::VoiceTyping => "kairo-voice-typing",
     }
 }
 
@@ -70,7 +71,7 @@ pub fn category(id: UtilityId) -> Category {
         | UtilityId::PasteFeedback
         | UtilityId::Draw => Category::Productivity,
         UtilityId::AppManager | UtilityId::ScreenTime | UtilityId::IdleScreen => Category::System,
-        UtilityId::QuickLauncher | UtilityId::Notch => Category::Productivity,
+        UtilityId::QuickLauncher | UtilityId::Notch | UtilityId::VoiceTyping => Category::Productivity,
         UtilityId::PowerRename => Category::Files,
     }
 }
@@ -78,7 +79,7 @@ pub fn category(id: UtilityId) -> Category {
 /// Capabilities that improve a utility but that it can work without.
 pub fn optional_capabilities(id: UtilityId) -> &'static [Capability] {
     match id {
-        UtilityId::EmojiPicker | UtilityId::Clipboard => &[Capability::InputInjection],
+        UtilityId::EmojiPicker | UtilityId::Clipboard | UtilityId::VoiceTyping => &[Capability::InputInjection],
         UtilityId::ColorPicker
         | UtilityId::TextExtractor
         | UtilityId::PasteFeedback

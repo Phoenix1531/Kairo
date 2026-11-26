@@ -1,0 +1,31 @@
+[package]
+name = "kairo-voice"
+description = "kairo-voice: offline voice typing (Moonshine on ONNX Runtime), run as a worker process"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "kairo-voice"
+path = "src/main.rs"
+required-features = ["engine"]
+
+[features]
+# Speech recognition itself; kairo-ui only needs the model catalogue and
+# downloads, and leaves ONNX Runtime and RNNoise out.
+default = ["engine"]
+engine = ["dep:ort", "dep:nnnoiseless", "dep:serde_json"]
+
+[dependencies]
+thiserror.workspace = true
+directories.workspace = true
+serde_json = { workspace = true, optional = true }
+ort = { workspace = true, optional = true }
+ureq.workspace = true
+# Noise suppression and speech detection (a Rust port of RNNoise).
+nnnoiseless = { version = "0.5", default-features = false, optional = true }
+sha2 = "0.10"
+
+[lints]
+workspace = true

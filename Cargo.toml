@@ -16,6 +16,7 @@ kairo-emoji = { path = "crates/kairo-emoji" }
 kairo-usage = { path = "crates/kairo-usage" }
 kairo-rename = { path = "crates/kairo-rename" }
 kairo-notch = { path = "crates/kairo-notch" }
+kairo-voice = { path = "crates/kairo-voice", default-features = false }
 
 kairo-core = { path = "crates/kairo-core" }
 kairo-config = { path = "crates/kairo-config" }
@@ -70,6 +71,13 @@ strip = true
 
 # Emoji search runs over ~9k entries per keystroke; keep it fast in dev builds.
 [profile.dev.package.kairo-emoji]
+opt-level = 3
+
+# Noise suppression and resampling run per audio frame.
+[profile.dev.package.kairo-voice]
+opt-level = 3
+
+[profile.dev.package.nnnoiseless]
 opt-level = 3
 
 # OCR preprocessing loops over every pixel; unoptimised they take seconds.

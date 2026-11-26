@@ -63,7 +63,7 @@ pub fn page(shell: &Rc<Shell>) -> UtilitiesPage {
         .build();
 
     let mut rows = Vec::new();
-    for id in UtilityId::ALL {
+    for id in UtilityId::ALL.into_iter().filter(|id| !id.is_shelved()) {
         let row = utility_row(shell, id);
         list.append(&row);
         rows.push((

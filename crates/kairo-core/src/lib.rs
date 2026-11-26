@@ -26,10 +26,11 @@ pub enum UtilityId {
     QuickLauncher,
     PowerRename,
     Notch,
+    VoiceTyping,
 }
 
 impl UtilityId {
-    pub const ALL: [UtilityId; 12] = [
+    pub const ALL: [UtilityId; 13] = [
         UtilityId::ColorPicker,
         UtilityId::EmojiPicker,
         UtilityId::Clipboard,
@@ -42,6 +43,7 @@ impl UtilityId {
         UtilityId::QuickLauncher,
         UtilityId::PowerRename,
         UtilityId::Notch,
+        UtilityId::VoiceTyping,
     ];
 
     pub fn as_str(self) -> &'static str {
@@ -58,6 +60,7 @@ impl UtilityId {
             UtilityId::QuickLauncher => "quick-launcher",
             UtilityId::PowerRename => "power-rename",
             UtilityId::Notch => "notch",
+            UtilityId::VoiceTyping => "voice-typing",
         }
     }
 
@@ -75,6 +78,7 @@ impl UtilityId {
             UtilityId::QuickLauncher => "Quick Launcher",
             UtilityId::PowerRename => "Power Rename",
             UtilityId::Notch => "Notch",
+            UtilityId::VoiceTyping => "Voice Typing",
         }
     }
 
@@ -98,6 +102,7 @@ impl UtilityId {
             UtilityId::Notch => {
                 "The clock becomes a notch: notes, Pomodoro, music, system, speed test and file converter a click away"
             }
+            UtilityId::VoiceTyping => "Speak into any text box; it's turned into text right on this computer",
         }
     }
 
@@ -113,7 +118,7 @@ impl UtilityId {
             UtilityId::AppManager => &[],
             UtilityId::ScreenTime => &[Capability::FocusTracking],
             UtilityId::IdleScreen => &[Capability::ScreenEffects],
-            UtilityId::QuickLauncher | UtilityId::PowerRename => &[],
+            UtilityId::QuickLauncher | UtilityId::PowerRename | UtilityId::VoiceTyping => &[],
             UtilityId::Notch => &[Capability::ScreenEffects],
         }
     }
@@ -122,6 +127,12 @@ impl UtilityId {
     /// rather than something that works in the background.
     pub fn is_launchable(self) -> bool {
         !matches!(self, UtilityId::PasteFeedback | UtilityId::IdleScreen)
+    }
+
+    /// Set aside: kept so existing config files still load, but hidden from
+    /// the hub and switched off.
+    pub fn is_shelved(self) -> bool {
+        matches!(self, UtilityId::PasteFeedback)
     }
 }
 

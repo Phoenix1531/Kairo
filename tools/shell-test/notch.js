@@ -124,14 +124,51 @@ export default class Driver extends Extension {
         this._click(f.x + 705, f.y + 216);
         await sleep(1500);
         const open = () => global.get_window_actors().some(a => a.meta_window.get_title() === 'Kairo Notch');
+        // Clicking another app moves focus; the bare wallpaper doesn't
+        // without Desktop Icons, which the harness turns off.
+        const clickAway = () => {
+            const other = global.get_window_actors().map(a => a.meta_window).find(win => win.get_title() === 'Feedback test');
+            const r = other.get_frame_rect();
+            this._click(r.x + r.width / 2, r.y + r.height - 20);
+        };
         console.log(`KAIROTEST check dropdown-open panel-open=${open()} focus=${global.display.focus_window?.get_title()}`);
         await this._shot('notch-dropdown');
         this._key(Clutter.KEY_Escape);
         await sleep(800);
         console.log(`KAIROTEST check dropdown-closed panel-open=${open()}`);
-        this._click(m.x + m.width - 300, m.y + m.height - 150);
+        clickAway();
         await sleep(1500);
-        console.log(`KAIROTEST check clicked-away panel-open=${open()}`);
+        console.log(`KAIROTEST check clicked-away panel-open=${open()} focus=${global.display.focus_window?.get_title()}`);
+
+        // Pinned, it stays open when you click elsewhere; the Notch still
+        // closes it.
+        this._click(x + w / 2, y + h / 2);
+        await sleep(2500);
+        const g = global.get_window_actors().map(a => a.meta_window).find(win => win.get_title() === 'Kairo Notch').get_frame_rect();
+        this._click(g.x + g.width - 72, g.y + 28);
+        await sleep(800);
+        await this._shot('notch-pinned');
+        clickAway();
+        await sleep(1500);
+        const panelWindow = () => global.get_window_actors().map(a => a.meta_window).find(win => win.get_title() === 'Kairo Notch');
+        const onTop = () => {
+            const windows = global.get_window_actors().map(a => a.meta_window).filter(win => !win.is_override_redirect());
+            return global.display.sort_windows_by_stacking(windows).at(-1) === panelWindow();
+        };
+        console.log(`KAIROTEST check pinned-clicked-away panel-open=${open()} on-top=${onTop()} focus=${global.display.focus_window?.get_title()}`);
+        // Over a full-screen app too.
+        const other = global.get_window_actors().map(a => a.meta_window).find(win => win.get_title() === 'Feedback test');
+        other.make_fullscreen();
+        await sleep(1000);
+        clickAway();
+        await sleep(1000);
+        console.log(`KAIROTEST check pinned-fullscreen panel-open=${open()} on-top=${onTop()} other-fullscreen=${other.is_fullscreen()} focus=${global.display.focus_window?.get_title()}`);
+        await this._shot('notch-pinned-fullscreen');
+        other.unmake_fullscreen();
+        await sleep(500);
+        this._click(x + w / 2, y + h / 2);
+        await sleep(1500);
+        console.log(`KAIROTEST check pinned-notch-click panel-open=${open()}`);
         console.log('KAIROTEST done');
     }
 }

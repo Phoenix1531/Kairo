@@ -23,7 +23,7 @@ you ask for it, as with the Notch's speed test.
 | **Clipboard Manager** | <kbd>Super</kbd>+<kbd>V</kbd> | Searchable history of text, images and copied files; pin, delete, paste back; skips password-manager copies |
 | **Text Extractor** | <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd> | Drag over any text on screen and copy it, with offline OCR tuned for screen text, keeping code indentation |
 | **Draw on Screen** | <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> | Draw over the live screen (a meeting, a video) with pen (stylus pressure), highlighter and eraser; press the shortcut again to use your apps while the drawing stays; copy or save |
-| **Copy & Paste Feedback** | always on | A brief, subtle animation over what you copy and where you paste, so you know it worked (GNOME) |
+| **Voice Typing** | <kbd>Super</kbd>+<kbd>Space</kbd> | Click into any text box, press the shortcut and speak: your words are typed there. Speech recognition (Moonshine) runs on this computer, with background-noise filtering; it stops by itself when you pause. Download a model once in Kairo → Voice Typing (32 or 67 MB) |
 | **Screen Time** | from the hub (off until you turn it on) | Which apps you used today and over the last 7 days. Only app ids, never window titles; idle time isn't counted; stays on this computer, with per-app opt-out and one-click clear (GNOME) |
 | **Idle Screen** | after a few idle minutes (off until you turn it on) | A calm animated screen when you step away, in five styles: drifting clock, your text in 3D, aurora lights, bouncing logo, or your photos; never over videos, music or fullscreen games; any input ends it and the first key still reaches your app (GNOME) |
 | **Quick Launcher** | <kbd>Super</kbd>+<kbd>R</kbd> | One box for apps, files and folders in your home folder, sums (`12*4`), commands (`> htop` runs in a terminal) and a web search |
@@ -34,8 +34,8 @@ you ask for it, as with the Notch's speed test.
 Every shortcut can be changed in the hub, which checks it against GNOME's
 shortcuts and your own.
 
-Copy & Paste Feedback, Draw on Screen, the Kairo Notch, App Manager, Screen
-Time and the Idle Screen are Kairo originals: utilities PowerToys doesn't have. Design notes,
+Voice Typing, Draw on Screen, the Kairo Notch, App Manager, Screen Time and
+the Idle Screen are Kairo originals: utilities PowerToys doesn't have. Design notes,
 feasibility and risks are in [docs/PLAN.md](docs/PLAN.md).
 
 ## Install
@@ -52,6 +52,7 @@ Then:
 2. Open **Kairo** from the app menu once; this registers the shortcuts.
 3. In Kairo → **Clipboard Manager**, turn the GNOME extension on.
 4. Optionally, turn on the **Kairo Notch** in Kairo → Utilities.
+5. For **Voice Typing**, download a voice model in Kairo → Voice Typing.
 
 After an update that changes the extension, log out and back in again.
 
@@ -92,7 +93,7 @@ tested on **Ubuntu 24.04 with GNOME 46**; other desktops are on the roadmap.
 
 | Part | Role |
 |---|---|
-| `kairod` | Small background service (no GUI toolkit, ~3 MB RAM): D-Bus API, clipboard history |
+| `kairod` | Small background service (no GUI toolkit, ~5 MB RAM): D-Bus API, clipboard history |
 | `kairo-ui` | GTK 4 / libadwaita process for the hub, pickers and overlays; stays warm a few minutes after use, then exits |
 | `kairo-ocr` | OCR worker (PP-OCRv5 on ONNX Runtime), started per extraction so its memory is freed afterwards |
 | `kairo` | Command line: `kairo trigger`, `kairo doctor` |
@@ -103,10 +104,11 @@ in `~/.local/share/kairo/`.
 
 ## Privacy
 
-- OCR, clipboard history, notes and every other feature run entirely on your
-  machine. The one exception is the Notch's speed test, which contacts
-  Cloudflare's speed-test servers only when you press Start, and sends only
-  test data.
+- OCR, voice typing, clipboard history, notes and every other feature run
+  entirely on your machine; what you say is never recorded to disk or sent
+  anywhere. Two things use the internet, only when you ask: the Notch's speed
+  test (Cloudflare's speed-test servers, test data only) and downloading a
+  voice model (from Hugging Face, checked against a pinned checksum).
 - Clipboard history skips copies that password managers mark as secret, and
   apps you list in the ignore list.
 - The GNOME extension only answers Kairo itself; other programs can't use it

@@ -37,6 +37,9 @@ thread_local! {
     static LAST_TAB: Cell<usize> = const { Cell::new(0) };
     /// A file chooser of ours is open: losing focus to it isn't leaving.
     static CHOOSING: Cell<bool> = const { Cell::new(false) };
+    /// Pinned: stays open when you click elsewhere, until unpinned, closed
+    /// with the button or Esc, or the Notch is clicked again.
+    static PINNED: Cell<bool> = const { Cell::new(false) };
 }
 
 /// Keeps the panel open while a dialog of its own (a file chooser) has focus.
@@ -94,6 +97,19 @@ pub fn present(app: &adw::Application) {
     header.append(&subtitle);
     header.append(&gtk::Box::builder().hexpand(true).build());
     header.append(&battery);
+    let pin = gtk::ToggleButton::builder()
+        .icon_name("view-pin-symbolic")
+        .active(PINNED.get())
+        .valign(gtk::Align::Center)
+        .css_classes(["notch-icon-button"])
+        .build();
+    let tip = |pinned: bool| if pinned { "Unpin: close when I click elsewhere" } else { "Pin: stay open when I click elsewhere" };
+    pin.set_tooltip_text(Some(tip(PINNED.get())));
+    pin.connect_toggled(move |pin| {
+        PINNED.set(pin.is_active());
+        pin.set_tooltip_text(Some(tip(pin.is_active())));
+    });
+    header.append(&pin);
     header.append(&close);
     every(&header, Duration::from_secs(30), move || match kairo_notch::system::battery() {
         Some(b) => {
@@ -184,7 +200,7 @@ fn close_when_left(window: &adw::ApplicationWindow) {
     let weak = window.downgrade();
     glib::timeout_add_local(Duration::from_millis(150), move || {
         let Some(window) = weak.upgrade() else { return glib::ControlFlow::Break };
-        if window.is_active() {
+        if window.is_active() || PINNED.get() {
             return glib::ControlFlow::Break;
         }
         if CHOOSING.get() || has_open_popover(window.upcast_ref()) {

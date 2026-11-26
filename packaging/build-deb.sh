@@ -29,11 +29,15 @@ check "$MODELS/rec-en/inference.onnx" "$REC_SHA"
 check "$MODELS/det/inference.yml"
 check "$MODELS/rec-en/inference.yml"
 
-cargo build --release --workspace --bins
+cargo build --release --workspace --bins --exclude kairo-voice
+# Its own run: one build merges features across crates, which would link
+# the speech engine (ONNX Runtime) into kairo-ui too.
+cargo build --release -p kairo-voice
 
 rm -rf "$STAGE"
 install -Dm755 -t "$STAGE/usr/bin" \
-    target/release/kairo target/release/kairod target/release/kairo-ui target/release/kairo-ocr
+    target/release/kairo target/release/kairod target/release/kairo-ui target/release/kairo-ocr \
+    target/release/kairo-voice
 install -Dm644 packaging/kairod.service "$STAGE/usr/lib/systemd/user/kairod.service"
 install -Dm644 packaging/dev.kairo.Daemon.service \
     "$STAGE/usr/share/dbus-1/services/dev.kairo.Daemon.service"
@@ -56,7 +60,13 @@ OCR models (/usr/share/kairo/models): PP-OCRv5_mobile_det and
 en_PP-OCRv5_mobile_rec by PaddlePaddle, Apache License 2.0,
 https://huggingface.co/PaddlePaddle
 
-ONNX Runtime (linked into /usr/bin/kairo-ocr): Microsoft, MIT License.
+ONNX Runtime (linked into /usr/bin/kairo-ocr and kairo-voice): Microsoft,
+MIT License.
+
+Voice Typing models, downloaded on request into ~/.local/share/kairo/models:
+Moonshine Tiny and Base by Useful Sensors, MIT License,
+https://huggingface.co/onnx-community. Noise suppression: nnnoiseless, a
+port of Xiph's RNNoise, BSD 3-Clause License.
 COPYRIGHT
 
 # Library dependencies, from what the binaries actually link.
@@ -77,15 +87,15 @@ Architecture: $ARCH
 Maintainer: $MAINTAINER
 Installed-Size: $SIZE
 Depends: $DEPENDS
-Recommends: gnome-shell (>= 46), xdg-desktop-portal-gnome | xdg-desktop-portal-backend
+Recommends: gnome-shell (>= 46), xdg-desktop-portal-gnome | xdg-desktop-portal-backend, pipewire-bin
 Section: utils
 Priority: optional
 Homepage: https://github.com/Phoenix1531/Kairo
 Description: The Linux power toolkit
  A lightweight, powerful companion that helps you do more on Linux:
  a color picker, emoji picker, clipboard history, screen text extraction,
- quick launcher, bulk rename, screen time, drawing on screen and the
- Kairo Notch, each a shortcut away, with one settings hub.
+ offline voice typing, quick launcher, bulk rename, screen time, drawing on
+ screen and the Kairo Notch, each a shortcut away, with one settings hub.
  .
  On GNOME, clipboard history, pasting and flash-free capture use the
  bundled Kairo Shell extension; log out and back in after installing.

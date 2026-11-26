@@ -264,10 +264,11 @@ as earlier ones land.
 | # | Utility | One line | New capability | Difficulty |
 |---|---|---|---|---|
 | 1 | Unified App Manager | Every installed app across apt, snap, Flatpak, AppImage and `/opt`, with true size including user data, and orphaned data from apps removed long ago | none (filesystem + package DBs) | Large, low platform risk |
-| 2 | Copy & Paste Feedback | A brief, subtle animation on copy and at the caret on paste | AT-SPI2 caret, Shell-extension drawing | Medium |
+| 2 | Copy & Paste Feedback (**shelved**) | A brief, subtle animation on copy and at the caret on paste | AT-SPI2 caret, Shell-extension drawing | Medium |
 | 3 | Draw on Screen | Annotate over the screen with pen, stylus pressure, undo | Live overlay (freeze mode needs none) | Medium (freeze) / large (live) |
 | 4 | Animated Idle Screen | A modern, smart screensaver that steps aside for media and the lock screen | Idle detection, live overlay | Medium |
 | 5 | Screen Time | Local, private statistics of which apps had focus, and for how long | Focused app, idle detection | Medium |
+| 6 | Voice Typing | Speak into any text box; offline speech-to-text with noise filtering | Microphone, input injection (shared with the pickers) | Large |
 
 #### 1. Unified App Manager
 - **What:** one view of every application however it was installed (apt,
@@ -345,6 +346,11 @@ as earlier ones land.
     cold on the dev box, dominated by npm's cache).
 
 #### 2. Copy & Paste Feedback
+- **Shelved** (November 2026) for Voice Typing. The code stays: the
+  `paste-feedback` id still loads from existing config files, but the hub
+  hides it (`UtilityId::is_shelved`) and kairod reports its animations off,
+  so the extension draws nothing. Unshelving is removing it from
+  `is_shelved`.
 - **What:** a brief animation when you copy (lift and shrink) and when you
   paste (scale and fade at the insertion point).
 - **Why:** copy and paste is among the most repeated actions on a computer
@@ -501,6 +507,30 @@ as earlier ones land.
 
 ---
 
+
+#### 6. Voice Typing
+- **What:** put the cursor in any text box, press <kbd>Super</kbd>+<kbd>Space</kbd> (taken
+  over from GNOME's layout switching, which keeps its Keyboard key)
+  and speak; a pill at the bottom of the screen shows the mic level, and
+  the words are typed where you were. Stops on a pause, Enter, Done or the
+  shortcut again; Esc cancels.
+- **How:** `kairo-voice` (worker, one run per dictation) records the
+  default microphone with PipeWire's `pw-record` (48 kHz mono float, no
+  audio library to build against), removes DC offset, runs RNNoise
+  (`nnnoiseless`) for per-10 ms speech probability, which drives the
+  end-of-speech detection and trims silence, and downsamples to 16 kHz.
+  Moonshine (Tiny or Base, quantized ONNX, MIT) on the ONNX Runtime the OCR
+  already ships transcribes: encoder once, greedy decoder with KV cache,
+  ≤30 s chunks cut at the quietest point. The model loads while you speak.
+  Text goes in through the pickers' clipboard + Ctrl+V path.
+- **Noise:** fully denoised audio cost Moonshine accuracy on noisy speech
+  (0 dB SNR: "fellow Americans" became "fellow nurse"), so the model hears
+  30% RNNoise output and 70% raw; detection always uses RNNoise.
+- **Models:** downloaded in the hub from Hugging Face at a pinned revision,
+  each file SHA-256 checked before it's renamed into place, into
+  `~/.local/share/kairo/models/moonshine-<size>`. None ship in the `.deb`.
+- **Limits:** English only (Moonshine); text appears after you stop, not
+  word by word; the clipboard keeps the dictated text.
 ## 5. Quality & performance budgets
 
 Enforced in CI, not aspirational:

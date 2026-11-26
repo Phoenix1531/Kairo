@@ -1167,3 +1167,37 @@ levelbar.notch-bar > trough > block.filled {
 .notch-todo > button:focus-visible {
   opacity: 1;
 }
+
+/* Voice Typing: a small dark pill while you speak. */
+window.voice-popup {
+  border-radius: 28px;
+  background-color: #0B0D11;
+}
+
+.voice-mic {
+  min-width: 40px;
+  min-height: 40px;
+  border-radius: 999px;
+  background-color: alpha(@iris, 0.16);
+}
+
+.voice-status {
+  font-weight: 700;
+}
+
+button.voice-done {
+  padding: 6px 18px;
+  border-radius: 999px;
+  background-color: @mist;
+  color: #0B0D11;
+  font-weight: 700;
+}
+
+button.voice-done:hover {
+  background-color: white;
+}
+
+button.voice-done:disabled {
+  background-color: alpha(@mist, 0.15);
+  color: alpha(@mist, 0.5);
+}

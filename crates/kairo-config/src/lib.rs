@@ -48,6 +48,27 @@ pub struct Config {
     #[serde(rename = "idle-screen")]
     pub idle_screen: IdleScreenConfig,
     pub notch: NotchConfig,
+    #[serde(rename = "voice-typing")]
+    pub voice_typing: VoiceTypingConfig,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct VoiceTypingConfig {
+    /// The Moonshine model: `tiny` or `base`.
+    pub model: String,
+    /// Softens background noise before the model hears it.
+    pub noise_suppression: bool,
+    /// Stops listening after a pause, instead of waiting for the shortcut.
+    pub auto_stop: bool,
+    /// Type the text into the app you were in; off just copies it.
+    pub paste: bool,
+}
+
+impl Default for VoiceTypingConfig {
+    fn default() -> Self {
+        Self { model: "base".into(), noise_suppression: true, auto_stop: true, paste: true }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -322,6 +343,7 @@ impl Default for Config {
             screen_time: ScreenTimeConfig::default(),
             idle_screen: IdleScreenConfig::default(),
             notch: NotchConfig::default(),
+            voice_typing: VoiceTypingConfig::default(),
         }
     }
 }
@@ -349,7 +371,8 @@ impl UtilityConfig {
             // Screen Time records what you do, the Idle Screen takes over
             // the screen and the Notch replaces the clock: all wait to be
             // asked.
-            enabled: !matches!(id, UtilityId::ScreenTime | UtilityId::IdleScreen | UtilityId::Notch),
+            // Shelved utilities are off.
+            enabled: !matches!(id, UtilityId::ScreenTime | UtilityId::IdleScreen | UtilityId::Notch) && !id.is_shelved(),
             shortcut: Self::default_shortcut(id).map(str::to_owned),
         }
     }
@@ -366,6 +389,9 @@ impl UtilityConfig {
             UtilityId::Draw => Some("<Super><Shift>d"),
             // Like Windows' Win+R "Run"; GNOME leaves it free.
             UtilityId::QuickLauncher => Some("<Super>r"),
+            // Taken from GNOME's layout switching, which keeps its
+            // Keyboard key (see kairo-ui's shortcuts::TAKEN_OVER).
+            UtilityId::VoiceTyping => Some("<Super>space"),
             UtilityId::AppManager | UtilityId::ScreenTime | UtilityId::IdleScreen | UtilityId::PowerRename | UtilityId::Notch => None,
         }
     }
@@ -586,6 +612,20 @@ fn data_path(name: &str) -> Result<PathBuf, ConfigError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn older_configs_load_with_voice_typing_defaults() {
+        // Written before Voice Typing, with Copy & Paste Feedback on.
+        let old = "[utilities.paste-feedback]\nenabled = true\n\n[paste-feedback]\ncopy = true\n";
+        let config: Config = toml::from_str(old).unwrap();
+        assert!(config.utility(UtilityId::PasteFeedback).enabled);
+        let voice = config.utility(UtilityId::VoiceTyping);
+        assert!(voice.enabled);
+        assert_eq!(voice.shortcut.as_deref(), Some("<Super>space"));
+        assert_eq!(config.voice_typing, VoiceTypingConfig::default());
+        // New installs start with the shelved utility off.
+        assert!(!Config::default().utility(UtilityId::PasteFeedback).enabled);
+    }
 
     #[test]
     fn update_leaves_an_unreadable_file_alone() {
