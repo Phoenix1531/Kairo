@@ -36,10 +36,14 @@ fn hero() -> gtk::Overlay {
         .spacing(2)
         .build();
     titles.append(&widgets::label("Kairo", &["hero-title"]));
-    titles.append(&widgets::label(
+    // Wraps short of the banner's art, which fills the right half.
+    let tagline = widgets::label(
         "The Linux power toolkit. A lightweight companion that helps you do more.",
         &["hero-tagline"],
-    ));
+    );
+    tagline.set_wrap(true);
+    tagline.set_max_width_chars(36);
+    titles.append(&tagline);
 
     let content = gtk::Box::builder()
         .spacing(18)

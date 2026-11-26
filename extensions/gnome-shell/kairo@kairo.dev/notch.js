@@ -5,6 +5,8 @@
 
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
+import GObject from 'gi://GObject';
+import Shell from 'gi://Shell';
 import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
@@ -31,12 +33,21 @@ export class Notch {
         this._time = new St.Label({y_align: Clutter.ActorAlign.CENTER, style: 'font-weight: bold;'});
         this._activity = new St.Label({y_align: Clutter.ActorAlign.CENTER, visible: false, style: 'max-width: 260px; color: rgba(217, 222, 232, 0.8);'});
         this._activity.clutter_text.ellipsize = 3; // Pango.EllipsizeMode.END
+        this._paused = new St.Icon({icon_name: 'media-playback-pause-symbolic', icon_size: 12, y_align: Clutter.ActorAlign.CENTER, visible: false, style: 'color: rgba(217, 222, 232, 0.8);'});
+        // Privacy: what GNOME's own indicators show, in the notch too.
+        this._mic = new St.Icon({icon_name: 'audio-input-microphone-symbolic', icon_size: 14, y_align: Clutter.ActorAlign.CENTER, visible: false, style: 'color: #F5A524;'});
+        this._camera = new St.Icon({icon_name: 'camera-web-symbolic', icon_size: 14, y_align: Clutter.ActorAlign.CENTER, visible: false, style: 'color: #3DD68C;'});
+        this._cameraMonitor = new Shell.CameraMonitor();
+        this._cameraMonitor.bind_property('cameras-in-use', this._camera, 'visible', GObject.BindingFlags.SYNC_CREATE);
+        // GNOME shows its microphone icon only while an app records.
+        const micIndicator = Main.panel.statusArea.quickSettings?._volumeInput?._indicator;
+        this._micBinding = micIndicator?.bind_property('visible', this._mic, 'visible', GObject.BindingFlags.SYNC_CREATE);
         this.actor = new St.BoxLayout({
             style: 'background-color: #0B0D11; border: 1px solid rgba(217, 222, 232, 0.10); ' +
                 'border-radius: 999px; padding: 2px 14px; spacing: 8px; color: #D9DEE8;',
             y_align: Clutter.ActorAlign.CENTER,
         });
-        for (const child of [this._dot, this._icon, this._time, this._activity])
+        for (const child of [this._dot, this._icon, this._time, this._activity, this._paused, this._mic, this._camera])
             this.actor.add_child(child);
 
         this._clock.get_parent().insert_child_above(this.actor, this._clock);
@@ -58,6 +69,8 @@ export class Notch {
 
     destroy() {
         this._players.destroy();
+        this._micBinding?.unbind();
+        this._cameraMonitor = null;
         if (this._tickId)
             GLib.source_remove(this._tickId);
         this._dateMenu.disconnect(this._eventId);
@@ -85,7 +98,7 @@ export class Notch {
         this._time.text = this._clock.text;
         const p = this._pomodoro;
         const song = this._players.playing();
-        this._dot.visible = this._icon.visible = this._activity.visible = false;
+        this._dot.visible = this._icon.visible = this._activity.visible = this._paused.visible = false;
         if (p?.started) {
             const ms = p.running ? Math.max(0, p.endsAt - Date.now()) : p.left;
             const secs = Math.ceil(ms / 1000);
@@ -93,8 +106,9 @@ export class Notch {
             this._dot.set_style(`width: 8px; height: 8px; border-radius: 4px; background-color: ${PHASE_COLORS[p.phase]};` +
                 (p.running ? '' : ' opacity: 0.5;'));
             this._dot.visible = true;
-            this._activity.text = p.running ? text : `${text} · paused`;
+            this._activity.text = text;
             this._activity.visible = true;
+            this._paused.visible = !p.running;
         } else if (song) {
             this._icon.icon_name = 'audio-x-generic-symbolic';
             this._icon.visible = true;

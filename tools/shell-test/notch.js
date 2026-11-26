@@ -97,10 +97,19 @@ export default class Driver extends Extension {
         const m = Main.layoutManager.primaryMonitor;
         console.log(`KAIROTEST check panel=${f.x},${f.y} ${f.width}x${f.height} centered=${Math.abs(f.x + f.width / 2 - (m.x + m.width / 2)) <= 2} below-bar=${f.y >= Main.panel.height} focused=${global.display.focus_window === panel} focus=${global.display.focus_window?.get_wm_class()}/${global.display.focus_window?.get_title()}`);
         await this._shot('notch-panel');
+        const inDock = Shell.AppSystem.get_default().get_running().some(a => a.get_windows().includes(panel));
+        console.log(`KAIROTEST check notch-in-dock=${inDock}`);
 
         this._daemon('PomodoroToggle');
         await sleep(2500);
         await this._shot('notch-pomodoro');
+        // Paused shows a pause icon, not the word.
+        this._daemon('PomodoroToggle');
+        await sleep(1500);
+        await this._shot('notch-paused');
+        console.log(`KAIROTEST check mic-indicator-found=${Boolean(Main.panel.statusArea.quickSettings?._volumeInput?._indicator)}`);
+        this._daemon('PomodoroToggle');
+        await sleep(500);
         // Ending focus starts a break, with a notification.
         this._daemon('PomodoroSkip');
         await sleep(2000);
