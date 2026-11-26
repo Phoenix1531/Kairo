@@ -117,3 +117,13 @@ pub fn support_detail(support: Support) -> String {
         Support::Unsupported(why) => format!("Not possible here: {why}"),
     }
 }
+
+/// Makes `window` a popup: it closes when another window takes focus, so the
+/// shortcut always brings it back on top instead of it sinking behind.
+pub fn close_on_focus_loss(window: &impl IsA<gtk::Window>) {
+    window.connect_is_active_notify(|window| {
+        if !window.is_active() {
+            window.close();
+        }
+    });
+}

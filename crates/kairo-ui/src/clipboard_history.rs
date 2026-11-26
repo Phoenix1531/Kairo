@@ -137,6 +137,7 @@ pub fn present(app: &adw::Application) {
     });
     history.connect(&factory);
     history.refresh();
+    crate::widgets::close_on_focus_loss(&window);
     window.present();
     history.search.grab_focus();
     history.explain_if_empty();

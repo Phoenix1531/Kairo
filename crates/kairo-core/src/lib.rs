@@ -23,10 +23,13 @@ pub enum UtilityId {
     AppManager,
     ScreenTime,
     IdleScreen,
+    QuickLauncher,
+    PowerRename,
+    Notch,
 }
 
 impl UtilityId {
-    pub const ALL: [UtilityId; 9] = [
+    pub const ALL: [UtilityId; 12] = [
         UtilityId::ColorPicker,
         UtilityId::EmojiPicker,
         UtilityId::Clipboard,
@@ -36,6 +39,9 @@ impl UtilityId {
         UtilityId::AppManager,
         UtilityId::ScreenTime,
         UtilityId::IdleScreen,
+        UtilityId::QuickLauncher,
+        UtilityId::PowerRename,
+        UtilityId::Notch,
     ];
 
     pub fn as_str(self) -> &'static str {
@@ -49,6 +55,9 @@ impl UtilityId {
             UtilityId::AppManager => "app-manager",
             UtilityId::ScreenTime => "screen-time",
             UtilityId::IdleScreen => "idle-screen",
+            UtilityId::QuickLauncher => "quick-launcher",
+            UtilityId::PowerRename => "power-rename",
+            UtilityId::Notch => "notch",
         }
     }
 
@@ -63,6 +72,9 @@ impl UtilityId {
             UtilityId::AppManager => "App Manager",
             UtilityId::ScreenTime => "Screen Time",
             UtilityId::IdleScreen => "Idle Screen",
+            UtilityId::QuickLauncher => "Quick Launcher",
+            UtilityId::PowerRename => "Power Rename",
+            UtilityId::Notch => "Notch",
         }
     }
 
@@ -81,6 +93,11 @@ impl UtilityId {
             }
             UtilityId::ScreenTime => "Which apps you use and for how long, kept only on this computer",
             UtilityId::IdleScreen => "A calm animated screen when you step away; never over videos, music or games",
+            UtilityId::QuickLauncher => "Open apps, files and folders, do sums and run commands from one box",
+            UtilityId::PowerRename => "Rename many files at once with search and replace, patterns and numbering",
+            UtilityId::Notch => {
+                "The clock becomes a notch: notes, Pomodoro, music, system, speed test and file converter a click away"
+            }
         }
     }
 
@@ -96,6 +113,8 @@ impl UtilityId {
             UtilityId::AppManager => &[],
             UtilityId::ScreenTime => &[Capability::FocusTracking],
             UtilityId::IdleScreen => &[Capability::ScreenEffects],
+            UtilityId::QuickLauncher | UtilityId::PowerRename => &[],
+            UtilityId::Notch => &[Capability::ScreenEffects],
         }
     }
 

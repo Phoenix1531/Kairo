@@ -1,4 +1,4 @@
-//! UI-side metadata for utilities: icons, categories, planned entries and
+//! UI-side metadata for utilities: icons, categories and
 //! shortcut formatting. Behavioural data lives in `kairo_core`.
 
 use kairo_core::{Capability, UtilityId};
@@ -55,6 +55,9 @@ pub fn icon(id: UtilityId) -> &'static str {
         UtilityId::AppManager => "kairo-app-manager",
         UtilityId::ScreenTime => "kairo-screen-time",
         UtilityId::IdleScreen => "kairo-idle-screen",
+        UtilityId::QuickLauncher => "kairo-launcher",
+        UtilityId::PowerRename => "kairo-power-rename",
+        UtilityId::Notch => "kairo-notch",
     }
 }
 
@@ -67,6 +70,8 @@ pub fn category(id: UtilityId) -> Category {
         | UtilityId::PasteFeedback
         | UtilityId::Draw => Category::Productivity,
         UtilityId::AppManager | UtilityId::ScreenTime | UtilityId::IdleScreen => Category::System,
+        UtilityId::QuickLauncher | UtilityId::Notch => Category::Productivity,
+        UtilityId::PowerRename => Category::Files,
     }
 }
 
@@ -80,40 +85,15 @@ pub fn optional_capabilities(id: UtilityId) -> &'static [Capability] {
         | UtilityId::Draw
         | UtilityId::AppManager
         | UtilityId::ScreenTime
-        | UtilityId::IdleScreen => &[],
+        | UtilityId::IdleScreen
+        | UtilityId::QuickLauncher
+        | UtilityId::PowerRename
+        | UtilityId::Notch => &[],
     }
 }
 
-/// A V2 utility shown in the catalog so users can see what is coming.
-pub struct Planned {
-    pub name: &'static str,
-    pub description: &'static str,
-    pub icon: &'static str,
-    pub category: Category,
-}
-
-/// V2 (PowerToys favourites), then Kairo originals (docs/PLAN.md §4), in the
-/// order they are planned.
-pub const PLANNED: [Planned; 3] = [
-    Planned {
-        name: "Quick Launcher",
-        description: "Launch apps, files and commands",
-        icon: "kairo-launcher",
-        category: Category::Productivity,
-    },
-    Planned {
-        name: "Screen Ruler",
-        description: "Measure distances and bounds on screen",
-        icon: "kairo-screen-ruler",
-        category: Category::Design,
-    },
-    Planned {
-        name: "Power Rename",
-        description: "Bulk rename files with search, replace and regex",
-        icon: "kairo-power-rename",
-        category: Category::Files,
-    },
-];
+/// How the Super key is shown.
+pub const SUPER: &str = "⊞ Win";
 
 /// Turns a GTK accelerator such as `<Super><Shift>c` into `Super + Shift + C`.
 pub fn format_accel(accel: &str) -> String {
@@ -123,13 +103,15 @@ pub fn format_accel(accel: &str) -> String {
         let Some(end) = stripped.find('>') else { break };
         parts.push(match &stripped[..end] {
             "Control" | "Primary" | "Ctrl" => "Ctrl".to_owned(),
+            // Keyboards print the Windows logo on it, not "Super".
+            "Super" => SUPER.to_owned(),
             other => other.to_owned(),
         });
         rest = &stripped[end + 1..];
     }
     // One order however the accelerator was written (GTK writes <Shift>
     // before <Super>; the defaults are written the other way round).
-    const ORDER: [&str; 4] = ["Super", "Ctrl", "Alt", "Shift"];
+    const ORDER: [&str; 4] = [SUPER, "Ctrl", "Alt", "Shift"];
     parts.sort_by_key(|p| ORDER.iter().position(|o| o == p).unwrap_or(ORDER.len()));
     let key = match rest {
         "period" => ".".to_owned(),
@@ -148,17 +130,16 @@ mod tests {
 
     #[test]
     fn formats_accelerators() {
-        assert_eq!(format_accel("<Super><Shift>c"), "Super + Shift + C");
+        assert_eq!(format_accel("<Super><Shift>c"), "⊞ Win + Shift + C");
         assert_eq!(format_accel("<Control>period"), "Ctrl + .");
         assert_eq!(format_accel("<Primary>F5"), "Ctrl + F5");
-        assert_eq!(format_accel("<Shift><Super>t"), "Super + Shift + T");
+        assert_eq!(format_accel("<Shift><Super>t"), "⊞ Win + Shift + T");
     }
 
     #[test]
     fn every_category_but_all_is_used() {
         for cat in Category::ALL.into_iter().skip(1) {
-            let used = UtilityId::ALL.into_iter().any(|id| category(id) == cat)
-                || PLANNED.iter().any(|p| p.category == cat);
+            let used = UtilityId::ALL.into_iter().any(|id| category(id) == cat);
             assert!(used, "{cat:?} has no entries");
         }
     }

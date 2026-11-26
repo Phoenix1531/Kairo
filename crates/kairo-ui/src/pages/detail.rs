@@ -65,6 +65,23 @@ fn content(shell: &Rc<Shell>, id: UtilityId) -> gtk::ScrolledWindow {
         UtilityId::AppManager => body.append(&app_manager_options(shell)),
         UtilityId::ScreenTime => body.append(&screen_time_options(shell)),
         UtilityId::IdleScreen => body.append(&idle_screen_options(shell)),
+        UtilityId::QuickLauncher => body.append(&open_group(
+            shell,
+            id,
+            "Apps, files and folders in your home folder, sums like 12*4, \
+             commands after > and a web search",
+        )),
+        UtilityId::PowerRename => body.append(&open_group(
+            shell,
+            id,
+            "Also in Files: select files, right-click, Scripts → Rename with Kairo",
+        )),
+        UtilityId::Notch => body.append(&open_group(
+            shell,
+            id,
+            "Or click the Notch in the top bar. Right-click it (or press ⊞ Win + M) for \
+             GNOME's calendar and notifications",
+        )),
     }
     if id.is_launchable() {
         body.append(&shortcut(shell, id));
@@ -349,6 +366,26 @@ fn app_manager_options(shell: &Rc<Shell>) -> adw::PreferencesGroup {
     open.connect_activated(move |_| {
         if let Some(shell) = weak.upgrade() {
             shell.trigger(UtilityId::AppManager);
+        }
+    });
+    group.add(&open);
+    group
+}
+
+/// A General group with one row that opens `id`.
+fn open_group(shell: &Rc<Shell>, id: UtilityId, subtitle: &str) -> adw::PreferencesGroup {
+    let group = adw::PreferencesGroup::builder().title("General").build();
+    let open = adw::ActionRow::builder()
+        .title(format!("Open {}", id.display_name()))
+        .subtitle(subtitle)
+        .activatable(true)
+        .build();
+    open.add_prefix(&widgets::icon(catalog::icon(id), 22));
+    open.add_suffix(&gtk::Image::from_icon_name("go-next-symbolic"));
+    let weak = shell.weak();
+    open.connect_activated(move |_| {
+        if let Some(shell) = weak.upgrade() {
+            shell.trigger(id);
         }
     });
     group.add(&open);

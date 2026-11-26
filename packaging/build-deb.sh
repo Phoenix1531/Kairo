@@ -81,10 +81,11 @@ Recommends: gnome-shell (>= 46), xdg-desktop-portal-gnome | xdg-desktop-portal-b
 Section: utils
 Priority: optional
 Homepage: https://github.com/Phoenix1531/Kairo
-Description: Desktop utilities for Linux, in the spirit of PowerToys
- Kairo adds a color picker, an emoji and symbol picker, a searchable
- clipboard history and a screen text extractor (offline OCR), each on a
- global shortcut, with a settings hub.
+Description: The Linux power toolkit
+ A lightweight, powerful companion that helps you do more on Linux:
+ a color picker, emoji picker, clipboard history, screen text extraction,
+ quick launcher, bulk rename, screen time, drawing on screen and the
+ Kairo Notch, each a shortcut away, with one settings hub.
  .
  On GNOME, clipboard history, pasting and flash-free capture use the
  bundled Kairo Shell extension; log out and back in after installing.

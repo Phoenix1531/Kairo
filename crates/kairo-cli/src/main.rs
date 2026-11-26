@@ -14,7 +14,7 @@ use kairo_platform::{Portals, Session};
 #[command(
     name = "kairo",
     version,
-    about = "Powerful utilities. Zero compromise."
+    about = "The Linux power toolkit: a lightweight, powerful companion that helps you do more on Linux."
 )]
 struct Cli {
     #[command(subcommand)]

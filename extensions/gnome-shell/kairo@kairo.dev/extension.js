@@ -17,7 +17,10 @@
 //   property;
 // - serves dev.kairo.Shell1.RegisterOverlayGroup and SetOverlayPassThrough for
 //   Draw on Screen; overlay.js keeps the overlay's windows placed, stacked
-//   and click-through as needed (Wayland apps can't do that themselves).
+//   and click-through as needed (Wayland apps can't do that themselves);
+// - centers the Quick Launcher on the screen in use, and puts the Notch's
+//   panel under the top bar (placement.js);
+// - replaces the clock with the Notch when it's on (notch.js, mpris.js).
 //
 // dev.kairo.Shell1 only answers kairo-ui: a silent screenshot or synthetic
 // keypress for any app on the session would undo protections GNOME has on
@@ -35,7 +38,9 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import {Feedback} from './feedback.js';
 import {IdleScreen} from './idle_screen.js';
+import {Notch} from './notch.js';
 import {OverlayManager} from './overlay.js';
+import {Placement} from './placement.js';
 import {ScreenTime} from './screen_time.js';
 
 const BUS_NAME = 'dev.kairo.Daemon';
@@ -111,6 +116,7 @@ export default class KairoExtension extends Extension {
         this._feedback = new Feedback();
         this._idleScreen = new IdleScreen();
         this._overlays = new OverlayManager();
+        this._placement = new Placement();
         this._screenTime = new ScreenTime((app, idleSecs) =>
             this._call('ScreenTimeFocus', new GLib.Variant('(su)', [app, idleSecs]), () => {}));
         // Settings come from kairod, now and whenever it (re)starts or
@@ -125,6 +131,10 @@ export default class KairoExtension extends Extension {
                     this._feedback.apply(changed.Feedback.deepUnpack());
                 if (changed.IdleScreen)
                     this._idleScreen.apply(changed.IdleScreen.deepUnpack());
+                if (changed.Notch)
+                    this._setNotch(changed.Notch.deepUnpack());
+                if (changed.Pomodoro)
+                    this._notch?.setPomodoro(changed.Pomodoro.deepUnpack());
             });
         this._daemonWatchId = Gio.bus_watch_name_on_connection(
             Gio.DBus.session, BUS_NAME, Gio.BusNameWatcherFlags.NONE,
@@ -156,6 +166,10 @@ export default class KairoExtension extends Extension {
         this._screenTime = null;
         this._overlays.destroy();
         this._overlays = null;
+        this._placement.destroy();
+        this._placement = null;
+        this._notch?.destroy();
+        this._notch = null;
         this._feedback = null;
         this._cancellable.cancel();
         Gio.bus_unown_name(this._nameId);
@@ -265,6 +279,25 @@ export default class KairoExtension extends Extension {
         this._call('org.freedesktop.DBus.Properties.Get',
             new GLib.Variant('(ss)', [INTERFACE, 'IdleScreen']),
             reply => this._idleScreen?.apply(reply.deepUnpack()[0].deepUnpack()));
+        this._call('org.freedesktop.DBus.Properties.Get',
+            new GLib.Variant('(ss)', [INTERFACE, 'Notch']),
+            reply => this._setNotch(reply.deepUnpack()[0].deepUnpack()));
+    }
+
+    // Shows or removes the Notch, following kairod's Notch property.
+    _setNotch(on) {
+        if (!this._cancellable || on === Boolean(this._notch))
+            return;
+        if (!on) {
+            this._notch.destroy();
+            this._notch = null;
+            return;
+        }
+        this._notch = new Notch(() =>
+            this._call('Trigger', new GLib.Variant('(ss)', ['notch', '']), () => {}));
+        this._call('org.freedesktop.DBus.Properties.Get',
+            new GLib.Variant('(ss)', [INTERFACE, 'Pomodoro']),
+            reply => this._notch?.setPomodoro(reply.deepUnpack()[0].deepUnpack()));
     }
 
     // The caller's pid if it is kairo-ui (judged by its executable), else 0

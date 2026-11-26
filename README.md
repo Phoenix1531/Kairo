@@ -1,13 +1,16 @@
 # Kairo
 
-**Powerful utilities. Zero compromise.**
+**The Linux power toolkit.**
+
+A lightweight, powerful companion that helps you do more on Linux.
 
 Kairo is a Linux-first productivity toolkit: everyday desktop utilities, each a
 shortcut away, with one settings hub. It started as a PowerToys alternative for
 Linux and goes further, with utilities built around what Linux in particular
 is missing.
 
-Everything runs locally. Nothing is sent anywhere, including OCR.
+Everything runs locally, OCR included. Nothing leaves your computer unless
+you ask for it, as with the Notch's speed test.
 
 ## Utilities
 
@@ -23,14 +26,12 @@ Everything runs locally. Nothing is sent anywhere, including OCR.
 | **Copy & Paste Feedback** | always on | A brief, subtle animation over what you copy and where you paste, so you know it worked (GNOME) |
 | **Screen Time** | from the hub (off until you turn it on) | Which apps you used today and over the last 7 days. Only app ids, never window titles; idle time isn't counted; stays on this computer, with per-app opt-out and one-click clear (GNOME) |
 | **Idle Screen** | after a few idle minutes (off until you turn it on) | A calm animated screen when you step away, in five styles: drifting clock, your text in 3D, aurora lights, bouncing logo, or your photos; never over videos, music or fullscreen games; any input ends it and the first key still reaches your app (GNOME) |
+| **Quick Launcher** | <kbd>Super</kbd>+<kbd>R</kbd> | One box for apps, files and folders in your home folder, sums (`12*4`), commands (`> htop` runs in a terminal) and a web search |
+| **Power Rename** | from the hub, or Files → right-click → Scripts | Rename many files at once: search and replace (or regex), case changes, numbering and dates, with a live preview that flags clashes; never overwrites a file, and the last batch can be undone |
 | **App Manager** | from the hub | Every app however it was installed (apt, snap, Flatpak, AppImage, `/opt`) with its true size including its data, plus what removed apps left behind; exact removal commands, and the Trash for your own files |
 
 Every shortcut can be changed in the hub, which checks it against GNOME's
 shortcuts and your own.
-
-### Coming next: PowerToys favourites
-
-Power Rename · Screen Ruler · Quick Launcher
 
 Copy & Paste Feedback, Draw on Screen, App Manager, Screen Time and the Idle
 Screen are Kairo originals: utilities PowerToys doesn't have. Design notes,

@@ -512,7 +512,7 @@ fn build_palette(session: &Rc<Session>, parent: &gtk::Window) -> Palette {
     let mode = gtk::ToggleButton::builder()
         .child(&mode_content)
         .tooltip_text(
-            "Switch between drawing and using your apps; the drawing stays (M, or Super+Shift+D from anywhere)",
+            "Switch between drawing and using your apps; the drawing stays (M, or ⊞ Win+Shift+D from anywhere)",
         )
         .css_classes(["draw-mode"])
         .can_focus(false)

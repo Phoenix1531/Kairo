@@ -49,6 +49,10 @@ enum Item {
     Runtimes(Source),
 }
 
+/// What the junk files list is, for people new to the idea.
+const JUNK_HINT: &str = "Files and settings left behind by apps you already removed. \
+     Deleting them frees space; they go to the Trash.";
+
 pub struct Manager {
     window: adw::ApplicationWindow,
     nav: adw::NavigationView,
@@ -390,7 +394,7 @@ impl Manager {
             (
                 Filter::Leftovers,
                 format_size(leftover_bytes),
-                format!("{} leftover{}", leftovers.len(), plural(leftovers.len())),
+                format!("{} junk file{}", leftovers.len(), plural(leftovers.len())),
             ),
             (Filter::Tools, format_size(tools), "Developer tools".to_owned()),
         ];
@@ -402,6 +406,9 @@ impl Manager {
                 .child(&content)
                 .css_classes(["kairo-card", "quick-action", "stat-card"])
                 .build();
+            if filter == Filter::Leftovers {
+                button.set_tooltip_text(Some(JUNK_HINT));
+            }
             let weak = Rc::downgrade(self);
             button.connect_clicked(move |_| {
                 if let Some(m) = weak.upgrade() {
@@ -426,7 +433,7 @@ impl Manager {
                 filters.push((Filter::Source(source), format!("{} {n}", source.label())));
             }
         }
-        filters.push((Filter::Leftovers, format!("Leftovers {}", self.visible_leftovers(scan).len())));
+        filters.push((Filter::Leftovers, format!("Junk files {}", self.visible_leftovers(scan).len())));
         if !scan.tools.is_empty() {
             filters.push((Filter::Tools, "Developer tools".to_owned()));
         }
@@ -441,6 +448,9 @@ impl Manager {
                 .active(filter == self.filter.get())
                 .css_classes(["filter-chip"])
                 .build();
+            if filter == Filter::Leftovers {
+                chip.set_tooltip_text(Some(JUNK_HINT));
+            }
             match &first {
                 Some(first) => chip.set_group(Some(first)),
                 None => first = Some(chip.clone()),
@@ -540,7 +550,7 @@ impl Manager {
         if items.is_empty() {
             let text = if self.search.text().is_empty() {
                 match self.filter.get() {
-                    Filter::Leftovers => "No leftovers found. Removed apps cleaned up after themselves.",
+                    Filter::Leftovers => "No junk files found. Removed apps cleaned up after themselves.",
                     _ => "Nothing here.",
                 }
             } else {
@@ -556,9 +566,9 @@ impl Manager {
         let hidden = scan.leftovers.iter().filter(|l| self.ignored.borrow().contains(&l.key)).count();
         if self.filter.get() == Filter::Leftovers && hidden > 0 {
             let label = if self.show_ignored.get() {
-                format!("Hide the {hidden} marked “Not a leftover”")
+                format!("Hide the {hidden} marked “Not junk”")
             } else {
-                format!("Show {hidden} marked “Not a leftover”")
+                format!("Show {hidden} marked “Not junk”")
             };
             let button = gtk::Button::builder()
                 .label(label)
@@ -600,9 +610,9 @@ impl Manager {
                 Item::Leftover(key) => {
                     let leftover = scan.leftovers.iter().find(|l| l.key == *key)?;
                     let pill = if self.ignored.borrow().contains(key) {
-                        Some(("Not a leftover", "tag-neutral"))
+                        Some(("Not junk", "tag-neutral"))
                     } else if leftover.reason.is_certain() {
-                        Some(("Leftover", "tag-leftover"))
+                        Some(("Junk", "tag-leftover"))
                     } else if recently(leftover.modified()) {
                         Some(("Used recently", "tag-neutral"))
                     } else {
@@ -691,6 +701,13 @@ impl Manager {
                 self.open_item.replace(None);
                 self.nav.pop_to_tag(ROOT_TAG);
             }
+        }
+    }
+
+    /// Leaves the open page for the list, as after removing something.
+    fn back_to_list(&self) {
+        if self.open_item.replace(None).is_some() {
+            self.nav.pop_to_tag(ROOT_TAG);
         }
     }
 
@@ -844,6 +861,7 @@ impl Manager {
             match process.exit_status() {
                 0 => {
                     m.toast(&format!("Removed {what}"));
+                    m.back_to_list();
                     m.rescan();
                 }
                 // pkexec: the password prompt was dismissed or failed.
@@ -950,7 +968,10 @@ impl Manager {
                 )),
                 Some((path, error)) => m.toast(&format!("Couldn't move {}: {error}", m.display_path(path))),
             }
+            m.back_to_list();
             m.rebuild();
+            // The list is current already; a scan catches what else changed.
+            m.rescan();
         });
     }
 

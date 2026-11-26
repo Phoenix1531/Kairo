@@ -37,7 +37,7 @@ fn hero() -> gtk::Overlay {
         .build();
     titles.append(&widgets::label("Kairo", &["hero-title"]));
     titles.append(&widgets::label(
-        "Powerful utilities. Zero compromise.",
+        "The Linux power toolkit. A lightweight companion that helps you do more.",
         &["hero-tagline"],
     ));
 

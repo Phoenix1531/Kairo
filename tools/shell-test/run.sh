@@ -39,6 +39,9 @@ if [ -z "${KAIRO_SHELL_TEST_INNER:-}" ]; then
         mkdir -p "$WORK/pictures"
         convert -size 640x400 gradient:'#5B9DF5'-'#F0506E' "$WORK/pictures/test.png" 2>/dev/null || true
     fi
+    if [ "$SCENARIO" = notch ]; then
+        printf '\n[utilities.notch]\nenabled = true\n' >>"$WORK/config/kairo/config.toml"
+    fi
     printf 'user-db:kairotest\n' >"$WORK/dconf-profile"
     # Set before the bus starts: services it activates (kairod) inherit the
     # bus's environment, and must use the test's data, not the user's.
@@ -68,6 +71,16 @@ for _ in $(seq 1 30); do
     sleep 1
 done
 
+# Services the bus starts from here on (kairod, and the kairo-ui it runs)
+# must reach this shell.
+dbus-update-activation-environment WAYLAND_DISPLAY=kairo-test-0 GDK_BACKEND=wayland
+# A kairod the extension already started has neither; the next call
+# starts a fresh one.
+for pid in $(pgrep -x kairod); do
+    tr '\0' '\n' <"/proc/$pid/environ" 2>/dev/null \
+        | grep -qxF "DBUS_SESSION_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS" && kill "$pid"
+done
+
 # The app the scenario works with. (GTK apps take ~25 s to start on a
 # fresh bus while a portal lookup times out; the drivers wait for them.)
 export WAYLAND_DISPLAY=kairo-test-0 GDK_BACKEND=wayland
@@ -76,6 +89,9 @@ case "$SCENARIO" in
     shortcut)
         KAIRO_NON_UNIQUE=1 KAIRO_HUB_PAGE=edit:clipboard \
             "$ROOT/target/debug/kairo-ui" >"$WORK/app.log" 2>&1 & ;;
+    launcher)
+        KAIRO_NON_UNIQUE=1 KAIRO_LAUNCHER_QUERY=te \
+            "$ROOT/target/debug/kairo-ui" --utility quick-launcher >"$WORK/app.log" 2>&1 & ;;
     draw)
         python3 -u "$HERE/live-app.py" >"$WORK/live-app.log" 2>&1 &
         GSK_RENDERER="${GSK_RENDERER:-}" KAIRO_NON_UNIQUE=1 KAIRO_DRAW_DEMO=1 \

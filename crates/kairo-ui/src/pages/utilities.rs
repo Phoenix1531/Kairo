@@ -1,4 +1,4 @@
-//! Utilities: every utility (and planned ones), filtered by the category
+//! Utilities: every utility, filtered by the category
 //! chips above the list or the sidebar search.
 
 use std::cell::{Cell, RefCell};
@@ -70,29 +70,6 @@ pub fn page(shell: &Rc<Shell>) -> UtilitiesPage {
             row,
             catalog::category(id),
             format!("{} {}", id.display_name(), id.description()).to_lowercase(),
-        ));
-    }
-    for planned in &catalog::PLANNED {
-        let row = adw::ActionRow::builder()
-            .title(planned.name)
-            .subtitle(planned.description)
-            // Plain text: "&" in a name would otherwise be invalid markup.
-            .use_markup(false)
-            .css_classes(["planned"])
-            .build();
-        row.add_prefix(&widgets::icon_tile(planned.icon, false));
-        row.add_suffix(
-            &gtk::Label::builder()
-                .label("Planned")
-                .valign(gtk::Align::Center)
-                .css_classes(["planned-pill"])
-                .build(),
-        );
-        list.append(&row);
-        rows.push((
-            row,
-            planned.category,
-            format!("{} {}", planned.name, planned.description).to_lowercase(),
         ));
     }
 

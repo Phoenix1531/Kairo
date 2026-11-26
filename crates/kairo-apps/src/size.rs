@@ -5,7 +5,6 @@ use std::fs;
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-use std::sync::atomic::{AtomicUsize, Ordering};
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Usage {
@@ -52,24 +51,100 @@ pub fn usage(path: &Path) -> Usage {
     usage
 }
 
-/// [`usage`] of many paths, spread over the CPU's cores.
+/// [`usage`] of many paths. The CPU's cores share out every folder's
+/// subfolders, so one huge tree (`~/.npm`) doesn't leave the rest waiting.
 pub fn usages(paths: &[PathBuf]) -> Vec<Usage> {
-    let results = Mutex::new(vec![Usage::default(); paths.len()]);
-    let next = AtomicUsize::new(0);
-    let threads = std::thread::available_parallelism().map_or(2, |n| n.get()).min(paths.len().max(1));
+    struct Work {
+        /// Folders to read: which path they count toward, the folder, and
+        /// that path's filesystem.
+        queue: Vec<(usize, PathBuf, u64)>,
+        /// Workers reading a folder, which may add more.
+        busy: usize,
+        results: Vec<Usage>,
+        links: HashSet<(usize, u64, u64)>,
+    }
+    let mut work = Work { queue: Vec::new(), busy: 0, results: vec![Usage::default(); paths.len()], links: HashSet::new() };
+    for (i, path) in paths.iter().enumerate() {
+        match fs::symlink_metadata(path) {
+            Ok(meta) => {
+                add(&mut work.results[i], &meta);
+                if meta.is_dir() {
+                    work.queue.push((i, path.clone(), meta.dev()));
+                }
+            }
+            Err(_) => work.results[i].partial = true,
+        }
+    }
+    fn add(usage: &mut Usage, meta: &fs::Metadata) {
+        usage.bytes += meta.blocks() * 512;
+        usage.modified = usage.modified.max(meta.mtime());
+    }
+
+    let work = Mutex::new(work);
+    let ready = std::sync::Condvar::new();
+    let threads = std::thread::available_parallelism().map_or(2, |n| n.get());
     std::thread::scope(|scope| {
         for _ in 0..threads {
             scope.spawn(|| {
+                let mut guard = work.lock().unwrap_or_else(|e| e.into_inner());
                 loop {
-                    let i = next.fetch_add(1, Ordering::Relaxed);
-                    let Some(path) = paths.get(i) else { break };
-                    let u = usage(path);
-                    results.lock().unwrap_or_else(|e| e.into_inner())[i] = u;
+                    let Some((i, dir, device)) = guard.queue.pop() else {
+                        if guard.busy == 0 {
+                            ready.notify_all();
+                            return;
+                        }
+                        guard = ready.wait(guard).unwrap_or_else(|e| e.into_inner());
+                        continue;
+                    };
+                    guard.busy += 1;
+                    drop(guard);
+                    // Read the folder unlocked, then add it up in one go.
+                    let mut found = Usage::default();
+                    let mut subdirs = Vec::new();
+                    let mut linked = Vec::new();
+                    match fs::read_dir(&dir) {
+                        Ok(entries) => {
+                            for entry in entries.flatten() {
+                                let Ok(meta) = entry.metadata() else {
+                                    found.partial = true;
+                                    continue;
+                                };
+                                if meta.nlink() > 1 && !meta.is_dir() {
+                                    linked.push(meta);
+                                    continue;
+                                }
+                                add(&mut found, &meta);
+                                // Don't cross into other filesystems (a mounted
+                                // snap, a network share).
+                                if meta.is_dir() && meta.dev() == device {
+                                    subdirs.push(entry.path());
+                                }
+                            }
+                        }
+                        Err(_) => found.partial = true,
+                    }
+                    guard = work.lock().unwrap_or_else(|e| e.into_inner());
+                    for meta in linked {
+                        // Hard links count once per path measured.
+                        if guard.links.insert((i, meta.dev(), meta.ino())) {
+                            add(&mut found, &meta);
+                        }
+                    }
+                    let total = &mut guard.results[i];
+                    total.bytes += found.bytes;
+                    total.modified = total.modified.max(found.modified);
+                    total.partial |= found.partial;
+                    let more = !subdirs.is_empty();
+                    guard.queue.extend(subdirs.into_iter().map(|d| (i, d, device)));
+                    guard.busy -= 1;
+                    if more {
+                        ready.notify_all();
+                    }
                 }
             });
         }
     });
-    results.into_inner().unwrap_or_else(|e| e.into_inner())
+    work.into_inner().unwrap_or_else(|e| e.into_inner()).results
 }
 
 #[cfg(test)]

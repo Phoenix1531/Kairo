@@ -222,16 +222,18 @@ pub struct Scan {
 
 impl Scan {
     /// Every location of `path`'s owner, for updating after a Trash.
+    /// Drops `path` and anything inside it (a trashed folder takes its
+    /// contents along).
     pub fn remove_location(&mut self, path: &Path) {
         for app in &mut self.apps {
-            app.locations.retain(|l| l.path != path);
+            app.locations.retain(|l| !l.path.starts_with(path));
         }
         for leftover in &mut self.leftovers {
-            leftover.locations.retain(|l| l.path != path);
+            leftover.locations.retain(|l| !l.path.starts_with(path));
         }
         self.leftovers.retain(|l| !l.locations.is_empty() || l.command.is_some());
         for tool in &mut self.tools {
-            tool.locations.retain(|l| l.path != path);
+            tool.locations.retain(|l| !l.path.starts_with(path));
         }
     }
 }

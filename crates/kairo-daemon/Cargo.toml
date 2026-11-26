@@ -16,6 +16,7 @@ kairo-usage.workspace = true
 kairo-core.workspace = true
 kairo-config.workspace = true
 kairo-ipc.workspace = true
+kairo-notch = { workspace = true, default-features = false }
 anyhow.workspace = true
 tokio.workspace = true
 zbus.workspace = true

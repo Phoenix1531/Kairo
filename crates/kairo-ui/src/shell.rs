@@ -144,6 +144,9 @@ pub fn present(app: &adw::Application) {
             let enabled = value.get::<bool>().unwrap_or(true);
             shell.config.borrow_mut().set_enabled(id, enabled);
             shell.save();
+            if id == UtilityId::PowerRename {
+                crate::power_rename::sync_file_manager(enabled);
+            }
         });
     }
 
@@ -312,7 +315,7 @@ fn brand() -> gtk::Box {
         .build();
     titles.append(&widgets::label("Kairo", &["brand-title"]));
     titles.append(&widgets::label(
-        "Linux Productivity Toolkit",
+        "The Linux Power Toolkit",
         &["brand-subtitle"],
     ));
     let brand = gtk::Box::builder().spacing(10).hexpand(true).build();

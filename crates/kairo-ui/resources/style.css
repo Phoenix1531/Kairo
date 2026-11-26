@@ -244,9 +244,6 @@ button.quick-action:active {
   border-bottom: 1px solid alpha(@slate, 0.6);
 }
 
-row.planned {
-  opacity: 0.6;
-}
 
 /* Category filter chips on the Utilities page. */
 button.filter-chip {
@@ -307,6 +304,25 @@ button.shortcut-button:hover .shortcut-chip {
 
 .about-logo {
   margin-top: 24px;
+}
+
+.story-text {
+  font-size: 1.05em;
+  line-height: 1.45;
+  color: alpha(@mist, 0.85);
+}
+
+.story-step {
+  min-width: 24px;
+  font-weight: 800;
+  color: @accent_color;
+}
+
+.story-motto {
+  margin-top: 6px;
+  font-size: 1.1em;
+  font-weight: 700;
+  color: @accent_color;
 }
 
 switch {
@@ -735,4 +751,419 @@ button.chart-column:hover .chart-bar {
   border: 1px solid alpha(@iris, 0.55);
   color: @mist;
   font-weight: 600;
+}
+
+/* Quick Launcher. */
+window.launcher entry.launcher-search {
+  font-size: 1.35em;
+  min-height: 52px;
+  margin: 12px;
+}
+
+list.launcher-list {
+  background: none;
+  padding: 0 8px 8px;
+}
+
+list.launcher-list > row {
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+
+.launcher-title {
+  font-weight: 600;
+}
+
+/* Power Rename's preview. */
+listview.rename-list {
+  background: none;
+}
+
+.rename-row {
+  padding: 8px 16px;
+}
+
+/* The Notch's panel: pure black, white type, one accent. */
+@define-color notch_bg #050608;
+@define-color notch_card #101218;
+@define-color notch_line alpha(@mist, 0.08);
+
+window.notch-panel {
+  border-radius: 22px;
+  background-color: @notch_bg;
+}
+
+.notch-header {
+  padding: 14px 18px 8px 20px;
+}
+
+.notch-header > separator {
+  margin: 4px 2px;
+  background-color: @notch_line;
+}
+
+.notch-title {
+  font-size: 1.15em;
+  font-weight: 700;
+}
+
+.notch-subtitle {
+  font-size: 1.05em;
+  color: alpha(@mist, 0.55);
+}
+
+.notch-battery {
+  font-weight: 600;
+  font-feature-settings: "tnum";
+  color: alpha(@mist, 0.85);
+}
+
+button.notch-icon-button {
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0;
+  border-radius: 999px;
+  background: none;
+  color: alpha(@mist, 0.8);
+}
+
+button.notch-icon-button:hover {
+  background-color: alpha(@mist, 0.08);
+  color: @mist;
+}
+
+button.notch-icon-button:checked {
+  background-color: alpha(@iris, 0.18);
+  color: @accent_color;
+}
+
+button.notch-icon-button.small {
+  min-width: 26px;
+  min-height: 26px;
+}
+
+.notch-page {
+  padding: 8px 20px 12px;
+}
+
+.notch-page > separator {
+  background-color: @notch_line;
+}
+
+.notch-dock {
+  margin: 2px 12px 12px;
+  padding: 4px 10px;
+  border-radius: 20px;
+  background-color: @notch_card;
+}
+
+button.notch-dock-item {
+  min-width: 44px;
+  min-height: 0;
+  padding: 7px 0 3px;
+  border-radius: 14px;
+  background: none;
+}
+
+button.notch-dock-item image {
+  margin-bottom: 6px;
+}
+
+button.notch-dock-item:hover {
+  background-color: alpha(@mist, 0.06);
+}
+
+button.notch-dock-item:checked {
+  background-color: alpha(@mist, 0.1);
+}
+
+.notch-dot {
+  min-width: 4px;
+  min-height: 4px;
+  border-radius: 2px;
+}
+
+button.notch-dock-item:checked .notch-dot {
+  background-color: @mist;
+}
+
+.notch-section {
+  font-size: 0.78em;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: alpha(@mist, 0.5);
+}
+
+.notch-muted {
+  color: alpha(@mist, 0.55);
+}
+
+.notch-good {
+  color: @teal;
+}
+
+.notch-heading {
+  font-size: 1.15em;
+  font-weight: 700;
+}
+
+.notch-row-title {
+  font-weight: 600;
+}
+
+.notch-big {
+  font-size: 1.75em;
+  font-weight: 700;
+  font-feature-settings: "tnum";
+}
+
+.notch-card {
+  background-color: @notch_card;
+  border-radius: 18px;
+  padding: 12px 16px;
+}
+
+.notch-card.slim {
+  padding: 6px 14px;
+}
+
+/* White pills for the main action, round buttons for transport. */
+button.notch-pill {
+  padding: 7px 20px;
+  border-radius: 999px;
+  background-color: @mist;
+  color: @notch_bg;
+  font-weight: 700;
+}
+
+button.notch-pill:hover {
+  background-color: white;
+}
+
+button.notch-pill:disabled {
+  background-color: alpha(@mist, 0.15);
+  color: alpha(@mist, 0.5);
+}
+
+button.notch-round {
+  border-radius: 999px;
+  padding: 0;
+}
+
+button.notch-round.secondary {
+  min-width: 40px;
+  min-height: 40px;
+  background-color: alpha(@mist, 0.08);
+  color: @mist;
+}
+
+button.notch-round.secondary:hover {
+  background-color: alpha(@mist, 0.14);
+}
+
+button.notch-round.primary {
+  min-width: 56px;
+  min-height: 56px;
+  background-color: @mist;
+  color: @notch_bg;
+}
+
+button.notch-round.primary:hover {
+  background-color: white;
+}
+
+/* Lists: rows as soft pills, the open one lit. */
+list.notch-list {
+  background: none;
+}
+
+list.notch-list > row {
+  padding: 7px 10px;
+  margin: 1px 0;
+  border-radius: 12px;
+}
+
+list.notch-list > row:hover {
+  background-color: alpha(@mist, 0.05);
+}
+
+list.notch-list > row:selected {
+  background-color: alpha(@mist, 0.1);
+  box-shadow: inset 2px 0 @iris;
+}
+
+.notch-list-header {
+  font-size: 0.85em;
+  color: alpha(@mist, 0.5);
+  padding: 8px 10px 4px;
+}
+
+/* Notes. */
+entry.notch-note-title {
+  font-size: 1.45em;
+  font-weight: 700;
+  background: none;
+  box-shadow: none;
+  padding: 0;
+  min-height: 40px;
+}
+
+entry.notch-new-item {
+  background: none;
+  box-shadow: none;
+  color: alpha(@mist, 0.7);
+  padding: 0;
+}
+
+textview.notch-note-text,
+textview.notch-note-text > text {
+  background: none;
+}
+
+.notch-todo {
+  min-height: 30px;
+}
+
+checkbutton.notch-check check {
+  border-radius: 999px;
+  min-width: 18px;
+  min-height: 18px;
+}
+
+checkbutton.notch-check check:checked {
+  background-color: @mist;
+  color: @notch_bg;
+}
+
+.todo-done {
+  text-decoration: line-through;
+  color: alpha(@mist, 0.45);
+}
+
+/* Focus. */
+.pomodoro-time {
+  font-size: 2.9em;
+  font-weight: 700;
+  font-feature-settings: "tnum";
+}
+
+.pomodoro-dot {
+  min-width: 7px;
+  min-height: 7px;
+  border-radius: 4px;
+  background-color: alpha(@mist, 0.18);
+}
+
+.pomodoro-dot.done {
+  background-color: @mist;
+}
+
+.pomodoro-dot.now {
+  background-color: @iris;
+}
+
+.notch-stepper {
+  border-radius: 999px;
+  background-color: alpha(@mist, 0.06);
+  font-feature-settings: "tnum";
+}
+
+.notch-stepper button {
+  min-width: 30px;
+  min-height: 30px;
+  padding: 0;
+  border-radius: 999px;
+  background: none;
+  color: alpha(@mist, 0.6);
+}
+
+.notch-stepper button:hover {
+  color: @mist;
+  background-color: alpha(@mist, 0.08);
+}
+
+/* Music. */
+image.notch-art {
+  border-radius: 14px;
+}
+
+progressbar.notch-progress > trough {
+  min-height: 4px;
+  border-radius: 2px;
+  background-color: alpha(@mist, 0.12);
+}
+
+progressbar.notch-progress > trough > progress {
+  min-height: 4px;
+  border-radius: 2px;
+  background-color: @mist;
+}
+
+button.notch-folder {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background-color: @notch_card;
+}
+
+button.notch-folder:hover {
+  background-color: alpha(@mist, 0.1);
+}
+
+entry.notch-search {
+  border-radius: 999px;
+  background-color: @notch_card;
+}
+
+/* File Converter. */
+.notch-drop {
+  border: 1px solid alpha(@mist, 0.1);
+  border-radius: 18px;
+  padding: 18px;
+  background-color: alpha(@notch_card, 0.6);
+}
+
+.notch-thumb {
+  border-radius: 9px;
+}
+
+.notch-segmented {
+  padding: 3px;
+  border-radius: 999px;
+  background-color: @notch_card;
+}
+
+.notch-segmented > button {
+  border-radius: 999px;
+  padding: 4px 8px;
+  background: none;
+  color: alpha(@mist, 0.65);
+  font-weight: 600;
+}
+
+.notch-segmented > button:checked {
+  background-color: alpha(@mist, 0.1);
+  box-shadow: inset 0 0 0 1px alpha(@mist, 0.7);
+  color: @mist;
+}
+
+/* System. */
+levelbar.notch-bar > trough {
+  min-height: 6px;
+  border-radius: 3px;
+  background-color: alpha(@mist, 0.1);
+}
+
+levelbar.notch-bar > trough > block.filled {
+  border-radius: 3px;
+  background-color: @mist;
+}
+
+/* A checklist item's remove button shows on hover. */
+.notch-todo > button {
+  opacity: 0;
+}
+
+.notch-todo:hover > button,
+.notch-todo > button:focus-visible {
+  opacity: 1;
 }

@@ -74,3 +74,35 @@ pub fn start() -> std::io::Result<()> {
         .unwrap_or_else(|| "kairod".into());
     std::process::Command::new(binary).spawn().map(drop)
 }
+
+/// The Notch's Pomodoro timer, as kairod's `Pomodoro` property has it.
+pub type Pomodoro = (String, bool, i64, i64, u32, u32, bool);
+
+pub async fn pomodoro() -> Option<Pomodoro> {
+    run_async(async {
+        let conn = zbus::Connection::session().await.ok()?;
+        DaemonProxy::new(&conn).await.ok()?.pomodoro().await.ok()
+    })
+    .await
+    .flatten()
+}
+
+#[derive(Clone, Copy)]
+pub enum PomodoroAction {
+    Toggle,
+    Reset,
+    Skip,
+}
+
+pub async fn pomodoro_do(action: PomodoroAction) {
+    run_async(async move {
+        let conn = zbus::Connection::session().await?;
+        let proxy = DaemonProxy::new(&conn).await?;
+        match action {
+            PomodoroAction::Toggle => proxy.pomodoro_toggle().await,
+            PomodoroAction::Reset => proxy.pomodoro_reset().await,
+            PomodoroAction::Skip => proxy.pomodoro_skip().await,
+        }
+    })
+    .await;
+}

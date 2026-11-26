@@ -38,6 +38,17 @@ pub trait Daemon {
     /// not yet in the database; ("", 0) when nothing is.
     fn screen_time_pending(&self) -> zbus::Result<(String, i64)>;
 
+    /// The Notch's Pomodoro timer: start or pause, back to the start, end
+    /// the current phase.
+    fn pomodoro_toggle(&self) -> zbus::Result<()>;
+    fn pomodoro_reset(&self) -> zbus::Result<()>;
+    fn pomodoro_skip(&self) -> zbus::Result<()>;
+
+    /// (phase, running, ends at in Unix ms while running, ms left while
+    /// paused, focus rounds done, rounds before a long break, started).
+    #[zbus(property)]
+    fn pomodoro(&self) -> zbus::Result<(String, bool, i64, i64, u32, u32, bool)>;
+
     #[zbus(property)]
     fn version(&self) -> zbus::Result<String>;
 }

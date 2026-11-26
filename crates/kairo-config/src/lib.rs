@@ -47,6 +47,30 @@ pub struct Config {
     pub screen_time: ScreenTimeConfig,
     #[serde(rename = "idle-screen")]
     pub idle_screen: IdleScreenConfig,
+    pub notch: NotchConfig,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct NotchConfig {
+    /// Pomodoro lengths in minutes.
+    pub focus_minutes: u32,
+    pub short_break_minutes: u32,
+    pub long_break_minutes: u32,
+    /// Focus rounds before a long break.
+    pub rounds: u32,
+    /// Where the music player finds songs; empty means Music.
+    pub music_dir: String,
+    /// Play the same song again and again.
+    pub repeat: bool,
+    /// Pick the next song at random from the folder.
+    pub shuffle: bool,
+}
+
+impl Default for NotchConfig {
+    fn default() -> Self {
+        Self { focus_minutes: 25, short_break_minutes: 5, long_break_minutes: 15, rounds: 4, music_dir: String::new(), repeat: false, shuffle: false }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -297,6 +321,7 @@ impl Default for Config {
             draw: DrawConfig::default(),
             screen_time: ScreenTimeConfig::default(),
             idle_screen: IdleScreenConfig::default(),
+            notch: NotchConfig::default(),
         }
     }
 }
@@ -321,9 +346,10 @@ impl Default for UtilityConfig {
 impl UtilityConfig {
     fn default_for(id: UtilityId) -> Self {
         Self {
-            // Screen Time records what you do, and the Idle Screen takes
-            // over the screen: both wait to be asked.
-            enabled: !matches!(id, UtilityId::ScreenTime | UtilityId::IdleScreen),
+            // Screen Time records what you do, the Idle Screen takes over
+            // the screen and the Notch replaces the clock: all wait to be
+            // asked.
+            enabled: !matches!(id, UtilityId::ScreenTime | UtilityId::IdleScreen | UtilityId::Notch),
             shortcut: Self::default_shortcut(id).map(str::to_owned),
         }
     }
@@ -338,7 +364,9 @@ impl UtilityConfig {
             UtilityId::TextExtractor => Some("<Super><Shift>t"),
             UtilityId::PasteFeedback => None,
             UtilityId::Draw => Some("<Super><Shift>d"),
-            UtilityId::AppManager | UtilityId::ScreenTime | UtilityId::IdleScreen => None,
+            // Like Windows' Win+R "Run"; GNOME leaves it free.
+            UtilityId::QuickLauncher => Some("<Super>r"),
+            UtilityId::AppManager | UtilityId::ScreenTime | UtilityId::IdleScreen | UtilityId::PowerRename | UtilityId::Notch => None,
         }
     }
 }

@@ -187,6 +187,7 @@ pub fn present(app: &adw::Application, color: Rgb) {
         holder.take();
         glib::Propagation::Proceed
     });
+    widgets::close_on_focus_loss(&window);
     window.present();
 }
 

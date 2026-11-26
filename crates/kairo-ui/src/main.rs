@@ -12,8 +12,11 @@ mod color_picker;
 mod daemon;
 mod draw;
 mod emoji_picker;
+mod launcher;
+mod notch;
 mod pages;
 mod paste;
+mod power_rename;
 mod screen;
 mod screen_time;
 mod shell;
@@ -30,15 +33,18 @@ use kairo_core::{APP_ID, UtilityId};
 enum Request {
     Hub,
     Utility(UtilityId),
+    /// Power Rename with these files, from the file manager.
+    Rename(Vec<std::path::PathBuf>),
 }
 
 fn parse_args(args: &[String]) -> Result<Request, String> {
     match args {
         [] => Ok(Request::Hub),
+        [flag, files @ ..] if flag == "--rename" => Ok(Request::Rename(files.iter().map(Into::into).collect())),
         [flag, id] if flag == "--utility" => {
             id.parse().map(Request::Utility).map_err(|e| format!("{e}"))
         }
-        _ => Err("usage: kairo-ui [--utility <id>]".to_owned()),
+        _ => Err("usage: kairo-ui [--utility <id> | --rename <file>…]".to_owned()),
     }
 }
 
@@ -56,6 +62,9 @@ pub fn implemented(id: UtilityId) -> bool {
             | UtilityId::AppManager
             | UtilityId::ScreenTime
             | UtilityId::IdleScreen
+            | UtilityId::QuickLauncher
+            | UtilityId::PowerRename
+            | UtilityId::Notch
     )
 }
 
@@ -72,6 +81,9 @@ pub fn launch(app: &adw::Application, id: UtilityId) {
         UtilityId::Draw => draw::start(app),
         UtilityId::AppManager => app_manager::present(app),
         UtilityId::ScreenTime => screen_time::present(app),
+        UtilityId::QuickLauncher => launcher::present(app),
+        UtilityId::PowerRename => power_rename::present(app, Vec::new()),
+        UtilityId::Notch => notch::present(app),
     }
 }
 
@@ -104,6 +116,7 @@ fn main() -> glib::ExitCode {
                 if let Err(e) = shortcuts::sync(&config) {
                     eprintln!("{e}");
                 }
+                power_rename::sync_file_manager(config.utility(UtilityId::PowerRename).enabled);
             }
             Err(e) => eprintln!("kairo: not syncing shortcuts: {e}"),
         }
@@ -123,6 +136,13 @@ fn main() -> glib::ExitCode {
                 // off in the hub stays off.
                 if Config::load().unwrap_or_default().utility(id).enabled {
                     launch(app, id);
+                }
+            }
+            Ok(Request::Rename(files)) => {
+                if Config::load().unwrap_or_default().utility(UtilityId::PowerRename).enabled {
+                    // Relative paths are relative to the caller's folder.
+                    let cwd = cmdline.cwd().unwrap_or_default();
+                    power_rename::present(app, files.into_iter().map(|f| cwd.join(f)).collect());
                 }
             }
             Err(message) => {
@@ -153,5 +173,9 @@ mod tests {
         ));
         assert!(parse_args(&args(&["--utility", "nope"])).is_err());
         assert!(parse_args(&args(&["--bogus"])).is_err());
+        assert!(matches!(
+            parse_args(&args(&["--rename", "a b.txt", "c"])),
+            Ok(Request::Rename(files)) if files.len() == 2
+        ));
     }
 }

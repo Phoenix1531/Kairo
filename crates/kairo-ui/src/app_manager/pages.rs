@@ -254,7 +254,7 @@ fn leftover_page(m: &Rc<Manager>, leftover: &Leftover) -> gtk::ScrolledWindow {
 
     if !leftover.reason.is_certain() || ignored {
         let button = gtk::Button::builder()
-            .label(if ignored { "Show as a Leftover Again" } else { "Not a Leftover" })
+            .label(if ignored { "Show as Junk Again" } else { "Not Junk" })
             .halign(gtk::Align::Start)
             .tooltip_text("Kairo remembers this for future scans")
             .build();
@@ -278,7 +278,7 @@ fn tool_page(m: &Rc<Manager>, tool: &Tool) -> gtk::ScrolledWindow {
     ));
     body.append(&widgets::wrapping_label(
         "Installed into your home folder by its own installer, so no package manager knows about it. \
-         Kairo never lists it as a leftover. Its caches can go; the rest is the tool itself.",
+         Kairo never lists it as junk. Its caches can go; the rest is the tool itself.",
         &["page-subtitle"],
     ));
     let group = adw::PreferencesGroup::builder().title("Folders").build();

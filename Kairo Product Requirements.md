@@ -1,6 +1,6 @@
 # Kairo — Product Requirements Document
 
-**Tagline:** Powerful utilities. Zero compromise.
+**Tagline:** The Linux power toolkit. A lightweight, powerful companion that helps you do more on Linux.
 
 ## 1. Product Overview
 
@@ -99,4 +99,4 @@ Additional utilities will be introduced incrementally based on quality, usefulne
 
 Become the go-to productivity toolkit for Linux users: a trusted collection of utilities that makes everyday desktop workflows faster, simpler and more powerful.
 
-**Kairo — Powerful utilities. Zero compromise.**
+**Kairo — The Linux power toolkit.**

@@ -36,7 +36,7 @@ Consequences that shape everything below:
   unavoidable for clipboard history and window control on GNOME, which is the
   largest Wayland user base. Keep them tiny: they forward events/commands over
   D-Bus to the Rust daemon and contain no logic.
-- **"Freeze-frame" overlays.** Text Extractor, Color Picker and Screen Ruler all
+- **"Freeze-frame" overlays.** Text Extractor and Color Picker both
   capture the screen *first*, then show a fullscreen window displaying the frozen
   image for selection. This works identically on every backend (no layer-shell
   needed, no live-capture permission prompts per frame) and gives pixel-exact
@@ -99,7 +99,7 @@ kairo/
     kairo-ocr/         OCR engine (detection + recognition + layout)
   utilities/
     color-picker/  emoji-picker/  clipboard/  text-extractor/
-    power-rename/  screen-ruler/  launcher/
+    power-rename/  launcher/
   extensions/
     gnome-shell/       JS: clipboard events, window ops → D-Bus
     kwin/              KWin script: window ops
@@ -252,7 +252,6 @@ often light-on-dark, and full of code and UI labels. Winning here is the product
 | Utility | Approach | Difficulty |
 |---|---|---|
 | Power Rename | Standalone GTK window + `kairo rename` CLI; regex, case, numbering, date/EXIF tokens; live preview; collision & cycle detection (a→b, b→a via temp names); undo journal; Nautilus/Dolphin/Thunar integrations | Medium, no platform risk |
-| Screen Ruler | Reuses freeze-frame overlay; edge detection with tolerance (bounds, spacing, H/V measure); physical vs logical px toggle | Medium |
 | Quick Launcher | `.desktop` index, file search (own inotify index or plocate), calculator, unit conversion, shell commands, plugin API | Large — its own mini-product |
 
 ### Kairo originals — utilities PowerToys doesn't have
@@ -560,7 +559,7 @@ Effort assumes 1–2 full-time developers; scale accordingly.
 | **M3 Clipboard Manager** (~4 wk) | data-control backend, GNOME extension, storage, privacy features | 7-day dogfood with no lost entries, idle budget held |
 | **M4 Text Extractor** (~5–6 wk) | OCR worker, preprocessing, layout, QR | Meets benchmark targets |
 | **M5 V1 hardening** (~3 wk) | Packaging, docs, onboarding (permissions explained up front), accessibility pass, public beta | Tier-1 & Tier-2 release checklist green |
-| **V2** | Power Rename → Screen Ruler → Quick Launcher | Ordered by value ÷ platform risk |
+| **V2** | Power Rename → Quick Launcher (Screen Ruler dropped) | Ordered by value ÷ platform risk |
 | **Originals** | Unified App Manager → Copy & Paste Feedback → Draw on Screen → Animated Idle Screen → Screen Time (§4) | One at a time; each meets its own quality bar before the next starts |
 
 Ordering rationale: Color Picker first because it validates the shared
@@ -577,7 +576,7 @@ day one, since it is the feature most likely to define Kairo's reputation.
 | GNOME refuses needed protocols; Shell extension API breaks each release | Keep extension minimal and versioned; CI against GNOME's current + previous release; degrade gracefully |
 | OCR quality not clearly better than alternatives | Benchmark-first; publish numbers; screen-specific preprocessing is the moat |
 | Wayland auto-paste unreliable | Copy-only is always the fallback; auto-paste is opt-in |
-| Fractional-scaling off-by-one errors in pickers/ruler | Dedicated scale-matrix tests on real compositors |
+| Fractional-scaling off-by-one errors in pickers | Dedicated scale-matrix tests on real compositors |
 | Scope creep (PRD's "future" list is long) | PRD principle #2 is the gate: a utility ships only when it meets its quality bar |
 
 ---

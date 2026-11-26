@@ -97,6 +97,12 @@ const COMMON_WORDS: &[&str] = &[
 const ALIASES: &[(&str, &str)] = &[("code", "vscode"), ("firefox", "mozilla"), ("codium", "vscodeoss")];
 
 pub fn scan(env: &Env) -> Scan {
+    // apt takes a couple of seconds to work this out; it runs alongside.
+    let autoremove = env
+        .dpkg
+        .join("status")
+        .exists()
+        .then(|| std::thread::spawn(|| dpkg::simulate(&args(["autoremove", "--purge"]))));
     let db = dpkg::Db::load(&env.dpkg);
     let snaps = snap::scan(&env.snap);
     let seeded = snap::seeded(&env.snap);
@@ -335,8 +341,8 @@ pub fn scan(env: &Env) -> Scan {
     }
 
     // Dependencies nothing needs any more, as apt itself works them out.
-    if env.dpkg.join("status").exists() {
-        match dpkg::simulate(&args(["autoremove", "--purge"])) {
+    if let Some(autoremove) = autoremove {
+        match autoremove.join().unwrap_or_else(|_| Err(std::io::Error::other("crashed"))) {
             Ok(unused) if !unused.is_empty() => b.leftovers.push(Leftover {
                 key: "apt:autoremove".to_owned(),
                 title: format!("{} unused package{}", unused.len(), if unused.len() == 1 { "" } else { "s" }),

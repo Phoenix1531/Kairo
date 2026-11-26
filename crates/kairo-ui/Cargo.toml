@@ -12,6 +12,9 @@ kairo-clipboard.workspace = true
 kairo-color.workspace = true
 kairo-emoji.workspace = true
 kairo-usage.workspace = true
+kairo-rename.workspace = true
+kairo-notch.workspace = true
+lofty.workspace = true
 kairo-core.workspace = true
 kairo-config.workspace = true
 kairo-ipc.workspace = true
@@ -20,6 +23,9 @@ gtk.workspace = true
 adw.workspace = true
 tokio.workspace = true
 zbus.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
 
 [build-dependencies]
 glib-build-tools = "0.20"

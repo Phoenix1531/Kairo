@@ -48,7 +48,7 @@ pub fn present(shell: &Rc<Shell>, id: UtilityId) {
         .css_classes(["shortcut-preview"])
         .build();
     let status = gtk::Label::builder()
-        .label("Use Ctrl, Alt or Super with a key. Backspace removes it, Esc cancels.")
+        .label("Use Ctrl, Alt or ⊞ Win with a key. Backspace removes it, Esc cancels.")
         .wrap(true)
         .justify(gtk::Justification::Center)
         .max_width_chars(42)
@@ -56,10 +56,11 @@ pub fn present(shell: &Rc<Shell>, id: UtilityId) {
         .build();
 
     let reset = gtk::Button::builder()
-        .label(default.map_or("Reset".to_owned(), |d| {
+        // No default: resetting means having no shortcut.
+        .label(default.map_or("Remove Shortcut".to_owned(), |d| {
             format!("Reset to {}", catalog::format_accel(d))
         }))
-        .sensitive(default.is_some() && current.as_deref() != default)
+        .sensitive(current.as_deref() != default)
         .css_classes(["flat"])
         .build();
     let set = gtk::Button::builder()
@@ -130,10 +131,9 @@ pub fn present(shell: &Rc<Shell>, id: UtilityId) {
     let e = editor.clone();
     set.connect_clicked(move |_| e.apply());
     let e = editor.clone();
-    reset.connect_clicked(move |_| {
-        if let Some(default) = default {
-            e.propose(default);
-        }
+    reset.connect_clicked(move |_| match default {
+        Some(default) => e.propose(default),
+        None => e.propose_removal(),
     });
 
     // While recording, Kairo's own shortcuts would fire instead of reaching
@@ -195,10 +195,7 @@ impl Editor {
                     return glib::Propagation::Stop;
                 }
                 gdk::Key::BackSpace => {
-                    self.preview.set_label("No shortcut");
-                    self.preview.add_css_class("unset");
-                    self.say("Press Set to remove the shortcut.", false);
-                    self.offer(Pending::Remove);
+                    self.propose_removal();
                     return glib::Propagation::Stop;
                 }
                 // Keep keyboard navigation between the buttons.
@@ -229,7 +226,7 @@ impl Editor {
         );
         if !with_modifier && !is_function_key(key) {
             self.say(
-                "Add Ctrl, Alt or Super; on its own (or with only Shift) the key would \
+                "Add Ctrl, Alt or ⊞ Win; on its own (or with only Shift) the key would \
                  stop typing.",
                 true,
             );
@@ -251,6 +248,13 @@ impl Editor {
         }
         self.say("Available. Press Set to use it.", false);
         self.offer(Pending::Set(accel.to_owned()));
+    }
+
+    fn propose_removal(&self) {
+        self.preview.set_label("No shortcut");
+        self.preview.add_css_class("unset");
+        self.say("Press Set to remove the shortcut.", false);
+        self.offer(Pending::Remove);
     }
 
     fn say(&self, text: &str, error: bool) {

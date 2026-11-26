@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
 Name=Kairo
-GenericName=Desktop Utilities
-Comment=Color picker, emoji picker, clipboard history and screen text extraction
+GenericName=Linux Power Toolkit
+Comment=A lightweight, powerful companion that helps you do more on Linux
 Exec=kairo-ui
 Icon=dev.kairo.Kairo
 Terminal=false
