@@ -25,7 +25,7 @@ export default function Features() {
           <p className="font-mono text-xs text-muted">
             <span className="text-teal">00</span> / features
           </p>
-          <CodeTitle as="h1" text="twelve small tools." sub="all a shortcut away." className="mt-4 max-w-3xl text-4xl leading-tight sm:text-6xl" />
+          <CodeTitle as="h1" text="thirteen small tools." sub="all a shortcut away." className="mt-4 max-w-3xl text-4xl leading-tight sm:text-6xl" />
         </div>
       </header>
 

@@ -36,7 +36,7 @@ export default function Home() {
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <PrimaryButton href="/download">↓ download for ubuntu</PrimaryButton>
-              <GhostButton href="/features">see all 12 tools →</GhostButton>
+              <GhostButton href="/features">see all 13 tools →</GhostButton>
             </div>
             <div className="mt-10">
               <ShortcutTicker />
@@ -107,7 +107,7 @@ export default function Home() {
       </Block>
 
       {/* Lightweight */}
-      <Block n="02" label="lightweight" title="twelve tools. barely there." sub="one small rust service. no electron, no browser engine.">
+      <Block n="02" label="lightweight" title="thirteen tools. barely there." sub="one small rust service. no electron, no browser engine.">
         <CodeArt text={`${footprint.daemonMb} MB`} cols={96} label={`${footprint.daemonMb} megabytes`} className="mt-12 overflow-hidden text-[5px] sm:text-[8px] lg:text-[10px]" />
         <p className="mt-3 font-mono text-xs text-muted">in memory, all day. drawn here in kairo&apos;s own source code.</p>
         <div className="mt-12">
@@ -116,7 +116,7 @@ export default function Home() {
               { value: <Counter to={footprint.idleCpu} suffix="%" />, label: "CPU while you're not using it" },
               { value: <Counter to={footprint.daemonMb} suffix=" MB" />, label: "background service in memory" },
               { value: <Counter to={footprint.debMb} suffix=" MB" />, label: "download, offline OCR included" },
-              { value: <Counter to={footprint.installedMb} suffix=" MB" />, label: "on disk, all twelve tools" },
+              { value: <Counter to={footprint.installedMb} suffix=" MB" />, label: "on disk, all thirteen tools" },
             ].map((s, i) => (
               <div key={i} className="bg-bg p-6">
                 <p className="font-mono text-3xl font-bold tracking-tight sm:text-4xl">{s.value}</p>
@@ -133,7 +133,7 @@ export default function Home() {
 
       {/* Essentials */}
       <Block n="03" label="essentials" title="and the essentials, done right." sub="the tools you'd install anyway, in one place.">
-        <div className="mt-12 grid gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-12 grid gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-3 sm:[&>:last-child:nth-child(2n+1)]:col-span-2 lg:[&>:last-child:nth-child(2n+1)]:col-span-1 lg:[&>:last-child:nth-child(3n+1)]:col-span-3">
           {essentials.map((u) => (
             <Link key={u.id} href={`/features#${u.id}`} className="group bg-bg p-6 transition-colors hover:bg-card">
               <p className="font-mono font-bold">{u.name.toLowerCase()}</p>

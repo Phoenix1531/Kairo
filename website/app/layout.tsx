@@ -9,10 +9,10 @@ const mono = JetBrains_Mono({ variable: "--font-jetbrains", subsets: ["latin"], 
 export const metadata: Metadata = {
   title: { default: "Kairo: the Linux power toolkit", template: "%s · Kairo" },
   description:
-    "Type with your voice, draw over a live screen, find the gigabytes removed apps left behind: twelve fast, local utilities for Ubuntu. Free.",
+    "Type with your voice, draw over a live screen, find the gigabytes removed apps left behind: thirteen fast, local utilities for Ubuntu. Free.",
   openGraph: {
     title: "Kairo: the Linux power toolkit",
-    description: "Voice typing, live screen drawing, an app manager that finds leftovers, and more. Twelve local utilities for Ubuntu. Free.",
+    description: "Voice typing, live screen drawing, an app manager that finds leftovers, and more. Thirteen local utilities for Ubuntu. Free.",
     type: "website",
   },
 };

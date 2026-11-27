@@ -1,4 +1,4 @@
-// The 12 utilities, from crates/kairo-core (ids, names), crates/kairo-config
+// The 13 utilities, from crates/kairo-core (ids, names), crates/kairo-config
 // (default shortcuts) and the README (what each does). Keep in sync on release.
 // Order is the site's order: the originals, most striking first, then the
 // essentials people already know from other tools.
@@ -63,8 +63,8 @@ export const utilities: Utility[] = [
     id: "screen-time",
     name: "Screen Time",
     tagline: "where the day went. only you see it.",
-    description: "Which apps you used today and over the last 7 days. App ids only, never window titles; idle time doesn't count; it never leaves your computer.",
-    points: ["Off until you turn it on", "Per-app opt-out", "One-click clear"],
+    description: "Which apps you used today and over the last 7 days, and a daily limit per app if you want one: 45 minutes of Chrome, with a notification when it's up. App ids only, never window titles; idle time doesn't count; it never leaves your computer.",
+    points: ["App timers: \"29m / 45m\" today", "Off until you turn it on", "Per-app opt-out, one-click clear"],
     trigger: "from the hub",
     original: true,
     shot: "/shots/screen-time.webp",
@@ -123,6 +123,15 @@ export const utilities: Utility[] = [
     points: ["Live preview", "Regex, numbering, dates", "One-step undo"],
     trigger: "Files → right-click → Scripts",
     shot: "/shots/power-rename.webp",
+  },
+  {
+    id: "volume-booster",
+    name: "Volume Booster",
+    tagline: "louder than 100%.",
+    description: "When full volume isn't loud enough, turn the speakers or headphones up to 200%. A slider and 100 / 125 / 150 / 200% presets; PipeWire does the amplifying, and GNOME's own volume keys keep it.",
+    points: ["Up to 200%", "Presets or a slider", "Works with GNOME's volume keys"],
+    trigger: "from the hub",
+    shot: "/shots/volume-booster.webp",
   },
   {
     id: "emoji-picker",
