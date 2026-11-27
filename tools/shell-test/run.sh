@@ -87,6 +87,7 @@ done
 # must reach this shell.
 dbus-update-activation-environment WAYLAND_DISPLAY=kairo-test-0 GDK_BACKEND=wayland
 [ -n "${KAIRO_VOICE_FILE:-}" ] && dbus-update-activation-environment KAIRO_VOICE_FILE="$KAIRO_VOICE_FILE"
+[ -n "${GSK_RENDERER:-}" ] && dbus-update-activation-environment GSK_RENDERER="$GSK_RENDERER"
 # A kairod the extension already started has neither; the next call
 # starts a fresh one.
 for pid in $(pgrep -x kairod); do
@@ -101,7 +102,21 @@ case "$SCENARIO" in
     # KAIRO_SHOT_CMD: any command, run with this session's environment.
     shot) bash -c "$KAIRO_SHOT_CMD" >"$WORK/app.log" 2>&1 & ;;
     # notch: another window to click, so focus really leaves the panel.
-    feedback | voice | notch) python3 -u "$HERE/text-app.py" >"$WORK/app.log" 2>&1 & ;;
+    # KAIRO_VOICE_APP=chrome: dictate into a browser's text box instead;
+    # the page puts what it holds in its title for the driver to read.
+    voice) if [ "${KAIRO_VOICE_APP:-}" = chrome ]; then
+            google-chrome --user-data-dir="$WORK/chrome" --no-first-run --no-default-browser-check \
+                --password-store=basic --ozone-platform=wayland \
+                --app="data:text/html,<title>Voice test</title><textarea autofocus style='width:90%;height:200px' oninput=\"document.title='TYPED:'+this.value\"></textarea>" \
+                >"$WORK/app.log" 2>&1 &
+            # A GTK app takes the fresh bus's slow portal lookup first, as
+            # in a real session, instead of Kairo's popup.
+            python3 -u "$HERE/text-app.py" >"$WORK/text-app.log" 2>&1 &
+        else
+            python3 -u "$HERE/text-app.py" >"$WORK/app.log" 2>&1 &
+        fi ;;
+    # notch: another window to click, so focus really leaves the panel.
+    feedback | notch) python3 -u "$HERE/text-app.py" >"$WORK/app.log" 2>&1 & ;;
     shortcut)
         KAIRO_NON_UNIQUE=1 KAIRO_HUB_PAGE=edit:clipboard \
             "$ROOT/target/debug/kairo-ui" >"$WORK/app.log" 2>&1 & ;;

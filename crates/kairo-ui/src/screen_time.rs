@@ -7,7 +7,7 @@ use std::rc::Rc;
 
 use adw::prelude::*;
 use gtk::{gio, glib};
-use kairo_config::Config;
+use kairo_config::{AppTimer, Config};
 use kairo_core::UtilityId;
 use kairo_ipc::DaemonProxy;
 use kairo_platform::gnome_extension::{self, ExtensionState};
@@ -36,6 +36,7 @@ struct View {
     chart: gtk::Box,
     axis: gtk::Box,
     list: gtk::ListBox,
+    timers: gtk::ListBox,
     day_button: gtk::ToggleButton,
     back: gtk::Button,
     forward: gtk::Button,
@@ -93,6 +94,16 @@ pub fn present(app: &adw::Application) {
         .css_classes(["boxed-list", "app-list"])
         .build();
     body.append(&list);
+    body.append(&widgets::label("App Timers", &["usage-heading"]));
+    body.append(&widgets::wrapping_label(
+        "A daily limit for an app: you get a notification once it has had that much time today.",
+        &["picker-hint"],
+    ));
+    let timers = gtk::ListBox::builder()
+        .selection_mode(gtk::SelectionMode::None)
+        .css_classes(["boxed-list", "app-list"])
+        .build();
+    body.append(&timers);
     body.append(&widgets::wrapping_label(
         "Kept only on this computer: which app had focus and for how long, never window titles. \
          Time without input for 5 minutes isn't counted, unless a video or call keeps the screen on.",
@@ -139,6 +150,7 @@ pub fn present(app: &adw::Application) {
         chart,
         axis,
         list,
+        timers,
         day_button: day_button.clone(),
         back: back.clone(),
         forward: forward.clone(),
@@ -374,6 +386,113 @@ impl View {
             let empty = widgets::wrapping_label(text, &["card-body", "app-list-empty"]);
             self.list.append(&gtk::ListBoxRow::builder().activatable(false).child(&empty).build());
         }
+
+        // Timers go by today, whichever day is shown; new ones can be set
+        // for any app used this week.
+        let today = totals(midnight(0), midnight(1));
+        let week: Vec<String> = totals(midnight(-6), midnight(1)).into_iter().map(|(app, _)| app).collect();
+        self.show_timers(&config.screen_time.timers, &today, week);
+    }
+
+    fn show_timers(self: &Rc<Self>, timers: &[AppTimer], today: &[(String, i64)], week: Vec<String>) {
+        self.timers.remove_all();
+        for timer in timers {
+            let used = today.iter().find(|(app, _)| *app == timer.app).map_or(0, |(_, s)| *s);
+            let limit = i64::from(timer.minutes) * 60;
+            let (_, icon) = describe(&timer.app);
+            let image = match icon {
+                Some(icon) => gtk::Image::from_gicon(&icon),
+                None => gtk::Image::from_icon_name("kairo-app-manager-muted"),
+            };
+            image.set_pixel_size(32);
+            let title = widgets::label(&timer.name, &["clip-title"]);
+            title.set_ellipsize(gtk::pango::EllipsizeMode::End);
+            let bar = gtk::ProgressBar::builder()
+                .fraction((used as f64 / limit.max(1) as f64).min(1.0))
+                .css_classes(if used >= limit { vec!["usage-bar", "timer-up"] } else { vec!["usage-bar"] })
+                .build();
+            let text = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(6).hexpand(true).valign(gtk::Align::Center).build();
+            text.append(&title);
+            text.append(&bar);
+            let used_text = if used < 60 { "0m".to_owned() } else { short(used) };
+            let figures = widgets::label(&format!("{used_text} / {}", short(limit)), &["app-size"]);
+            figures.set_valign(gtk::Align::Center);
+            let remove = gtk::Button::builder()
+                .icon_name("user-trash-symbolic")
+                .tooltip_text("Remove this timer")
+                .valign(gtk::Align::Center)
+                .css_classes(["flat", "circular"])
+                .build();
+            let (weak, app) = (Rc::downgrade(self), timer.app.clone());
+            remove.connect_clicked(move |_| {
+                let app = app.clone();
+                shell::change_config(move |c| c.screen_time.timers.retain(|t| t.app != app));
+                if let Some(v) = weak.upgrade() {
+                    v.refresh();
+                }
+            });
+            let content = gtk::Box::builder().spacing(12).css_classes(["app-row"]).build();
+            content.append(&image);
+            content.append(&text);
+            content.append(&figures);
+            content.append(&remove);
+            self.timers.append(&gtk::ListBoxRow::builder().activatable(false).child(&content).build());
+        }
+        let add = gtk::Button::builder().label("+ Add app timer").halign(gtk::Align::Center).css_classes(["flat"]).build();
+        let candidates: Vec<String> = week.into_iter().filter(|app| !timers.iter().any(|t| t.app == *app)).collect();
+        add.set_sensitive(!candidates.is_empty());
+        if candidates.is_empty() {
+            add.set_tooltip_text(Some("Apps you use show up here once Screen Time has recorded them"));
+        }
+        let weak = Rc::downgrade(self);
+        add.connect_clicked(move |_| {
+            if let Some(v) = weak.upgrade() {
+                v.add_timer(&candidates);
+            }
+        });
+        self.timers.append(&gtk::ListBoxRow::builder().activatable(false).child(&add).build());
+    }
+
+    /// Asks for an app (one used this week) and its daily minutes.
+    fn add_timer(self: &Rc<Self>, apps: &[String]) {
+        let names: Vec<String> = apps.iter().map(|app| describe(app).0).collect();
+        let pick = gtk::DropDown::from_strings(&names.iter().map(String::as_str).collect::<Vec<_>>());
+        let minutes = gtk::SpinButton::with_range(5.0, 720.0, 5.0);
+        minutes.set_value(30.0);
+        let row = gtk::Box::builder().spacing(8).halign(gtk::Align::Center).build();
+        row.append(&minutes);
+        row.append(&widgets::label("minutes a day", &[]));
+        let form = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(12).build();
+        form.append(&pick);
+        form.append(&row);
+        let dialog = adw::AlertDialog::builder()
+            .heading("Add an App Timer")
+            .body("You'll get a notification once the app has had this much time today.")
+            .extra_child(&form)
+            .close_response("cancel")
+            .default_response("add")
+            .build();
+        dialog.add_response("cancel", "Cancel");
+        dialog.add_response("add", "Add Timer");
+        dialog.set_response_appearance("add", adw::ResponseAppearance::Suggested);
+        let (weak, apps) = (Rc::downgrade(self), apps.to_vec());
+        dialog.choose(&self.window, gio::Cancellable::NONE, move |response| {
+            let i = pick.selected() as usize;
+            let (Some(app), Some(name)) = (apps.get(i), names.get(i)) else { return };
+            if response != "add" {
+                return;
+            }
+            // Minutes typed but not yet confirmed with Enter.
+            minutes.update();
+            let timer = AppTimer { app: app.clone(), name: name.clone(), minutes: minutes.value() as u32 };
+            shell::change_config(move |c| {
+                c.screen_time.timers.retain(|t| t.app != timer.app);
+                c.screen_time.timers.push(timer);
+            });
+            if let Some(v) = weak.upgrade() {
+                v.refresh();
+            }
+        });
     }
 
     /// One chart column: a bar `fraction` of the chart's height, its value
@@ -457,7 +576,7 @@ impl View {
     fn stop_tracking(self: &Rc<Self>, app: &str, name: &str) {
         let dialog = adw::AlertDialog::builder()
             .heading(format!("Stop tracking {name}?"))
-            .body("Its history is deleted and it isn't counted from now on. You can track it again from Screen Time's settings in Kairo.")
+            .body("Its history and any app timer for it are deleted, and it isn't counted from now on. You can track it again from Screen Time's settings in Kairo.")
             .close_response("cancel")
             .default_response("cancel")
             .build();
@@ -471,6 +590,8 @@ impl View {
             }
             let app_ = app.clone();
             shell::change_config(move |c| {
+                // Untracked, its timer could never run out.
+                c.screen_time.timers.retain(|t| t.app != app_);
                 if !c.screen_time.ignore_apps.contains(&app_) {
                     c.screen_time.ignore_apps.push(app_);
                 }

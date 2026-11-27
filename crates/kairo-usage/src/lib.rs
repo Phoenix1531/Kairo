@@ -94,6 +94,14 @@ impl Tracker {
     }
 }
 
+/// Seconds `app` has had focus since `from`: its stored total over that
+/// time (`totals`, from [`Store::totals`]) plus what's being counted now.
+pub fn used_since(totals: &[(String, i64)], pending: Option<&Span>, app: &str, from: i64) -> i64 {
+    let stored = totals.iter().find(|(a, _)| a == app).map_or(0, |(_, secs)| *secs);
+    let live = pending.filter(|s| s.app == app).map_or(0, |s| (s.end - s.start.max(from)).max(0));
+    stored + live
+}
+
 pub struct Store {
     conn: Connection,
 }
@@ -196,6 +204,16 @@ impl Store {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn used_since_adds_whats_being_counted() {
+        let totals = vec![("a".to_owned(), 600), ("b".to_owned(), 60)];
+        // Counting "a" since before midnight (100): only after it counts.
+        let live = Span { app: "a".into(), start: 40, end: 400 };
+        assert_eq!(used_since(&totals, Some(&live), "a", 100), 900);
+        assert_eq!(used_since(&totals, Some(&live), "b", 100), 60);
+        assert_eq!(used_since(&totals, None, "c", 100), 0);
+    }
+
     use super::*;
 
     const T: i64 = 1_800_000_000; // a slot boundary

@@ -29,6 +29,7 @@ you ask for it, as with the Notch's speed test.
 | **Quick Launcher** | <kbd>Super</kbd>+<kbd>R</kbd> | One box for apps, files and folders in your home folder, sums (`12*4`), commands (`> htop` runs in a terminal) and a web search |
 | **Power Rename** | from the hub, or Files → right-click → Scripts | Rename many files at once: search and replace (or regex), case changes, numbering and dates, with a live preview that flags clashes; never overwrites a file, and the last batch can be undone |
 | **Kairo Notch** | click the clock (off until you turn it on) | The top bar's clock becomes a notch that opens a panel of six small tools: notes with checklists, a Pomodoro timer that counts down in the notch, a music player (controls any app's music, and plays a folder of your own with shuffle and repeat), live CPU, memory, disk, network and battery, an internet speed test, and an image and PDF converter and compressor (GNOME) |
+| **Volume Booster** | from the hub | Turn the speakers or headphones up past 100% (to 200%) when full volume isn't loud enough; amplified in software by PipeWire, with GNOME's own volume allowed past 100% to match |
 | **App Manager** | from the hub | Every app however it was installed (apt, snap, Flatpak, AppImage, `/opt`) with its true size including its data, plus what removed apps left behind; exact removal commands, and the Trash for your own files |
 
 Every shortcut can be changed in the hub, which checks it against GNOME's

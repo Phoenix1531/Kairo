@@ -93,6 +93,10 @@ const KAIRO_APP_ID = 'dev.kairo.Kairo';
 const KAIRO_EXECUTABLE = 'kairo-ui';
 // How long Paste waits for focus to leave Kairo, in milliseconds.
 const FOCUS_TIMEOUT_MS = 1000;
+// Then how long it lets the app settle: a browser puts focus back in the
+// page's text box a moment after its window gets focus, and a paste before
+// that goes nowhere.
+const SETTLE_MS = 120;
 
 export default class KairoExtension extends Extension {
     enable() {
@@ -203,9 +207,14 @@ export default class KairoExtension extends Extension {
             }
             const lower = appId.toLowerCase();
             const shift = shiftApps.some(s => s && lower.includes(s.toLowerCase()));
-            this._pressPaste(shift);
-            this._feedback.kairoPasted();
-            invocation.return_value(new GLib.Variant('(s)', [appId]));
+            const settle = GLib.timeout_add(GLib.PRIORITY_DEFAULT, SETTLE_MS, () => {
+                this._timeouts.delete(settle);
+                this._pressPaste(shift);
+                this._feedback.kairoPasted();
+                invocation.return_value(new GLib.Variant('(s)', [appId]));
+                return GLib.SOURCE_REMOVE;
+            });
+            this._timeouts.add(settle);
             return GLib.SOURCE_REMOVE;
         });
         this._timeouts.add(id);

@@ -24,6 +24,7 @@ mod shortcut_editor;
 mod shortcuts;
 mod text_extractor;
 mod voice_typing;
+mod volume_booster;
 mod widgets;
 
 use adw::prelude::*;
@@ -67,6 +68,7 @@ pub fn implemented(id: UtilityId) -> bool {
             | UtilityId::PowerRename
             | UtilityId::Notch
             | UtilityId::VoiceTyping
+            | UtilityId::VolumeBooster
     )
 }
 
@@ -87,6 +89,7 @@ pub fn launch(app: &adw::Application, id: UtilityId) {
         UtilityId::PowerRename => power_rename::present(app, Vec::new()),
         UtilityId::Notch => notch::present(app),
         UtilityId::VoiceTyping => voice_typing::present(app),
+        UtilityId::VolumeBooster => volume_booster::present(app),
     }
 }
 

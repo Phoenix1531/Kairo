@@ -126,12 +126,24 @@ pub struct ScreenTimeConfig {
     pub keep_days: u32,
     /// App ids (`org.gnome.Nautilus.desktop`) that aren't counted.
     pub ignore_apps: Vec<String>,
+    /// Daily time limits: a notification once an app has had this much
+    /// focus today.
+    pub timers: Vec<AppTimer>,
 }
 
 impl Default for ScreenTimeConfig {
     fn default() -> Self {
-        Self { keep_days: 90, ignore_apps: Vec::new() }
+        Self { keep_days: 90, ignore_apps: Vec::new(), timers: Vec::new() }
     }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AppTimer {
+    /// The app id, as Screen Time records it.
+    pub app: String,
+    /// Its name, for the notification (kairod can't look it up).
+    pub name: String,
+    pub minutes: u32,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -392,7 +404,12 @@ impl UtilityConfig {
             // Taken from GNOME's layout switching, which keeps its
             // Keyboard key (see kairo-ui's shortcuts::TAKEN_OVER).
             UtilityId::VoiceTyping => Some("<Super>space"),
-            UtilityId::AppManager | UtilityId::ScreenTime | UtilityId::IdleScreen | UtilityId::PowerRename | UtilityId::Notch => None,
+            UtilityId::AppManager
+            | UtilityId::ScreenTime
+            | UtilityId::IdleScreen
+            | UtilityId::PowerRename
+            | UtilityId::Notch
+            | UtilityId::VolumeBooster => None,
         }
     }
 }

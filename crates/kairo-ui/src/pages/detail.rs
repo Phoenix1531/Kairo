@@ -81,6 +81,11 @@ fn content(shell: &Rc<Shell>, id: UtilityId) -> gtk::ScrolledWindow {
             body.append(&voice_model_options(shell));
             body.append(&voice_typing_options(shell));
         }
+        UtilityId::VolumeBooster => body.append(&open_group(
+            shell,
+            id,
+            "Up to 200%, for the speakers or headphones in use. GNOME's own volume keys go up to 150% once you've boosted",
+        )),
         UtilityId::Notch => body.append(&open_group(
             shell,
             id,

@@ -30,6 +30,8 @@ export class Placement {
             return getRunning.call(this).filter(app => !app.get_windows().every(panel));
         };
         this._createdId = global.display.connect('window-created', (_display, window) => {
+            // Where you were typing, before the new window can take focus.
+            const before = global.display.focus_window;
             // The app id, title and size are only final once it first shows.
             const shownId = window.connect('shown', () => {
                 window.disconnect(shownId);
@@ -40,7 +42,7 @@ export class Placement {
                 if (window.get_title() === UNDER_NOTCH)
                     this._underNotch(window);
                 if (window.get_title() === AT_BOTTOM)
-                    this._atBottom(window);
+                    this._atBottom(window, before);
             });
         });
     }
@@ -87,12 +89,22 @@ export class Placement {
             panel.raise();
     }
 
-    _atBottom(window) {
+    _atBottom(window, before) {
         const area = Main.layoutManager.getWorkAreaForMonitor(global.display.get_current_monitor());
         const frame = window.get_frame_rect();
         window.move_frame(true, area.x + Math.round((area.width - frame.width) / 2),
             area.y + area.height - frame.height - 32);
         this._activate(window);
+        // The text goes where you were typing, so focus must go back there,
+        // not to whichever window GNOME would pick. Unless you clicked
+        // somewhere else, which is why it closed.
+        window.connect('unmanaged', () => {
+            const now = global.display.focus_window;
+            const stillOurs = !now || now === window;
+            const alive = before && global.get_window_actors().some(a => a.meta_window === before);
+            if (stillOurs && alive)
+                Main.activateWindow(before);
+        });
     }
 
     // Right after a window shows Mutter can still refuse it focus; try a

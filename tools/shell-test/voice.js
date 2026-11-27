@@ -15,6 +15,11 @@ const sleep = ms => new Promise(resolve => GLib.timeout_add(GLib.PRIORITY_DEFAUL
     return GLib.SOURCE_REMOVE;
 }));
 const windowTitled = title => global.get_window_actors().map(a => a.meta_window).find(w => w.get_title() === title);
+// The app dictated into: run.sh's text app, or a browser page (whose
+// title then starts with what was typed).
+const TARGET = GLib.getenv('KAIRO_VOICE_APP') === 'chrome' ? 'Voice test' : 'Feedback test';
+const target = () => global.get_window_actors().map(a => a.meta_window)
+    .find(w => w.get_title()?.startsWith(TARGET) || w.get_title()?.startsWith('TYPED:'));
 
 export default class Driver extends Extension {
     enable() {
@@ -43,11 +48,18 @@ export default class Driver extends Extension {
         console.log('KAIROTEST waiting');
         for (let i = 0; i < 300 && Main.layoutManager._startingUp; i++)
             await sleep(200);
-        // The text app takes a while on a fresh bus; wait until it has focus.
+        // With Chrome, run.sh also starts the GTK text app (it takes the
+        // fresh bus's slow start); let it appear first, or it takes focus.
+        if (GLib.getenv('KAIRO_VOICE_APP') === 'chrome') {
+            for (let i = 0; i < 300 && !windowTitled('Feedback test'); i++)
+                await sleep(200);
+            await sleep(1000);
+        }
+        // The target app takes a while on a fresh bus; wait until it has focus.
         let app;
         for (let i = 0; i < 300 && !(app && global.display.focus_window === app); i++) {
             await sleep(200);
-            app = windowTitled('Feedback test');
+            app = target();
             if (app && global.display.focus_window !== app)
                 Main.activateWindow(app);
         }
@@ -83,6 +95,7 @@ export default class Driver extends Extension {
             await sleep(100);
         await sleep(1500);
         console.log(`KAIROTEST check popup-closed=${!windowTitled('Voice Typing')} focus=${global.display.focus_window?.get_title()}`);
+        console.log(`KAIROTEST check target-title=${target()?.get_title()}`);
         await this._shot('voice-typed');
         console.log('KAIROTEST done');
     }

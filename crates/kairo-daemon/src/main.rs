@@ -34,9 +34,42 @@ struct Daemon {
 struct ScreenTime {
     tracker: kairo_usage::Tracker,
     store: Option<kairo_usage::Store>,
+    /// App timers already announced: the day (its midnight) and limit.
+    announced: Announced,
+    /// The first check since kairod started has run.
+    primed: bool,
 }
 
 impl ScreenTime {
+    /// App timers that ran out since the last check: (name, minutes).
+    fn timers_up(&mut self, timers: &[kairo_config::AppTimer], now: i64) -> Vec<(String, u32)> {
+        let Some(midnight) = local_midnight() else { return Vec::new() };
+        let store = match &self.store {
+            Some(store) => store,
+            None => match kairo_usage::Store::open_default() {
+                Ok(store) => self.store.insert(store),
+                Err(e) => {
+                    warn!("screen time: {e}");
+                    return Vec::new();
+                }
+            },
+        };
+        // Totals go by 15-minute slot; up to the end of the current one.
+        let until = (now / kairo_usage::SLOT_SECS + 1) * kairo_usage::SLOT_SECS;
+        let totals = match store.totals(midnight, until) {
+            Ok(totals) => totals,
+            Err(e) => {
+                warn!("screen time: {e}");
+                return Vec::new();
+            }
+        };
+        let pending = self.tracker.pending(now);
+        let used = |app: &str| kairo_usage::used_since(&totals, pending.as_ref(), app, midnight);
+        let up = timers_due(&mut self.announced, timers, used, midnight, self.primed);
+        self.primed = true;
+        up
+    }
+
     fn save(&mut self, span: Option<kairo_usage::Span>) {
         let Some(span) = span else { return };
         if self.store.is_none() {
@@ -49,6 +82,33 @@ impl ScreenTime {
             warn!("screen time: {e}");
         }
     }
+}
+
+type Announced = std::collections::HashMap<String, (i64, u32)>;
+
+/// Timers whose app has reached its limit today and weren't announced for
+/// that day and limit: (name, minutes). A limit changed after it ran out
+/// counts as new. Not `primed` (kairod just started, say after logging back
+/// in), timers already up are noted without announcing them again.
+fn timers_due(
+    announced: &mut Announced,
+    timers: &[kairo_config::AppTimer],
+    used: impl Fn(&str) -> i64,
+    midnight: i64,
+    primed: bool,
+) -> Vec<(String, u32)> {
+    let mut up = Vec::new();
+    // A 0-minute limit (hand-edited) would fire the moment the day starts.
+    for timer in timers.iter().filter(|t| t.minutes > 0) {
+        let key = (midnight, timer.minutes);
+        if used(&timer.app) >= i64::from(timer.minutes) * 60 && announced.get(&timer.app) != Some(&key) {
+            announced.insert(timer.app.clone(), key);
+            if primed {
+                up.push((timer.name.clone(), timer.minutes));
+            }
+        }
+    }
+    up
 }
 
 fn lengths(config: &Config) -> Lengths {
@@ -65,6 +125,12 @@ fn now_ms() -> i64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.as_millis() as i64)
+}
+
+/// Today's local midnight, in Unix seconds.
+fn local_midnight() -> Option<i64> {
+    let now = glib::DateTime::now_local().ok()?;
+    glib::DateTime::from_local(now.year(), now.month(), now.day_of_month(), 0, 0, 0.0).ok().map(|d| d.to_unix())
 }
 
 fn unix_now() -> i64 {
@@ -401,6 +467,7 @@ async fn main() -> anyhow::Result<()> {
     // Screen Time: write long spans as they grow, notice suspends, and
     // drop history past its retention every few hours.
     let ticking = screen_time.clone();
+    let tick_conn = conn.clone();
     tokio::spawn(async move {
         let mut tick = tokio::time::interval(std::time::Duration::from_secs(kairo_usage::TICK_SECS as u64));
         let mut n = 0u64;
@@ -408,14 +475,30 @@ async fn main() -> anyhow::Result<()> {
             tick.tick().await;
             n += 1;
             let now = unix_now();
-            let keep_days = config.read().await.screen_time.keep_days;
-            let mut st = ticking.lock().unwrap_or_else(|e| e.into_inner());
-            let span = st.tracker.tick(now);
-            st.save(span);
-            if n % 360 == 1 {
-                if let Some(Err(e)) = st.store.as_ref().map(|s| s.prune(now - i64::from(keep_days) * 86_400)) {
-                    warn!("screen time: {e}");
+            let (keep_days, timers, on) = {
+                let config = config.read().await;
+                (config.screen_time.keep_days, config.screen_time.timers.clone(), config.utility(UtilityId::ScreenTime).enabled)
+            };
+            let up = {
+                let mut st = ticking.lock().unwrap_or_else(|e| e.into_inner());
+                let span = st.tracker.tick(now);
+                st.save(span);
+                if n % 360 == 1 {
+                    if let Some(Err(e)) = st.store.as_ref().map(|s| s.prune(now - i64::from(keep_days) * 86_400)) {
+                        warn!("screen time: {e}");
+                    }
                 }
+                if on && !timers.is_empty() { st.timers_up(&timers, now) } else { Vec::new() }
+            };
+            for (name, minutes) in up {
+                let spent = if minutes >= 60 && minutes % 60 == 0 {
+                    format!("{} h", minutes / 60)
+                } else if minutes >= 60 {
+                    format!("{} h {} min", minutes / 60, minutes % 60)
+                } else {
+                    format!("{minutes} min")
+                };
+                notify(&tick_conn, &format!("Time's up for {name}"), &format!("You've used it for {spent} today, your limit.")).await;
             }
         }
     });
@@ -432,4 +515,31 @@ async fn main() -> anyhow::Result<()> {
     let span = st.tracker.focus(None, 0, unix_now());
     st.save(span);
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn timer(app: &str, minutes: u32) -> kairo_config::AppTimer {
+        kairo_config::AppTimer { app: app.into(), name: app.into(), minutes }
+    }
+
+    #[test]
+    fn timers_announce_once_per_day_and_limit() {
+        let mut announced = Announced::new();
+        let used = |app: &str| if app == "a" { 50 * 60 } else { 10 * 60 };
+        let timers = [timer("a", 45), timer("b", 30), timer("z", 0)];
+        // Started after "a" ran out: noted, not announced again.
+        assert!(timers_due(&mut announced, &timers, used, 0, false).is_empty());
+        assert!(timers_due(&mut announced, &timers, used, 0, true).is_empty());
+        // Lowered after it ran out: a new limit, announced.
+        let lowered = [timer("a", 40)];
+        assert_eq!(timers_due(&mut announced, &lowered, used, 0, true), [("a".to_owned(), 40)]);
+        assert!(timers_due(&mut announced, &lowered, used, 0, true).is_empty());
+        // Raised past what's used: nothing until it's reached.
+        assert!(timers_due(&mut announced, &[timer("a", 60)], used, 0, true).is_empty());
+        // A new day starts over.
+        assert_eq!(timers_due(&mut announced, &lowered, used, 86_400, true), [("a".to_owned(), 40)]);
+    }
 }

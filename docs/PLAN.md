@@ -269,6 +269,7 @@ as earlier ones land.
 | 4 | Animated Idle Screen | A modern, smart screensaver that steps aside for media and the lock screen | Idle detection, live overlay | Medium |
 | 5 | Screen Time | Local, private statistics of which apps had focus, and for how long | Focused app, idle detection | Medium |
 | 6 | Voice Typing | Speak into any text box; offline speech-to-text with noise filtering | Microphone, input injection (shared with the pickers) | Large |
+| 7 | Volume Booster | Speakers past 100%, to 200%, through PipeWire's software gain (`wpctl`); turns on GNOME's over-amplification so its keys and slider don't pull it back | none | Small |
 
 #### 1. Unified App Manager
 - **What:** one view of every application however it was installed (apt,

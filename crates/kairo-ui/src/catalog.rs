@@ -59,6 +59,7 @@ pub fn icon(id: UtilityId) -> &'static str {
         UtilityId::PowerRename => "kairo-power-rename",
         UtilityId::Notch => "kairo-notch",
         UtilityId::VoiceTyping => "kairo-voice-typing",
+        UtilityId::VolumeBooster => "kairo-volume-booster",
     }
 }
 
@@ -70,7 +71,7 @@ pub fn category(id: UtilityId) -> Category {
         | UtilityId::TextExtractor
         | UtilityId::PasteFeedback
         | UtilityId::Draw => Category::Productivity,
-        UtilityId::AppManager | UtilityId::ScreenTime | UtilityId::IdleScreen => Category::System,
+        UtilityId::AppManager | UtilityId::ScreenTime | UtilityId::IdleScreen | UtilityId::VolumeBooster => Category::System,
         UtilityId::QuickLauncher | UtilityId::Notch | UtilityId::VoiceTyping => Category::Productivity,
         UtilityId::PowerRename => Category::Files,
     }
@@ -89,7 +90,8 @@ pub fn optional_capabilities(id: UtilityId) -> &'static [Capability] {
         | UtilityId::IdleScreen
         | UtilityId::QuickLauncher
         | UtilityId::PowerRename
-        | UtilityId::Notch => &[],
+        | UtilityId::Notch
+        | UtilityId::VolumeBooster => &[],
     }
 }
 

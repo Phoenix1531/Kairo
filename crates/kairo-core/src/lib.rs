@@ -27,10 +27,11 @@ pub enum UtilityId {
     PowerRename,
     Notch,
     VoiceTyping,
+    VolumeBooster,
 }
 
 impl UtilityId {
-    pub const ALL: [UtilityId; 13] = [
+    pub const ALL: [UtilityId; 14] = [
         UtilityId::ColorPicker,
         UtilityId::EmojiPicker,
         UtilityId::Clipboard,
@@ -44,6 +45,7 @@ impl UtilityId {
         UtilityId::PowerRename,
         UtilityId::Notch,
         UtilityId::VoiceTyping,
+        UtilityId::VolumeBooster,
     ];
 
     pub fn as_str(self) -> &'static str {
@@ -61,6 +63,7 @@ impl UtilityId {
             UtilityId::PowerRename => "power-rename",
             UtilityId::Notch => "notch",
             UtilityId::VoiceTyping => "voice-typing",
+            UtilityId::VolumeBooster => "volume-booster",
         }
     }
 
@@ -79,6 +82,7 @@ impl UtilityId {
             UtilityId::PowerRename => "Power Rename",
             UtilityId::Notch => "Notch",
             UtilityId::VoiceTyping => "Voice Typing",
+            UtilityId::VolumeBooster => "Volume Booster",
         }
     }
 
@@ -103,6 +107,7 @@ impl UtilityId {
                 "The clock becomes a notch: notes, Pomodoro, music, system, speed test and file converter a click away"
             }
             UtilityId::VoiceTyping => "Speak into any text box; it's turned into text right on this computer",
+            UtilityId::VolumeBooster => "Turn your speakers up past 100% when full volume isn't loud enough",
         }
     }
 
@@ -118,7 +123,7 @@ impl UtilityId {
             UtilityId::AppManager => &[],
             UtilityId::ScreenTime => &[Capability::FocusTracking],
             UtilityId::IdleScreen => &[Capability::ScreenEffects],
-            UtilityId::QuickLauncher | UtilityId::PowerRename | UtilityId::VoiceTyping => &[],
+            UtilityId::QuickLauncher | UtilityId::PowerRename | UtilityId::VoiceTyping | UtilityId::VolumeBooster => &[],
             UtilityId::Notch => &[Capability::ScreenEffects],
         }
     }
