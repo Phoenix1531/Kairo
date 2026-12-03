@@ -79,11 +79,11 @@ export function CoffeeCard() {
   return (
     <div className="relative overflow-hidden rounded-2xl border border-line bg-card p-6 sm:p-10">
       <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-iris/10 blur-3xl" />
-      <p className="font-mono text-xs text-muted">free forever · no ads · no tracking</p>
-      <CodeTitle as="h3" text="kairo is free. coffee is not." className="mt-3 text-2xl sm:text-3xl" />
+      <p className="font-mono text-xs text-muted">free forever · no ads · no subscription</p>
+      <CodeTitle as="h3" text="kairo is free. coffee isn't." className="mt-3 text-2xl sm:text-3xl" />
       <p className="mt-3 max-w-xl text-soft">
-        If Kairo saves you a few minutes a day, a coffee keeps the next utility coming. No account, no subscription,
-        no guilt if you don&apos;t.
+        If Kairo makes your Linux a little better, a coffee keeps the next utility coming. No account, no
+        subscription, no pressure.
       </p>
       <a
         href={coffeeUrl}

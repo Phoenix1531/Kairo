@@ -11,8 +11,8 @@ export const metadata: Metadata = {
 };
 
 const groups: { id: string; n: string; label: string; title: string; sub: string; tools: Utility[] }[] = [
-  { id: "originals", n: "01", label: "originals", title: "six things powertoys never had.", sub: "the reason to install kairo.", tools: originals },
-  { id: "essentials", n: "02", label: "essentials", title: "the essentials, done right.", sub: "the tools you'd install anyway.", tools: essentials },
+  { id: "originals", n: "01", label: "originals", title: "what makes kairo different.", sub: "six tools built from scratch for the linux desktop.", tools: originals },
+  { id: "essentials", n: "02", label: "essentials", title: "plus seven everyday essentials.", sub: "the tools you'd otherwise install one by one.", tools: essentials },
 ];
 
 export default function Features() {

@@ -10,7 +10,7 @@ export const roasts = [
   "Your terminal is dark. Your editor is dark. Be consistent.",
   "Light attracts bugs. Ask any developer.",
   "sudo light-mode: permission denied. This incident will be reported.",
-  "Kairo runs on a 5 MB daemon. It can't afford that many photons.",
+  "Kairo runs on an 8 MB daemon. It can't afford that many photons.",
   "Light mode is available in our premium plan, which doesn't exist.",
   "Have you tried turning it off and on again? Still dark.",
   "Light mode was deprecated in the Wayland transition. Allegedly.",

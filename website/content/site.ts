@@ -8,7 +8,7 @@ export const download: { kind: "deb" | "store"; url: string; label: string; size
   // TODO(launch): the public binaries-only releases repo.
   url: "https://github.com/Phoenix1531/kairo-releases/releases/latest/download/kairo_amd64.deb",
   label: "download .deb",
-  size: "24 MB",
+  size: "32 MB",
   file: `kairo_${version}_amd64.deb`,
 };
 
@@ -16,15 +16,16 @@ export const download: { kind: "deb" | "store"; url: string; label: string; size
 export const coffeeUrl = "https://buymeacoffee.com/kairo";
 
 /**
- * Measured 2026-11-26 on Ubuntu 24.04, GNOME 46, i5-4210U, release build:
- * kairod VmRSS 5.5 MB (0.6 MB private), 0.0% CPU idle; .deb 24 MB;
- * Installed-Size 60776 KiB. Re-measure on release.
+ * Measured 2026-11-27 on Ubuntu 24.04, GNOME 46, i5-4210U, release build:
+ * kairod VmRSS 8.1 MB (0.7 MB private), 0.0% CPU idle; .deb 32,278,960
+ * bytes; Installed-Size 86,404 KiB. Voice models download separately.
+ * Re-measure on release.
  */
 export const footprint = {
-  daemonMb: 5,
+  daemonMb: 8,
   idleCpu: 0,
-  debMb: 24,
-  installedMb: 59,
+  debMb: 32,
+  installedMb: 86,
 };
 
 /** Stack Overflow Developer Survey 2025, personal use. */

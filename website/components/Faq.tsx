@@ -22,33 +22,57 @@ const faqs: { q: string; a: React.ReactNode }[] = [
         <p className="mt-3 font-mono text-[11px] text-faint">
           personal use, <a href={surveyUrl} className="underline hover:text-muted" target="_blank" rel="noopener noreferrer">Stack Overflow Developer Survey 2025</a>
         </p>
-        <p className="mt-3">Other Ubuntu-based GNOME desktops may work but aren&apos;t tested yet. KDE and wlroots are on the roadmap.</p>
+        <p className="mt-3">
+          Ubuntu 24.04 or newer is what Kairo is tested on. Other Ubuntu-based GNOME desktops may work but aren&apos;t
+          tested yet; KDE and wlroots support is on the roadmap.
+        </p>
       </>
     ),
   },
   {
-    q: "Is it really free?",
-    a: <p>Yes. No trial, no account, no ads. If you&apos;d like to support it, there&apos;s a coffee button.</p>,
-  },
-  {
-    q: "How heavy is it?",
-    a: <p>A 5 MB background service that idles at 0% CPU. The window process starts on your first shortcut and exits a few minutes after your last.</p>,
+    q: "Does it run in the background? How heavy is it?",
+    a: (
+      <p>
+        A small background service listens for your shortcuts: about 8 MB of memory and no CPU while idle. Tool
+        windows start when you press a shortcut and close a few minutes after you&apos;re done.
+      </p>
+    ),
   },
   {
     q: "Why do I have to log out after installing?",
-    a: <p>GNOME only loads new Shell extensions at login on Wayland. It&apos;s a one-time step, and again only when an update changes the extension.</p>,
+    a: (
+      <p>
+        On Wayland, GNOME only loads Shell extensions at login. It&apos;s a one-time step, needed again only when an
+        update changes Kairo&apos;s extension.
+      </p>
+    ),
   },
   {
     q: "Does anything leave my computer?",
-    a: <p>No. OCR, voice typing, clipboard history and Screen Time stay local. Kairo only goes online for two things you start yourself: downloading the voice model once (from Hugging Face, checked against a pinned checksum) and the Notch&apos;s speed test.</p>,
+    a: (
+      <p>
+        No. OCR, voice typing, clipboard history and Screen Time all stay local, with no account and no telemetry. Kairo
+        only goes online for two things you start yourself: downloading the voice model once (from Hugging Face,
+        checked against a pinned checksum) and the Notch&apos;s speed test.
+      </p>
+    ),
+  },
+  {
+    q: "Is it free?",
+    a: <p>Yes. No trial, no account, no ads, no subscription. If you&apos;d like to support it, there&apos;s a coffee button.</p>,
   },
   {
     q: "Can I change the shortcuts?",
-    a: <p>Every one, in the hub. Kairo warns you if a shortcut clashes with GNOME&apos;s or one of your own.</p>,
+    a: <p>Every one, in the hub. Kairo warns you if a shortcut clashes with one of GNOME&apos;s or your own.</p>,
   },
   {
     q: "How do I uninstall it?",
-    a: <p><code className="font-mono text-soft">sudo apt remove kairo</code>. Your settings stay in ~/.config/kairo if you reinstall later.</p>,
+    a: (
+      <p>
+        <code className="font-mono text-soft">sudo apt remove kairo</code>. Your settings stay in ~/.config/kairo in
+        case you come back.
+      </p>
+    ),
   },
 ];
 

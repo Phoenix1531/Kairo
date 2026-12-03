@@ -21,18 +21,17 @@ export default function Home() {
         <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 pb-16 pt-16 sm:px-6 sm:pt-24 lg:grid-cols-[1fr_auto]">
           <div className="min-w-0">
             <p className="font-mono text-xs text-muted">
-              <span className="text-teal">●</span> kairo {version} · free · for ubuntu with gnome
+              <span className="text-teal">●</span> kairo {version} · 13 utilities · free · for ubuntu with gnome
             </p>
             <CodeTitle
               as="h1"
               text="the linux power toolkit."
-              sub="speak. draw. clean up. focus."
+              sub="the tools you wish linux came with."
               className="mt-5 max-w-3xl text-4xl leading-[1.05] sm:text-6xl"
             />
             <p className="mt-6 max-w-xl text-lg text-soft">
-              Type with your voice in any app. Draw over a live call. Find the gigabytes removed apps left behind. Turn
-              your clock into a toolbox. Plus the everyday essentials, all in one tool that idles at {footprint.daemonMb}{" "}
-              MB.
+              Thirteen utilities in one small app, each a shortcut away. Talk instead of typing, draw over a live call,
+              find what&apos;s really eating your disk. All of it runs on your machine.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <PrimaryButton href="/download">↓ download for ubuntu</PrimaryButton>
@@ -67,7 +66,7 @@ export default function Home() {
       <Marquee items={utilities.map((u) => u.name.toLowerCase())} />
 
       {/* Originals */}
-      <Block n="01" label="originals" title="six things powertoys never had." sub="built for linux, from scratch.">
+      <Block n="01" label="originals" title="what makes kairo different." sub="six tools built from scratch for the linux desktop.">
         <div className="mt-14 space-y-20">
           {spotlight.map((u, i) => (
             <Reveal key={u.id}>
@@ -116,7 +115,7 @@ export default function Home() {
               { value: <Counter to={footprint.idleCpu} suffix="%" />, label: "CPU while you're not using it" },
               { value: <Counter to={footprint.daemonMb} suffix=" MB" />, label: "background service in memory" },
               { value: <Counter to={footprint.debMb} suffix=" MB" />, label: "download, offline OCR included" },
-              { value: <Counter to={footprint.installedMb} suffix=" MB" />, label: "on disk, all thirteen tools" },
+              { value: <Counter to={footprint.installedMb} suffix=" MB" />, label: "installed, all thirteen tools" },
             ].map((s, i) => (
               <div key={i} className="bg-bg p-6">
                 <p className="font-mono text-3xl font-bold tracking-tight sm:text-4xl">{s.value}</p>
@@ -126,13 +125,14 @@ export default function Home() {
           </div>
         </div>
         <p className="mt-6 max-w-2xl text-sm text-muted">
-          The window process starts on your first shortcut, stays warm for a few minutes so the next one is instant, then
-          exits and gives its memory back. Measured on a 2014 dual-core laptop running Ubuntu 24.04.
+          Kairo&apos;s windows start on your first shortcut, stay warm for a few minutes so the next one is instant,
+          then exit and give their memory back. Measured on a 2014 dual-core laptop running Ubuntu 24.04. Voice Typing&apos;s model
+          (32 or 67 MB) downloads separately, only if you use it.
         </p>
       </Block>
 
       {/* Essentials */}
-      <Block n="03" label="essentials" title="and the essentials, done right." sub="the tools you'd install anyway, in one place.">
+      <Block n="03" label="essentials" title="plus seven everyday essentials." sub="the tools you'd otherwise install one by one.">
         <div className="mt-12 grid gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-3 sm:[&>:last-child:nth-child(2n+1)]:col-span-2 lg:[&>:last-child:nth-child(2n+1)]:col-span-1 lg:[&>:last-child:nth-child(3n+1)]:col-span-3">
           {essentials.map((u) => (
             <Link key={u.id} href={`/features#${u.id}`} className="group bg-bg p-6 transition-colors hover:bg-card">
@@ -150,9 +150,9 @@ export default function Home() {
       <Block n="04" label="how it works" title="press a shortcut. do the thing." sub="then it gets out of the way.">
         <ol className="mt-12 divide-y divide-line border-y border-line font-mono text-sm">
           {[
-            ["press", "Every tool has a shortcut you can change in the hub; Kairo checks it against GNOME's own."],
-            ["do", "The tool opens where you are: pick the clip, draw the circle, say the sentence."],
-            ["gone", `The window process exits after a few quiet minutes. What's left is a ${footprint.daemonMb} MB background service.`],
+            ["press", "Every tool has a keyboard shortcut. Change any of them in the hub; Kairo warns you if one clashes with GNOME's."],
+            ["do", "The tool opens right where you are: pick the clip, circle the bug, say the sentence."],
+            ["gone", "Finish and you're back where you were. Kairo waits quietly in the background for the next shortcut."],
           ].map(([step, text], i) => (
             <li key={step} className="grid grid-cols-[2.5rem_4rem_1fr] gap-3 py-5 sm:grid-cols-[3rem_8rem_1fr]">
               <span className="text-faint">0{i + 1}</span>
@@ -167,9 +167,9 @@ export default function Home() {
       <Block n="05" label="privacy" title="your screen stays on your screen." sub="no account. no cloud. no telemetry.">
         <div className="mt-12 grid gap-4 md:grid-cols-3">
           {[
-            { t: "OCR and voice, offline", d: "Text Extractor reads screenshots and Voice Typing hears you with models that run on your computer. Nothing is uploaded, ever." },
-            { t: "passwords skipped", d: "Clipboard history ignores copies that password managers mark as secret, and any app you add to the ignore list." },
-            { t: "only kairo gets in", d: "The GNOME extension answers Kairo and nothing else, so other programs can't use it to read your screen." },
+            { t: "OCR and voice, on your machine", d: "Text Extractor and Voice Typing run their models locally. Kairo only goes online when you ask it to: the one-time voice model download and the Notch's speed test." },
+            { t: "passwords stay out", d: "Clipboard history skips copies that password managers mark as secret, and any app you add to the ignore list." },
+            { t: "only kairo gets in", d: "Kairo's GNOME extension answers Kairo and nothing else, so other programs can't use it to read your screen or clipboard." },
           ].map((p, i) => (
             <Reveal key={p.t} delay={i * 0.06} className="rounded-2xl border border-line p-6">
               <p className="font-mono text-teal">✓</p>
@@ -193,7 +193,7 @@ export default function Home() {
         <div className="mt-24 text-center">
           <CodeTitle text="less clicking." sub="more doing." className="text-4xl sm:text-6xl" />
           <p className="mt-6 font-mono text-sm text-muted">
-            {download.file} · {download.size} · ubuntu 24.04+
+            kairo {version} · ubuntu 24.04+ · x86_64 · {download.size}
           </p>
           <div className="mt-8 flex justify-center gap-3">
             <PrimaryButton href="/download">↓ get kairo</PrimaryButton>

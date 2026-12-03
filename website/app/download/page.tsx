@@ -8,7 +8,7 @@ import { CodeTitle } from "@/components/code";
 
 export const metadata: Metadata = {
   title: "Download",
-  description: "Download Kairo for Ubuntu 24.04 or newer with GNOME. Free, 24 MB, runs locally.",
+  description: "Download Kairo for Ubuntu 24.04 or newer with GNOME. Free, 32 MB, runs locally.",
 };
 
 const steps = [
@@ -71,7 +71,7 @@ export default function Download() {
             ["system", "Ubuntu 24.04 LTS or newer"],
             ["desktop", "GNOME 46+ on Wayland"],
             ["cpu", "x86-64"],
-            ["disk", "about 60 MB installed"],
+            ["disk", "about 86 MB installed"],
           ].map(([k, v]) => (
             <div key={k} className="bg-bg px-5 py-4">
               <dt className="text-xs text-faint">{k}</dt>
