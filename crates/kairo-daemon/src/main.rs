@@ -335,6 +335,7 @@ impl Daemon {
         self.config.read().await.utility(UtilityId::Notch).enabled
     }
 
+
     /// The Pomodoro timer: (phase, running, when it ends in Unix ms while
     /// running, ms left while paused, focus rounds done, rounds before a
     /// long break, started since the last reset).

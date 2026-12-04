@@ -127,6 +127,42 @@ fn read_number(path: &Path) -> Option<i64> {
     std::fs::read_to_string(path).ok()?.trim().parse().ok()
 }
 
+/// One running process: command name and its total CPU ticks.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Process {
+    pub pid: u32,
+    pub name: String,
+    pub ticks: u64,
+}
+
+/// All running processes with their total CPU ticks. Call twice a second
+/// apart and diff per-pid `ticks` to get the usage share.
+pub fn processes() -> Vec<Process> {
+    let Ok(entries) = std::fs::read_dir("/proc") else { return Vec::new() };
+    let mut out = Vec::with_capacity(256);
+    for entry in entries.flatten() {
+        let name = entry.file_name();
+        let Some(pid) = name.to_str().and_then(|s| s.parse::<u32>().ok()) else { continue };
+        let Ok(stat) = std::fs::read_to_string(entry.path().join("stat")) else { continue };
+        if let Some(p) = parse_proc_stat(pid, &stat) {
+            out.push(p);
+        }
+    }
+    out
+}
+
+/// Parses `/proc/<pid>/stat`. Comm is in parens and may contain spaces.
+fn parse_proc_stat(pid: u32, stat: &str) -> Option<Process> {
+    let open = stat.find('(')?;
+    let close = stat.rfind(')')?;
+    let name = stat[open + 1..close].to_owned();
+    // After comm, fields 3..=52 (0-indexed 2..); utime=13 (idx 11), stime=14 (idx 12).
+    let after: Vec<&str> = stat[close + 1..].split_whitespace().collect();
+    let utime: u64 = after.get(11)?.parse().ok()?;
+    let stime: u64 = after.get(12)?.parse().ok()?;
+    Some(Process { pid, name, ticks: utime + stime })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -145,5 +181,14 @@ mod tests {
         assert_eq!(parse_net_dev(net), Some((500, 70)));
         // The real files on this machine parse.
         assert!(CpuTimes::read().is_some() && Memory::read().is_some() && uptime().is_some());
+    }
+
+    #[test]
+    fn parses_proc_stat_with_parens_in_name() {
+        // Real-world-ish: a browser renderer with spaces and a paren in comm.
+        let stat = "1234 (chrome (type=renderer)) R 1 1234 1234 0 -1 4194560 0 0 0 0 42 7 0 0 20 0";
+        let p = parse_proc_stat(1234, stat).unwrap();
+        assert_eq!(p.name, "chrome (type=renderer)");
+        assert_eq!(p.ticks, 49);
     }
 }

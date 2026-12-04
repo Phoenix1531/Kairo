@@ -80,7 +80,10 @@ fn card_grid(max_per_line: u32) -> gtk::FlowBox {
 /// wrapping instead of forcing a wide minimum window.
 fn quick_actions(shell: &Rc<Shell>) -> gtk::FlowBox {
     let grid = card_grid(4);
-    for id in UtilityId::ALL.into_iter().filter(|id| id.is_launchable()) {
+    // Only the high-value utilities get a big launch button; the full
+    // list stays available in the cards below.
+    const QUICK: [UtilityId; 4] = [UtilityId::Notch, UtilityId::AppManager, UtilityId::ScreenTime, UtilityId::PowerRename];
+    for id in QUICK {
         let title = widgets::label(id.display_name(), &["card-title"]);
         title.set_ellipsize(gtk::pango::EllipsizeMode::End);
         // The flow box packs by natural width; keep it modest.

@@ -32,6 +32,7 @@ pub enum ConfigError {
 #[serde(default)]
 pub struct Config {
     pub general: General,
+    #[serde(deserialize_with = "deserialize_utilities")]
     pub utilities: BTreeMap<UtilityId, UtilityConfig>,
     #[serde(rename = "text-extractor")]
     pub text_extractor: TextExtractorConfig,
@@ -336,6 +337,16 @@ pub struct UtilityConfig {
     pub enabled: bool,
     /// Accelerator in GTK syntax, e.g. `<Super><Shift>c`.
     pub shortcut: Option<String>,
+}
+
+/// Ignores unknown utility ids in `[utilities.*]` (removed/renamed
+/// utilities, or ones from a newer Kairo), instead of failing the whole
+/// config load.
+fn deserialize_utilities<'de, D: serde::Deserializer<'de>>(
+    de: D,
+) -> Result<BTreeMap<UtilityId, UtilityConfig>, D::Error> {
+    let raw: BTreeMap<String, UtilityConfig> = serde::Deserialize::deserialize(de)?;
+    Ok(raw.into_iter().filter_map(|(k, v)| k.parse::<UtilityId>().ok().map(|id| (id, v))).collect())
 }
 
 impl Default for Config {
@@ -648,8 +659,8 @@ mod tests {
     fn update_leaves_an_unreadable_file_alone() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("config.toml");
-        // A utility this version doesn't know, as a newer Kairo writes.
-        let text = "[utilities.not-yet-invented]\nenabled = true\n";
+        // Syntactically broken TOML, not just unknown keys.
+        let text = "[utilities.clipboard\nenabled = true\n";
         fs::write(&path, text).unwrap();
         assert!(Config::update_at(&path, |c| c.draw.size = 9).is_err());
         assert_eq!(fs::read_to_string(&path).unwrap(), text);
@@ -657,6 +668,14 @@ mod tests {
         let fresh = dir.path().join("fresh.toml");
         Config::update_at(&fresh, |c| c.draw.size = 9).unwrap();
         assert_eq!(Config::load_from(&fresh).unwrap().draw.size, 9);
+    }
+
+    #[test]
+    fn unknown_utility_keys_are_ignored() {
+        // A removed utility (like blue-filter) or one from a newer Kairo.
+        let text = "[utilities.not-yet-invented]\nenabled = true\n\n[utilities.clipboard]\nenabled = false\n";
+        let cfg: Config = toml::from_str(text).unwrap();
+        assert!(!cfg.utility(UtilityId::Clipboard).enabled);
     }
 
     #[test]

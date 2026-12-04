@@ -2,7 +2,7 @@
 
 **The Linux power toolkit.**
 
-A lightweight, powerful companion that helps you do more on Linux.
+A lightweight, powerful companion that helps you do more on Linux. 
 
 Kairo is a Linux-first productivity toolkit: everyday desktop utilities, each a
 shortcut away, with one settings hub. It started as a PowerToys alternative for
@@ -16,21 +16,21 @@ you ask for it, as with the Notch's speed test.
 
 ### Available now
 
-| Utility | Shortcut | What it does |
-|---|---|---|
-| **Color Picker** | <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd> | Freeze the screen, pick any pixel exactly (HiDPI and fractional scaling aware), copy it as HEX, RGB, HSL, OKLCH and more; editor with contrast check and history |
-| **Emoji & Symbols** | <kbd>Ctrl</kbd>+<kbd>.</kbd> | Search emoji and Unicode symbols by name or keyword and insert them into the app you were in |
-| **Clipboard Manager** | <kbd>Super</kbd>+<kbd>V</kbd> | Searchable history of text, images and copied files; pin, delete, paste back; skips password-manager copies |
-| **Text Extractor** | <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd> | Drag over any text on screen and copy it, with offline OCR tuned for screen text, keeping code indentation |
-| **Draw on Screen** | <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> | Draw over the live screen (a meeting, a video) with pen (stylus pressure), highlighter and eraser; press the shortcut again to use your apps while the drawing stays; copy or save |
-| **Voice Typing** | <kbd>Super</kbd>+<kbd>Space</kbd> | Click into any text box, press the shortcut and speak: your words are typed there. Speech recognition (Moonshine) runs on this computer, with background-noise filtering; it stops by itself when you pause. Download a model once in Kairo → Voice Typing (32 or 67 MB) |
-| **Screen Time** | from the hub (off until you turn it on) | Which apps you used today and over the last 7 days. Only app ids, never window titles; idle time isn't counted; stays on this computer, with per-app opt-out and one-click clear (GNOME) |
-| **Idle Screen** | after a few idle minutes (off until you turn it on) | A calm animated screen when you step away, in five styles: drifting clock, your text in 3D, aurora lights, bouncing logo, or your photos; never over videos, music or fullscreen games; any input ends it and the first key still reaches your app (GNOME) |
-| **Quick Launcher** | <kbd>Super</kbd>+<kbd>R</kbd> | One box for apps, files and folders in your home folder, sums (`12*4`), commands (`> htop` runs in a terminal) and a web search |
-| **Power Rename** | from the hub, or Files → right-click → Scripts | Rename many files at once: search and replace (or regex), case changes, numbering and dates, with a live preview that flags clashes; never overwrites a file, and the last batch can be undone |
-| **Kairo Notch** | click the clock (off until you turn it on) | The top bar's clock becomes a notch that opens a panel of six small tools: notes with checklists, a Pomodoro timer that counts down in the notch, a music player (controls any app's music, and plays a folder of your own with shuffle and repeat), live CPU, memory, disk, network and battery, an internet speed test, and an image and PDF converter and compressor (GNOME) |
-| **Volume Booster** | from the hub | Turn the speakers or headphones up past 100% (to 200%) when full volume isn't loud enough; amplified in software by PipeWire, with GNOME's own volume allowed past 100% to match |
-| **App Manager** | from the hub | Every app however it was installed (apt, snap, Flatpak, AppImage, `/opt`) with its true size including its data, plus what removed apps left behind; exact removal commands, and the Trash for your own files |
+| Utility                     | Shortcut                                            | What it does                                                                                                                                                                                                                                                                                                                                                                    |
+| --------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Color Picker**      | <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd>      | Freeze the screen, pick any pixel exactly (HiDPI and fractional scaling aware), copy it as HEX, RGB, HSL, OKLCH and more; editor with contrast check and history                                                                                                                                                                                                                |
+| **Emoji & Symbols**   | <kbd>Ctrl</kbd>+<kbd>.</kbd>                        | Search emoji and Unicode symbols by name or keyword and insert them into the app you were in                                                                                                                                                                                                                                                                                    |
+| **Clipboard Manager** | <kbd>Super</kbd>+<kbd>V</kbd>                       | Searchable history of text, images and copied files; pin, delete, paste back; skips password-manager copies                                                                                                                                                                                                                                                                     |
+| **Text Extractor**    | <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd>      | Drag over any text on screen and copy it, with offline OCR tuned for screen text, keeping code indentation                                                                                                                                                                                                                                                                      |
+| **Draw on Screen**    | <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd>      | Draw over the live screen (a meeting, a video) with pen (stylus pressure), highlighter and eraser; press the shortcut again to use your apps while the drawing stays; copy or save                                                                                                                                                                                              |
+| **Voice Typing**      | <kbd>Super</kbd>+<kbd>Space</kbd>                   | Click into any text box, press the shortcut and speak: your words are typed there. Speech recognition (Moonshine) runs on this computer, with background-noise filtering; it stops by itself when you pause. Download a model once in Kairo → Voice Typing (32 or 67 MB)                                                                                                       |
+| **Screen Time**       | from the hub (off until you turn it on)             | Which apps you used today and over the last 7 days. Only app ids, never window titles; idle time isn't counted; stays on this computer, with per-app opt-out and one-click clear (GNOME)                                                                                                                                                                                        |
+| **Idle Screen**       | after a few idle minutes (off until you turn it on) | A calm animated screen when you step away, in five styles: drifting clock, your text in 3D, aurora lights, bouncing logo, or your photos; never over videos, music or fullscreen games; any input ends it and the first key still reaches your app (GNOME)                                                                                                                      |
+| **Quick Launcher**    | <kbd>Super</kbd>+<kbd>R</kbd>                       | One box for apps, files and folders in your home folder, sums (`12*4`), commands (`> htop` runs in a terminal) and a web search                                                                                                                                                                                                                                             |
+| **Power Rename**      | from the hub, or Files → right-click → Scripts    | Rename many files at once: search and replace (or regex), case changes, numbering and dates, with a live preview that flags clashes; never overwrites a file, and the last batch can be undone                                                                                                                                                                                  |
+| **Kairo Notch**       | click the clock (off until you turn it on)          | The top bar's clock becomes a notch that opens a panel of six small tools: notes with checklists, a Pomodoro timer that counts down in the notch, a music player (controls any app's music, and plays a folder of your own with shuffle and repeat), live CPU, memory, disk, network and battery, an internet speed test, and an image and PDF converter and compressor (GNOME) |
+| **Volume Booster**    | from the hub                                        | Turn the speakers or headphones up past 100% (to 200%) when full volume isn't loud enough; amplified in software by PipeWire, with GNOME's own volume allowed past 100% to match                                                                                                                                                                                                |
+| **App Manager**       | from the hub                                        | Every app however it was installed (apt, snap, Flatpak, AppImage, `/opt`) with its true size including its data, plus what removed apps left behind; exact removal commands, and the Trash for your own files                                                                                                                                                                 |
 
 Every shortcut can be changed in the hub, which checks it against GNOME's
 shortcuts and your own.
@@ -92,12 +92,12 @@ tested on **Ubuntu 24.04 with GNOME 46**; other desktops are on the roadmap.
 
 ## How it fits together
 
-| Part | Role |
-|---|---|
-| `kairod` | Small background service (no GUI toolkit, ~5 MB RAM): D-Bus API, clipboard history |
-| `kairo-ui` | GTK 4 / libadwaita process for the hub, pickers and overlays; stays warm a few minutes after use, then exits |
-| `kairo-ocr` | OCR worker (PP-OCRv5 on ONNX Runtime), started per extraction so its memory is freed afterwards |
-| `kairo` | Command line: `kairo trigger`, `kairo doctor` |
+| Part                       | Role                                                                                                                                                                                                |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `kairod`                 | Small background service (no GUI toolkit, ~8 MB RAM): D-Bus API, clipboard history                                                                                                                  |
+| `kairo-ui`               | GTK 4 / libadwaita process for the hub, pickers and overlays; stays warm a few minutes after use, then exits                                                                                        |
+| `kairo-ocr`              | OCR worker (PP-OCRv5 on ONNX Runtime), started per extraction so its memory is freed afterwards                                                                                                     |
+| `kairo`                  | Command line: `kairo trigger`, `kairo doctor`                                                                                                                                                   |
 | `extensions/gnome-shell` | The GNOME Shell extension: reports copies and pastes, captures without the screenshot flash, draws the Notch in place of the clock, and places Kairo's windows (Wayland apps can't place their own) |
 
 Configuration lives in `~/.config/kairo/config.toml`; history, notes and models

@@ -91,29 +91,43 @@ pub fn page() -> gtk::Widget {
     network.append(&rates);
     glib::spawn_future_local(active_connection(connection.clone(), kind.clone()));
 
-    // Power.
-    let power = card("Power", "battery-symbolic");
-    let battery = big();
-    let charging = muted("");
-    let battery_bar = bar();
-    power.append(&battery);
-    power.append(&charging);
-    power.append(&battery_bar);
-
-    // This device: temperature, uptime, swap.
-    let device = card("This device", "kairo-system");
-    let temperature = big();
-    let uptime = muted("");
+    // Power + Device merged into a single compact strip: battery%, temp,
+    // uptime, swap — three inline stats, no bar.
+    let status = card("Power · Device", "kairo-system");
+    let status_row = gtk::Box::builder().spacing(18).hexpand(true).build();
+    let battery_stat = inline_stat("Battery");
+    let temp_stat = inline_stat("Temperature");
+    let uptime_stat = inline_stat("Up for");
+    status_row.append(&battery_stat.0);
+    status_row.append(&temp_stat.0);
+    status_row.append(&uptime_stat.0);
+    status.append(&status_row);
     let swap = muted("");
-    device.append(&temperature);
-    device.append(&uptime);
-    device.append(&swap);
+    status.append(&swap);
+    let (battery, charging) = (battery_stat.1, battery_stat.2);
+    let (temperature, _temp_sub) = (temp_stat.1, temp_stat.2);
+    let (uptime, _uptime_sub) = (uptime_stat.1, uptime_stat.2);
 
-    let grid = gtk::Grid::builder().row_spacing(10).column_spacing(10).column_homogeneous(true).row_homogeneous(true).vexpand(true).css_classes(["notch-page"]).build();
+    // Top CPU-consuming apps.
+    let top = card("Top apps", "kairo-activity");
+    let top_rows: Vec<(gtk::Label, gtk::Label)> =
+        (0..3).map(|_| (gtk::Label::builder().xalign(0.0).hexpand(true).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["notch-row-title"]).build(),
+                        gtk::Label::builder().xalign(1.0).css_classes(["numeric", "notch-muted"]).build())).collect();
+    for (name, pct) in &top_rows {
+        let row = gtk::Box::builder().spacing(8).build();
+        row.append(name);
+        row.append(pct);
+        top.append(&row);
+    }
+
+    let grid = gtk::Grid::builder().row_spacing(10).column_spacing(10).column_homogeneous(true).vexpand(true).css_classes(["notch-page"]).build();
     grid.attach(&performance, 0, 0, 1, 1);
     grid.attach(&network, 1, 0, 1, 1);
-    grid.attach(&power, 0, 1, 1, 1);
-    grid.attach(&device, 1, 1, 1, 1);
+    grid.attach(&status, 0, 1, 1, 1);
+    grid.attach(&top, 1, 1, 1, 1);
+
+    let last_procs: Cell<std::collections::HashMap<u32, (String, u64)>> =
+        Cell::new(system::processes().into_iter().map(|p| (p.pid, (p.name, p.ticks))).collect());
 
     let last_cpu = Cell::new(CpuTimes::read());
     let last_net: Cell<Option<((u64, u64), Instant)>> = Cell::new(None);
@@ -159,26 +173,59 @@ pub fn page() -> gtk::Widget {
             Some(b) => {
                 battery.set_label(&format!("{:.0}%", b.percent));
                 charging.set_label(if b.charging { "Plugged in ⚡" } else { "On battery" });
-                battery_bar.set_value(b.percent / 100.0);
-                battery_bar.set_visible(true);
             }
             None => {
-                battery.set_label("Plugged in");
-                charging.set_label("No battery in this computer");
-                battery_bar.set_visible(false);
+                battery.set_label("–");
+                charging.set_label("No battery");
             }
         }
-        temperature.set_label(&system::temperature().map_or("–".to_owned(), |c| format!("{c:.0} °C")));
+        temperature.set_label(&system::temperature().map_or("–".to_owned(), |c| format!("{c:.0}°")));
         if let Some(secs) = system::uptime() {
             let (d, h, m) = (secs / 86_400, secs / 3600 % 24, secs / 60 % 60);
-            let up_for = if d > 0 { format!("{d}d {h}h") } else { format!("{h}h {m}m") };
-            uptime.set_label(&format!("CPU temperature · up {up_for}"));
+            uptime.set_label(&if d > 0 { format!("{d}d {h}h") } else { format!("{h}h {m}m") });
         }
+
+        // Top apps: diff per-pid CPU ticks, sort, show top 3.
+        let procs = system::processes();
+        let prev = last_procs.take();
+        let mut deltas: Vec<(String, u64)> = procs.iter().filter_map(|p| {
+            let before = prev.get(&p.pid)?.1;
+            let delta = p.ticks.saturating_sub(before);
+            (delta > 0).then(|| (p.name.clone(), delta))
+        }).collect();
+        deltas.sort_by(|a, b| b.1.cmp(&a.1));
+        let total_delta: u64 = deltas.iter().map(|(_, d)| d).sum::<u64>().max(1);
+        for (i, (name_label, pct_label)) in top_rows.iter().enumerate() {
+            match deltas.get(i) {
+                Some((name, delta)) => {
+                    name_label.set_label(name);
+                    pct_label.set_label(&format!("{:.0}%", *delta as f64 / total_delta as f64 * 100.0));
+                }
+                None => {
+                    name_label.set_label("");
+                    pct_label.set_label("");
+                }
+            }
+        }
+        last_procs.set(procs.into_iter().map(|p| (p.pid, (p.name, p.ticks))).collect());
+
         for graph in &graphs {
             graph.queue_draw();
         }
     });
     grid.upcast()
+}
+
+/// Returns (row_box, value_label, sub_label): a compact stat for the
+/// merged Power+Device card.
+fn inline_stat(label: &str) -> (gtk::Box, gtk::Label, gtk::Label) {
+    let value = gtk::Label::builder().xalign(0.0).css_classes(["notch-big"]).build();
+    let sub = gtk::Label::builder().label(label).xalign(0.0).css_classes(["notch-muted", "caption"]).build();
+    let col = gtk::Box::builder().orientation(gtk::Orientation::Vertical).hexpand(true).build();
+    col.append(&value);
+    col.append(&sub);
+    // When we fill the value, overwrite the sub label with charging/etc.
+    (col, value, sub)
 }
 
 /// The active connection's name and kind, from NetworkManager, once.
