@@ -1,4 +1,4 @@
-// The 13 utilities, from crates/kairo-core (ids, names), crates/kairo-config
+// The 14 utilities, from crates/kairo-core (ids, names), crates/kairo-config
 // (default shortcuts) and the README (what each does). Keep in sync on release.
 // Order is the site's order: the originals, most striking first, then the
 // essentials people already know from other tools.
@@ -16,6 +16,9 @@ export type Utility = {
   original?: boolean;
   beta?: boolean;
   shot: string;
+  /** Looping clips of each variant (an .mp4 with its poster beside it as
+   *  .webp); the first stands in for the screenshot on the features page. */
+  effects?: { name: string; video: string }[];
 };
 
 export const utilities: Utility[] = [
@@ -78,6 +81,23 @@ export const utilities: Utility[] = [
     trigger: "after a few idle minutes",
     original: true,
     shot: "/shots/idle-screen.webp",
+  },
+  {
+    id: "closing-effect",
+    name: "Closing Window Effect",
+    tagline: "close windows with a little drama.",
+    description: "App windows burn away, dissolve with a glowing edge, break into pixels, switch off like an old TV or glide back and fade as they close. Pick the effect and its speed, and try it in the hub.",
+    points: ["Five effects", "Four speeds", "Dialogs and menus stay as they are"],
+    trigger: "as windows close",
+    original: true,
+    shot: "/shots/closing-effect.webp",
+    effects: [
+      { name: "fire", video: "/shots/closing-effect/fire.mp4" },
+      { name: "dissolve", video: "/shots/closing-effect/dissolve.mp4" },
+      { name: "pixelate", video: "/shots/closing-effect/pixelate.mp4" },
+      { name: "old tv", video: "/shots/closing-effect/tv.mp4" },
+      { name: "glide", video: "/shots/closing-effect/glide.mp4" },
+    ],
   },
   {
     id: "text-extractor",

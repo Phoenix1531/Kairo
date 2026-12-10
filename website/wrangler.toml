@@ -1,7 +1,12 @@
 name = "kairo-website"
 compatibility_date = "2026-12-04"
 
+# Top-level keys must appear BEFORE the first [table]. The previous file put
+# `main` after [assets], so TOML parsed it as `assets.main` (an "unexpected
+# field"), the Worker was never attached, and asset requests were not served.
+main = "worker.js"
+
 [assets]
 directory = "./out"
-
-main = "worker.js"
+binding = "ASSETS"
+not_found_handling = "404-page"

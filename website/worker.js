@@ -1,60 +1,32 @@
 /**
- * Cloudflare Worker serving Kairo website static export
- * Serves all files from the ./out/ directory, handling all asset paths
+ * Cloudflare Worker for the Kairo static site.
+ *
+ * Static assets live in ./out and are exposed to this Worker through the
+ * `ASSETS` binding (see wrangler.toml). The default asset handler already
+ * serves files and maps clean URLs to their .html file, so this Worker only
+ * needs to fall through to it.
+ *
+ * The previous version called `fetch(new Request('./out/index.html'))`, which
+ * does nothing in Workers (a relative path is not a fetchable URL), and never
+ * declared the assets binding, so it could not serve files. Using
+ * `env.ASSETS.fetch(request)` is the supported way.
  */
 
-export default {
-  async fetch(request, env, ctx) {
+const worker = {
+  async fetch(request, env) {
     const url = new URL(request.url);
-    const pathname = url.pathname;
-    
-    // Root route -> index.html
-    if (pathname === '/' || pathname === '/index.html') {
-      return fetch(new Request('./out/index.html', {
-        headers: { 'Accept': request.headers.get('accept') || '' }
-      }));
+
+    // Directory-style root -> index.html (the asset handler does this too,
+    // but being explicit avoids a redirect loop on some edge cases).
+    if (url.pathname === "/") {
+      url.pathname = "/index.html";
+      return env.ASSETS.fetch(new Request(url, request));
     }
-    
-    // Let the worker serve ANY path from the ./out/ directory
-    // This handles: /index.html, /about.html, /shots/*.webp, /logo3d/*.webp, etc.
-    let filePath = pathname === '/' ? 'index.html' : pathname.slice(1);
-    
-    // Security: prevent path traversal
-    if (filePath.includes('..') || filePath.startsWith('/') || filePath.includes('..')) {
-      return new Response('Forbidden', { status: 403 });
-    }
-    
-    // Ensure file has extension or add .html
-    if (!filePath.includes('.')) {
-      filePath += '.html';
-    }
-    
-    const filePathFull = `./out/${filePath}`;
-    
-    try {
-      const fileResponse = await fetch(new Request(filePathFull, {
-        headers: { 'Accept': request.headers.get('accept') || '' }
-      }));
-      
-      if (fileResponse.ok) {
-        // Add cache headers for better performance
-        const newResp = new Response(fileResponse.body, fileResponse);
-        newResp.headers.set('Cache-Control', 'public, max-age=3600');
-        return newResp;
-      }
-      
-      // If not found and it's an image request, try with leading slash removed
-      if (pathname.startsWith('/')) {
-        // Try without the leading slash for fallback
-        const altPath = filePathFull.replace('./out/', '');
-        return new Response('Not Found', { status: 404 });
-      }
-      
-    } catch (e) {
-      // File not found or error
-    }
-    
-    // Default 404 page from out/
-    return new Response('Not Found', { status: 404 });
-  }
+
+    // Everything else (html, images, fonts, chunks) is served by the assets
+    // handler, which also applies the 404 page from not_found_handling.
+    return env.ASSETS.fetch(request);
+  },
 };
+
+export default worker;

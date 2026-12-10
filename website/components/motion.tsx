@@ -171,3 +171,18 @@ export function Bars({ rows, unit = "", highlight }: { rows: { name: string; val
     </div>
   );
 }
+
+/** A short looping clip, muted. Plays only while motion is allowed; otherwise
+ *  its poster frame stands still, and it follows the Pause motion toggle. */
+export function LoopVideo({ src, poster, label, className = "" }: { src: string; poster: string; label: string; className?: string }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    const video = ref.current;
+    if (!video) return;
+    const sync = () => (motionAllowed() ? video.play().catch(() => {}) : video.pause());
+    sync();
+    window.addEventListener("motionchange", sync);
+    return () => window.removeEventListener("motionchange", sync);
+  }, []);
+  return <video ref={ref} src={src} poster={poster} aria-label={label} muted loop playsInline preload="metadata" className={className} />;
+}

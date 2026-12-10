@@ -21,7 +21,7 @@ export default function Home() {
         <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 pb-16 pt-16 sm:px-6 sm:pt-24 lg:grid-cols-[1fr_auto]">
           <div className="min-w-0">
             <p className="font-mono text-xs text-muted">
-              <span className="text-teal">●</span> kairo {version} · 13 utilities · free · for ubuntu with gnome
+              <span className="text-teal">●</span> kairo {version} · 14 utilities · free · for ubuntu with gnome
             </p>
             <CodeTitle
               as="h1"
@@ -30,12 +30,12 @@ export default function Home() {
               className="mt-5 max-w-3xl text-4xl leading-[1.05] sm:text-6xl"
             />
             <p className="mt-6 max-w-xl text-lg text-soft">
-              Thirteen utilities in one small app, each a shortcut away. Talk instead of typing, draw over a live call,
+              Fourteen utilities in one small app, each a shortcut away. Talk instead of typing, draw over a live call,
               find what&apos;s really eating your disk. All of it runs on your machine.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <PrimaryButton href="/download">↓ download for ubuntu</PrimaryButton>
-              <GhostButton href="/features">see all 13 tools →</GhostButton>
+              <GhostButton href="/features">see all 14 tools →</GhostButton>
             </div>
             <div className="mt-10">
               <ShortcutTicker />
@@ -66,7 +66,7 @@ export default function Home() {
       <Marquee items={utilities.map((u) => u.name.toLowerCase())} />
 
       {/* Originals */}
-      <Block n="01" label="originals" title="what makes kairo different." sub="six tools built from scratch for the linux desktop.">
+      <Block n="01" label="originals" title="what makes kairo different." sub="seven tools built from scratch for the linux desktop.">
         <div className="mt-14 space-y-20">
           {spotlight.map((u, i) => (
             <Reveal key={u.id}>
@@ -106,7 +106,7 @@ export default function Home() {
       </Block>
 
       {/* Lightweight */}
-      <Block n="02" label="lightweight" title="thirteen tools. barely there." sub="one small rust service. no electron, no browser engine.">
+      <Block n="02" label="lightweight" title="fourteen tools. barely there." sub="one small rust service. no electron, no browser engine.">
         <CodeArt text={`${footprint.daemonMb} MB`} cols={96} label={`${footprint.daemonMb} megabytes`} className="mt-12 overflow-hidden text-[5px] sm:text-[8px] lg:text-[10px]" />
         <p className="mt-3 font-mono text-xs text-muted">in memory, all day. drawn here in kairo&apos;s own source code.</p>
         <div className="mt-12">
@@ -115,7 +115,7 @@ export default function Home() {
               { value: <Counter to={footprint.idleCpu} suffix="%" />, label: "CPU while you're not using it" },
               { value: <Counter to={footprint.daemonMb} suffix=" MB" />, label: "background service in memory" },
               { value: <Counter to={footprint.debMb} suffix=" MB" />, label: "download, offline OCR included" },
-              { value: <Counter to={footprint.installedMb} suffix=" MB" />, label: "installed, all thirteen tools" },
+              { value: <Counter to={footprint.installedMb} suffix=" MB" />, label: "installed, all fourteen tools" },
             ].map((s, i) => (
               <div key={i} className="bg-bg p-6">
                 <p className="font-mono text-3xl font-bold tracking-tight sm:text-4xl">{s.value}</p>

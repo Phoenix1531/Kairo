@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { originals, essentials, type Utility } from "@/content/utilities";
 import { Keys, CoffeeCard, PrimaryButton } from "@/components/ui";
-import { Reveal } from "@/components/motion";
+import { LoopVideo, Reveal } from "@/components/motion";
 import { CodeBackground, CodeTitle } from "@/components/code";
 import { Shot } from "@/components/Shot";
 
@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 };
 
 const groups: { id: string; n: string; label: string; title: string; sub: string; tools: Utility[] }[] = [
-  { id: "originals", n: "01", label: "originals", title: "what makes kairo different.", sub: "six tools built from scratch for the linux desktop.", tools: originals },
+  { id: "originals", n: "01", label: "originals", title: "what makes kairo different.", sub: "seven tools built from scratch for the linux desktop.", tools: originals },
   { id: "essentials", n: "02", label: "essentials", title: "plus seven everyday essentials.", sub: "the tools you'd otherwise install one by one.", tools: essentials },
 ];
 
@@ -25,7 +25,7 @@ export default function Features() {
           <p className="font-mono text-xs text-muted">
             <span className="text-teal">00</span> / features
           </p>
-          <CodeTitle as="h1" text="thirteen small tools." sub="all a shortcut away." className="mt-4 max-w-3xl text-4xl leading-tight sm:text-6xl" />
+          <CodeTitle as="h1" text="fourteen small tools." sub="all a shortcut away." className="mt-4 max-w-3xl text-4xl leading-tight sm:text-6xl" />
         </div>
       </header>
 
@@ -75,8 +75,23 @@ export default function Features() {
                     </div>
                   </Reveal>
                   <Reveal delay={0.1} className={flip ? "lg:order-1" : ""}>
-                    <Shot src={u.shot} alt={`${u.name} in Kairo`} />
+                    <Shot src={u.shot} alt={`${u.name} in Kairo`} video={u.effects?.[0].video} />
                   </Reveal>
+                  {u.effects && (
+                    <Reveal className="lg:col-span-2">
+                      <p className="font-mono text-xs text-muted">
+                        <span className="text-teal">→</span> all {u.effects.length} effects <span className="text-faint">· slowed down to show</span>
+                      </p>
+                      <ul className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+                        {u.effects.map((e) => (
+                          <li key={e.name} className="overflow-hidden rounded-xl border border-line bg-card">
+                            <LoopVideo src={e.video} poster={e.video.replace(/\.mp4$/, ".webp")} label={`${u.name}: ${e.name}`} className="block aspect-[26/19] w-full object-cover" />
+                            <p className="px-3 py-2 font-mono text-xs text-soft">{e.name}</p>
+                          </li>
+                        ))}
+                      </ul>
+                    </Reveal>
+                  )}
                 </article>
               );
             })}
