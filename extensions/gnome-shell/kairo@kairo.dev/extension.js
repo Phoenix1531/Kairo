@@ -20,7 +20,9 @@
 //   and click-through as needed (Wayland apps can't do that themselves);
 // - centers the Quick Launcher on the screen in use, and puts the Notch's
 //   panel under the top bar (placement.js);
-// - replaces the clock with the Notch when it's on (notch.js, mpris.js).
+// - replaces the clock with the Notch when it's on (notch.js, mpris.js);
+// - plays the Closing Window Effect as app windows close (closing_effect.js),
+//   following kairod's ClosingEffect property.
 //
 // dev.kairo.Shell1 only answers kairo-ui: a silent screenshot or synthetic
 // keypress for any app on the session would undo protections GNOME has on
@@ -36,6 +38,7 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
+import {ClosingEffect} from './closing_effect.js';
 import {Feedback} from './feedback.js';
 import {IdleScreen} from './idle_screen.js';
 import {Notch} from './notch.js';
@@ -119,6 +122,7 @@ export default class KairoExtension extends Extension {
 
         this._feedback = new Feedback();
         this._idleScreen = new IdleScreen();
+        this._closingEffect = new ClosingEffect();
         this._overlays = new OverlayManager();
         this._placement = new Placement();
         this._screenTime = new ScreenTime((app, idleSecs) =>
@@ -135,6 +139,8 @@ export default class KairoExtension extends Extension {
                     this._feedback.apply(changed.Feedback.deepUnpack());
                 if (changed.IdleScreen)
                     this._idleScreen.apply(changed.IdleScreen.deepUnpack());
+                if (changed.ClosingEffect)
+                    this._closingEffect.apply(changed.ClosingEffect.deepUnpack());
                 if (changed.Notch)
                     this._setNotch(changed.Notch.deepUnpack());
                 if (changed.Pomodoro)
@@ -165,6 +171,8 @@ export default class KairoExtension extends Extension {
         this._feedback.destroy();
         this._idleScreen.destroy();
         this._idleScreen = null;
+        this._closingEffect.destroy();
+        this._closingEffect = null;
         // Before the cancellable: its last report must still go out.
         this._screenTime.destroy();
         this._screenTime = null;
@@ -288,6 +296,9 @@ export default class KairoExtension extends Extension {
         this._call('org.freedesktop.DBus.Properties.Get',
             new GLib.Variant('(ss)', [INTERFACE, 'IdleScreen']),
             reply => this._idleScreen?.apply(reply.deepUnpack()[0].deepUnpack()));
+        this._call('org.freedesktop.DBus.Properties.Get',
+            new GLib.Variant('(ss)', [INTERFACE, 'ClosingEffect']),
+            reply => this._closingEffect?.apply(reply.deepUnpack()[0].deepUnpack()));
         this._call('org.freedesktop.DBus.Properties.Get',
             new GLib.Variant('(ss)', [INTERFACE, 'Notch']),
             reply => this._setNotch(reply.deepUnpack()[0].deepUnpack()));

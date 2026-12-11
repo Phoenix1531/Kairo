@@ -6,7 +6,7 @@ use std::rc::{Rc, Weak};
 use adw::prelude::*;
 use gtk::glib;
 use kairo_color::Format;
-use kairo_config::{Config, Intensity, PasteFeedbackConfig};
+use kairo_config::{ClosingEffectConfig, Config, Intensity, PasteFeedbackConfig};
 use kairo_voice::models::Size;
 use kairo_core::{Capability, UtilityId};
 use kairo_platform::gnome_extension::{self, ExtensionState};
@@ -66,6 +66,7 @@ fn content(shell: &Rc<Shell>, id: UtilityId) -> gtk::ScrolledWindow {
         UtilityId::AppManager => body.append(&app_manager_options(shell)),
         UtilityId::ScreenTime => body.append(&screen_time_options(shell)),
         UtilityId::IdleScreen => body.append(&idle_screen_options(shell)),
+        UtilityId::ClosingEffect => body.append(&closing_effect_options(shell)),
         UtilityId::QuickLauncher => body.append(&open_group(
             shell,
             id,
@@ -671,6 +672,98 @@ fn idle_screen_options(shell: &Rc<Shell>) -> adw::PreferencesGroup {
     });
     group.add(&preview);
     group
+}
+
+fn closing_effect_options(shell: &Rc<Shell>) -> adw::PreferencesGroup {
+    let group = adw::PreferencesGroup::builder()
+        .title("General")
+        .description(
+            "Plays as an app's window closes. Not in the Activities overview, and not when \
+             GNOME's animations are off.",
+        )
+        .build();
+    let effects = ClosingEffectConfig::EFFECTS;
+    let current = shell.config.borrow().closing_effect.clone();
+    let effect = adw::ComboRow::builder()
+        .title("Effect")
+        .subtitle("What closing windows do")
+        .model(&gtk::StringList::new(&effects.map(|(_, label)| label)))
+        .selected(effects.iter().position(|(id, _)| *id == current.effect).unwrap_or(0) as u32)
+        .build();
+    effect.add_prefix(&widgets::icon("kairo-design", 22));
+    let weak = shell.weak();
+    effect.connect_selected_notify(move |row| {
+        if let (Some(shell), Some((id, _))) = (weak.upgrade(), effects.get(row.selected() as usize)) {
+            shell.config.borrow_mut().closing_effect.effect = (*id).to_owned();
+            shell.save();
+        }
+    });
+    group.add(&effect);
+
+    const DURATIONS: [(u32, &str); 4] = [(500, "Quick"), (800, "Normal"), (1200, "Slow"), (1800, "Slower")];
+    let speed = adw::ComboRow::builder()
+        .title("Speed")
+        .subtitle("How long the effect plays")
+        .model(&gtk::StringList::new(&DURATIONS.map(|(_, label)| label)))
+        .selected(DURATIONS.iter().position(|(ms, _)| *ms == current.duration_ms).unwrap_or(1) as u32)
+        .build();
+    speed.add_prefix(&widgets::icon("kairo-timer", 22));
+    let weak = shell.weak();
+    speed.connect_selected_notify(move |row| {
+        if let (Some(shell), Some((ms, _))) = (weak.upgrade(), DURATIONS.get(row.selected() as usize)) {
+            shell.config.borrow_mut().closing_effect.duration_ms = *ms;
+            shell.save();
+        }
+    });
+    group.add(&speed);
+
+    let preview = adw::ActionRow::builder()
+        .title("Try it")
+        .subtitle("Opens a sample window and closes it")
+        .activatable(true)
+        .build();
+    preview.add_prefix(&widgets::icon("kairo-closing-effect", 22));
+    preview.add_suffix(&gtk::Image::from_icon_name("media-playback-start-symbolic"));
+    let weak = shell.weak();
+    preview.connect_activated(move |_| {
+        let Some(shell) = weak.upgrade() else { return };
+        if !shell.config.borrow().utility(UtilityId::ClosingEffect).enabled {
+            shell.toast("Turn on the Closing Window Effect first");
+            return;
+        }
+        closing_effect_sample(shell.window.application().as_ref());
+    });
+    group.add(&preview);
+    group
+}
+
+/// A window that closes itself once it has been on screen for a moment, so
+/// the effect plays on something real. Not transient for the hub: GNOME would
+/// treat it as a dialog, which keeps its own animation.
+fn closing_effect_sample(app: Option<&gtk::Application>) {
+    let content = gtk::Box::builder()
+        .orientation(gtk::Orientation::Vertical)
+        .spacing(12)
+        .valign(gtk::Align::Center)
+        .build();
+    content.append(&widgets::icon("kairo-closing-effect", 64));
+    content.append(&gtk::Label::builder().label("Closing Window Effect").css_classes(["title-2"]).build());
+    content.append(&gtk::Label::builder().label("This window closes by itself").css_classes(["dim-label"]).build());
+    let window = adw::ApplicationWindow::builder()
+        .title("Closing Window Effect")
+        .default_width(460)
+        .default_height(300)
+        .content(&content)
+        .build();
+    window.set_application(app);
+    window.present();
+    let window = window.downgrade();
+    // Long enough to map and paint: the shell has nothing to animate before.
+    glib::timeout_add_local_once(std::time::Duration::from_millis(900), move || {
+        if let Some(window) = window.upgrade() {
+            window.close();
+        }
+    });
 }
 
 fn screen_time_options(shell: &Rc<Shell>) -> adw::PreferencesGroup {

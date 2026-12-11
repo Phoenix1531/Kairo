@@ -1,0 +1,19 @@
+[package]
+name = "kairo-filekit"
+description = "File Kit: image and PDF processing behind every operation (convert, compress, resize, merge, split, enhance)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+thiserror.workspace = true
+image = { workspace = true, features = ["jpeg", "webp"] }
+# Already in the tree through lopdf and png; used for lossless PDF pages.
+flate2 = "1"
+lopdf = { version = "0.35", default-features = false, features = ["nom_parser"] }
+tempfile.workspace = true
+zip = { version = "2", default-features = false, features = ["deflate"] }
+
+[lints]
+workspace = true

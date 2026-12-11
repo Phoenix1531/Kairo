@@ -1,6 +1,6 @@
 [package]
 name = "kairo-notch"
-description = "The Notch's tools without the UI: Pomodoro timer, notes and to-dos, system readings, speed test and file conversion"
+description = "The Notch's tools without the UI: Pomodoro timer, notes and to-dos, system readings and speed test"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -11,14 +11,13 @@ serde.workspace = true
 serde_json.workspace = true
 directories.workspace = true
 thiserror.workspace = true
-image = { workspace = true, features = ["jpeg", "webp"], optional = true }
 ureq = { workspace = true, optional = true }
 
 [features]
-# The converter and speed test; kairod only needs the Pomodoro timer and
-# leaves them out to stay small.
+# The speed test; kairod only needs the Pomodoro timer and leaves it out to
+# stay small. File conversion lives in kairo-filekit.
 default = ["tools"]
-tools = ["dep:image", "dep:ureq"]
+tools = ["dep:ureq"]
 
 [dev-dependencies]
 tempfile.workspace = true

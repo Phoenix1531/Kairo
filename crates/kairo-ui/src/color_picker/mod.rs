@@ -3,6 +3,8 @@
 mod editor;
 mod overlay;
 
+pub(crate) use overlay::rounded_rect;
+
 use adw::prelude::*;
 use gtk::{gdk, glib};
 use kairo_color::Rgb;

@@ -12,6 +12,7 @@ mod color_picker;
 mod daemon;
 mod draw;
 mod emoji_picker;
+mod filekit;
 mod launcher;
 mod notch;
 mod pages;
@@ -69,6 +70,7 @@ pub fn implemented(id: UtilityId) -> bool {
             | UtilityId::Notch
             | UtilityId::VoiceTyping
             | UtilityId::VolumeBooster
+            | UtilityId::ClosingEffect
     )
 }
 
@@ -81,7 +83,7 @@ pub fn launch(app: &adw::Application, id: UtilityId) {
         UtilityId::Clipboard => clipboard_history::present(app),
         UtilityId::TextExtractor => text_extractor::start(app),
         // Works in the background; "running" it opens its settings.
-        UtilityId::PasteFeedback | UtilityId::IdleScreen => shell::present_utility(app, id),
+        UtilityId::PasteFeedback | UtilityId::IdleScreen | UtilityId::ClosingEffect => shell::present_utility(app, id),
         UtilityId::Draw => draw::start(app),
         UtilityId::AppManager => app_manager::present(app),
         UtilityId::ScreenTime => screen_time::present(app),

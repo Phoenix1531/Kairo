@@ -16,6 +16,7 @@ kairo-emoji = { path = "crates/kairo-emoji" }
 kairo-usage = { path = "crates/kairo-usage" }
 kairo-rename = { path = "crates/kairo-rename" }
 kairo-notch = { path = "crates/kairo-notch" }
+kairo-filekit = { path = "crates/kairo-filekit" }
 kairo-voice = { path = "crates/kairo-voice", default-features = false }
 
 kairo-core = { path = "crates/kairo-core" }

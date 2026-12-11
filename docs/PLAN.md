@@ -270,6 +270,7 @@ as earlier ones land.
 | 5 | Screen Time | Local, private statistics of which apps had focus, and for how long | Focused app, idle detection | Medium |
 | 6 | Voice Typing | Speak into any text box; offline speech-to-text with noise filtering | Microphone, input injection (shared with the pickers) | Large |
 | 7 | Volume Booster | Speakers past 100%, to 200%, through PipeWire's software gain (`wpctl`); turns on GNOME's over-amplification so its keys and slider don't pull it back | none | Small |
+| 8 | Closing Window Effect | Windows burn, dissolve, pixelate, switch off like a TV or glide away as they close | Shell-extension shaders on the window actor | Medium |
 
 #### 1. Unified App Manager
 - **What:** one view of every application however it was installed (apt,
@@ -532,6 +533,32 @@ as earlier ones land.
   `~/.local/share/kairo/models/moonshine-<size>`. None ship in the `.deb`.
 - **Limits:** English only (Moonshine); text appears after you stop, not
   word by word; the clipboard keeps the dictated text.
+
+#### 8. Closing Window Effect
+- **What:** app windows close with an effect: Fire, Dissolve, Pixelate, Old
+  TV or Glide, at one of four speeds. Off until turned on; "Try it" in the
+  hub opens a sample window and closes it.
+- **Reference:** Burn My Windows (GPL, so its code isn't used) showed the
+  approach; the shaders and the hook here are Kairo's own.
+- **How:** the extension (`closing_effect.js`) wraps
+  `Main.wm._shouldAnimateActor`. When `_destroyWindow` asks about a NORMAL
+  window, the shell's next `ease` on that actor (its fade-out) is swapped for
+  a `Shell.GLSLEffect` that ends with the ease's own `onStopped`, so the
+  shell completes the close as usual. Nothing on the actor tells a close from
+  a map at that point (`is_destroyed()` is still false), so the caller is
+  read from the stack, as Burn My Windows does. Progress comes from the
+  monotonic clock: a closing window's frame clock can jump and would end a
+  `Clutter.Timeline` at once. Effects are laid out on the window's frame
+  rect, not the actor: a GTK window's actor includes its client-side shadow,
+  a wide margin on a small window, so an effect over the whole actor started
+  off the window; the shadow just fades. The Notch's panel (Kairo's app id,
+  title "Kairo Notch") is skipped. One GLSLEffect class per effect, since the
+  class caches its pipeline. Settings come from kairod's `ClosingEffect`
+  property `(bsu)`: on, effect id, duration (kept to 300–2000 ms).
+- **Limits:** dialogs, menus and the overview keep GNOME's animation; nothing
+  happens with GNOME's animations off. Tested headless
+  (`tools/shell-test/run.sh closing …`): each effect attaches mid-close and
+  every close completes.
 ## 5. Quality & performance budgets
 
 Enforced in CI, not aspirational:

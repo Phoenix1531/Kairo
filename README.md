@@ -26,6 +26,7 @@ you ask for it, as with the Notch's speed test.
 | **Voice Typing**      | <kbd>Super</kbd>+<kbd>Space</kbd>                   | Click into any text box, press the shortcut and speak: your words are typed there. Speech recognition (Moonshine) runs on this computer, with background-noise filtering; it stops by itself when you pause. Download a model once in Kairo → Voice Typing (32 or 67 MB)                                                                                                       |
 | **Screen Time**       | from the hub (off until you turn it on)             | Which apps you used today and over the last 7 days. Only app ids, never window titles; idle time isn't counted; stays on this computer, with per-app opt-out and one-click clear (GNOME)                                                                                                                                                                                        |
 | **Idle Screen**       | after a few idle minutes (off until you turn it on) | A calm animated screen when you step away, in five styles: drifting clock, your text in 3D, aurora lights, bouncing logo, or your photos; never over videos, music or fullscreen games; any input ends it and the first key still reaches your app (GNOME)                                                                                                                      |
+| **Closing Window Effect** | as windows close (off until you turn it on)     | App windows close with style: they burn away, dissolve with a glowing edge, break into pixels, switch off like an old TV or glide back and fade; pick the effect and its speed in the hub and try it there. Dialogs, menus and the Activities overview keep GNOME's own animation (GNOME)                                                                                        |
 | **Quick Launcher**    | <kbd>Super</kbd>+<kbd>R</kbd>                       | One box for apps, files and folders in your home folder, sums (`12*4`), commands (`> htop` runs in a terminal) and a web search                                                                                                                                                                                                                                             |
 | **Power Rename**      | from the hub, or Files → right-click → Scripts    | Rename many files at once: search and replace (or regex), case changes, numbering and dates, with a live preview that flags clashes; never overwrites a file, and the last batch can be undone                                                                                                                                                                                  |
 | **Kairo Notch**       | click the clock (off until you turn it on)          | The top bar's clock becomes a notch that opens a panel of six small tools: notes with checklists, a Pomodoro timer that counts down in the notch, a music player (controls any app's music, and plays a folder of your own with shuffle and repeat), live CPU, memory, disk, network and battery, an internet speed test, and an image and PDF converter and compressor (GNOME) |
@@ -35,8 +36,9 @@ you ask for it, as with the Notch's speed test.
 Every shortcut can be changed in the hub, which checks it against GNOME's
 shortcuts and your own.
 
-Voice Typing, Draw on Screen, the Kairo Notch, App Manager, Screen Time and
-the Idle Screen are Kairo originals: utilities PowerToys doesn't have. Design notes,
+Voice Typing, Draw on Screen, the Kairo Notch, App Manager, Screen Time, the
+Idle Screen and the Closing Window Effect are Kairo originals: utilities
+PowerToys doesn't have. Design notes,
 feasibility and risks are in [docs/PLAN.md](docs/PLAN.md).
 
 ## Install

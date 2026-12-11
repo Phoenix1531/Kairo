@@ -840,7 +840,7 @@ button.notch-icon-button:checked {
 
 button.notch-icon-button.small {
   min-width: 26px;
-  min-height: 26px;
+  min-height: 0;
 }
 
 .notch-page {
@@ -888,19 +888,8 @@ button.notch-dock-item:checked .notch-dot {
   background-color: @mist;
 }
 
-.notch-section {
-  font-size: 0.78em;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: alpha(@mist, 0.5);
-}
-
 .notch-muted {
   color: alpha(@mist, 0.55);
-}
-
-.notch-good {
-  color: @teal;
 }
 
 .notch-heading {
@@ -1115,38 +1104,6 @@ entry.notch-search {
   background-color: @notch_card;
 }
 
-/* File Converter. */
-.notch-drop {
-  border: 1px solid alpha(@mist, 0.1);
-  border-radius: 18px;
-  padding: 18px;
-  background-color: alpha(@notch_card, 0.6);
-}
-
-.notch-thumb {
-  border-radius: 9px;
-}
-
-.notch-segmented {
-  padding: 3px;
-  border-radius: 999px;
-  background-color: @notch_card;
-}
-
-.notch-segmented > button {
-  border-radius: 999px;
-  padding: 4px 8px;
-  background: none;
-  color: alpha(@mist, 0.65);
-  font-weight: 600;
-}
-
-.notch-segmented > button:checked {
-  background-color: alpha(@mist, 0.1);
-  box-shadow: inset 0 0 0 1px alpha(@mist, 0.7);
-  color: @mist;
-}
-
 /* System. */
 levelbar.notch-bar > trough {
   min-height: 6px;
@@ -1212,4 +1169,373 @@ progressbar.usage-bar.timer-up > trough > progress {
 .booster-percent {
   font-size: 2.6em;
   font-feature-settings: "tnum";
+}
+
+/* ---------- File Kit ---------- */
+
+.filekit-home,
+.filekit-body {
+  background-color: @notch_bg;
+}
+
+/* The home screen: fixed rail, then category tabs over the tool grid. */
+.filekit-rail {
+  padding: 10px 13px 0 13px;
+  border-right: 1px solid @notch_line;
+  background-color: alpha(@mist, 0.015);
+}
+
+/* The tall dashed drop area; one button, click opens the picker. */
+button.filekit-drop {
+  padding: 0;
+  border: 1px dashed alpha(@iris, 0.4);
+  border-radius: 18px;
+  background-color: alpha(@iris, 0.025);
+  color: alpha(@mist, 0.75);
+  min-height: 0;
+}
+button.filekit-drop:hover {
+  border-color: alpha(@iris, 0.75);
+  background-color: alpha(@iris, 0.05);
+}
+.filekit-drop-title {
+  font-size: 0.92em;
+  font-weight: 600;
+  color: @mist;
+}
+.filekit-drop-sub {
+  font-size: 0.76em;
+  color: alpha(@mist, 0.45);
+}
+
+/* The "Open File Manager" affordance inside the drop area. */
+.filekit-picker {
+  padding: 6px 9px;
+  margin-top: 6px;
+  border-radius: 10px;
+  background-image: linear-gradient(90deg, alpha(#8B5CF6, 0.85), alpha(#7C4AD0, 0.9));
+  color: white;
+}
+.filekit-picker image {
+  color: white;
+}
+.filekit-picker-label {
+  font-size: 0.88em;
+  font-weight: 600;
+}
+.filekit-picker-key {
+  font-size: 0.72em;
+  padding: 2px 6px;
+  border-radius: 6px;
+  border: 1px solid alpha(white, 0.28);
+  color: alpha(white, 0.85);
+}
+
+/* Category tabs. */
+.filekit-tabs {
+  background: none;
+}
+.filekit-tabs > button {
+  padding: 7px 11px;
+  min-height: 0;
+  border-radius: 9px;
+  background: alpha(@mist, 0.025);
+  border: 1px solid alpha(@mist, 0.07);
+  box-shadow: none;
+  color: alpha(@mist, 0.65);
+  font-weight: 600;
+}
+.filekit-tabs > button:hover {
+  background: alpha(@mist, 0.06);
+}
+.filekit-tabs > button.active {
+  background: alpha(@iris, 0.08);
+  border: 1px solid @iris;
+  box-shadow: none;
+  color: @mist;
+}
+.filekit-tabs > button image {
+  color: @iris;
+}
+
+/* The section heading and its tool-count pill. */
+.filekit-hero {
+  font-size: 1.08em;
+  font-weight: 700;
+  color: @mist;
+}
+.filekit-count {
+  font-size: 0.72em;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background-color: alpha(@iris, 0.12);
+  border: 1px solid alpha(@iris, 0.2);
+  color: alpha(@iris, 0.95);
+}
+.filekit-hero-sub {
+  font-size: 0.8em;
+  color: alpha(@mist, 0.5);
+}
+
+/* One tool card: a violet tile, the name and description, a chevron. */
+button.filekit-tool {
+  padding: 5px 8px;
+  margin: 0;
+  min-height: 0;
+  border-radius: 10px;
+  background-color: @notch_card;
+  border: 1px solid @notch_line;
+  color: @mist;
+}
+button.filekit-tool:hover {
+  background-color: alpha(@mist, 0.06);
+  border-color: alpha(@iris, 0.5);
+}
+.filekit-tool-tile {
+  min-width: 28px;
+  min-height: 28px;
+  border-radius: 8px;
+  background-color: alpha(@iris, 0.16);
+  color: #C4B0FF;
+}
+.filekit-tool-name {
+  font-size: 0.84em;
+  font-weight: 600;
+}
+.filekit-tool-desc {
+  font-size: 0.69em;
+  color: alpha(@mist, 0.45);
+}
+.filekit-tool-next {
+  color: alpha(@mist, 0.35);
+}
+
+/* The upload glyph in the workspace's empty drop zone. */
+.filekit-drop-icon {
+  color: @accent_color;
+}
+
+/* Workspace. */
+.filekit-top {
+  min-height: 46px;
+  padding: 0 12px;
+  border-bottom: 1px solid @notch_line;
+}
+
+.filekit-ws-title {
+  font-weight: 700;
+}
+
+.filekit-ws-sub {
+  font-size: 0.85em;
+  color: alpha(@mist, 0.55);
+}
+
+.filekit-ws-icon {
+  color: @accent_color;
+}
+
+.filekit-accept {
+  font-size: 0.78em;
+  letter-spacing: 0.04em;
+  color: alpha(@mist, 0.6);
+  background-color: alpha(@mist, 0.06);
+  border: 1px solid @notch_line;
+  border-radius: 999px;
+  padding: 3px 9px;
+}
+
+button.filekit-icbtn {
+  min-width: 27px;
+  min-height: 27px;
+  padding: 0;
+  border-radius: 999px;
+  background: none;
+  color: alpha(@mist, 0.7);
+}
+
+button.filekit-icbtn:hover {
+  background-color: alpha(@mist, 0.08);
+  color: @mist;
+}
+
+button.filekit-icbtn.small {
+  min-width: 24px;
+  min-height: 24px;
+}
+
+.filekit-body > .filekit-col {
+  padding: 12px;
+}
+
+.filekit-col + .filekit-col {
+  border-left: 1px solid @notch_line;
+}
+
+.filekit-seclabel {
+  font-size: 0.78em;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: alpha(@mist, 0.42);
+  margin-bottom: 2px;
+}
+
+.filekit-meta,
+.filekit-note {
+  font-size: 0.82em;
+  color: alpha(@mist, 0.5);
+}
+
+.filekit-fvalue {
+  font-size: 0.9em;
+  color: @mist;
+  font-feature-settings: "tnum";
+}
+
+.filekit-flabel {
+  font-size: 0.78em;
+  letter-spacing: 0.04em;
+  color: alpha(@mist, 0.42);
+}
+
+.filekit-x {
+  color: alpha(@mist, 0.4);
+}
+
+/* The file queue. */
+list.filekit-list {
+  background: none;
+}
+
+list.filekit-list > row {
+  padding: 0;
+  background: none;
+}
+
+.filekit-file-row {
+  background-color: alpha(@mist, 0.03);
+  border: 1px solid @notch_line;
+  border-radius: 12px;
+  padding: 7px 9px;
+}
+
+.filekit-thumb {
+  border-radius: 8px;
+  background-color: @notch_card;
+}
+
+.filekit-file-name {
+  font-size: 0.95em;
+  font-weight: 600;
+}
+
+.filekit-file-meta {
+  font-size: 0.82em;
+  color: alpha(@mist, 0.5);
+}
+
+.filekit-file-good {
+  font-size: 0.82em;
+  color: @teal;
+}
+
+.filekit-file-bad {
+  font-size: 0.82em;
+  color: #f08a8a;
+}
+
+button.filekit-file-rm {
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0;
+  border-radius: 999px;
+  background: none;
+  color: #f08a8a;
+  opacity: 0.55;
+}
+
+button.filekit-file-rm:hover {
+  opacity: 1;
+  background-color: alpha(#f08a8a, 0.16);
+}
+
+.filekit-gap {
+  min-height: 6px;
+}
+
+button.filekit-addbtn {
+  padding: 7px;
+  border-radius: 10px;
+  background-color: alpha(@mist, 0.05);
+  border: 1px solid alpha(@mist, 0.14);
+  color: @mist;
+}
+
+button.filekit-addbtn:hover {
+  background-color: alpha(@mist, 0.09);
+}
+
+.filekit-drop {
+  border: 1px dashed alpha(@mist, 0.14);
+  border-radius: 14px;
+  background-color: alpha(@mist, 0.02);
+  padding: 12px;
+  color: alpha(@mist, 0.6);
+}
+
+/* Segmented controls and inputs. */
+.filekit-seg {
+  padding: 3px;
+  border-radius: 999px;
+  background-color: @notch_card;
+  border: 1px solid @notch_line;
+}
+
+.filekit-seg > button {
+  border-radius: 999px;
+  padding: 5px 8px;
+  background: none;
+  color: alpha(@mist, 0.6);
+  min-height: 0;
+  font-weight: 600;
+}
+
+.filekit-seg > button:checked {
+  background-color: alpha(@iris, 0.18);
+  box-shadow: inset 0 0 0 1px alpha(@iris, 0.7);
+  color: @mist;
+}
+
+.filekit-spin {
+  background-color: @notch_card;
+  border: 1px solid alpha(@mist, 0.14);
+  border-radius: 9px;
+  min-height: 0;
+  padding: 2px 6px;
+}
+
+.filekit-toggle {
+  min-height: 32px;
+}
+
+/* The primary action and its summary line. */
+.filekit-action {
+  padding: 0 12px 12px;
+}
+
+button.filekit-cta {
+  padding: 9px 16px;
+  border-radius: 999px;
+  background-color: @mist;
+  color: @notch_bg;
+  font-weight: 700;
+}
+
+button.filekit-cta:hover {
+  background-color: white;
+}
+
+button.filekit-cta:disabled {
+  background-color: alpha(@mist, 0.12);
+  color: alpha(@mist, 0.4);
 }

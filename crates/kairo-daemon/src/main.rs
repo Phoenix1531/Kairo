@@ -204,6 +204,9 @@ impl Daemon {
         if let Err(e) = self.notch_changed(&emitter).await {
             warn!("could not announce new notch settings: {e}");
         }
+        if let Err(e) = self.closing_effect_changed(&emitter).await {
+            warn!("could not announce new closing effect settings: {e}");
+        }
         // New lengths apply to a timer that hasn't started.
         {
             let lengths = lengths(&*self.config.read().await);
@@ -333,6 +336,17 @@ impl Daemon {
     #[zbus(property)]
     async fn notch(&self) -> bool {
         self.config.read().await.utility(UtilityId::Notch).enabled
+    }
+
+    /// Closing Window Effect settings for the GNOME Shell extension: (on,
+    /// effect id, duration in ms, kept to a sane range).
+    #[zbus(property)]
+    async fn closing_effect(&self) -> (bool, String, u32) {
+        let config = self.config.read().await;
+        let effect = &config.closing_effect;
+        let range = kairo_config::ClosingEffectConfig::DURATIONS_MS;
+        let duration = effect.duration_ms.clamp(*range.start(), *range.end());
+        (config.utility(UtilityId::ClosingEffect).enabled, effect.effect.clone(), duration)
     }
 
 

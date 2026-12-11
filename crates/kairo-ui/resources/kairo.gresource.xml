@@ -36,6 +36,8 @@
     <file>icons/scalable/actions/kairo-home.svg</file>
     <file>icons/scalable/actions/kairo-idle-screen-muted.svg</file>
     <file>icons/scalable/actions/kairo-idle-screen.svg</file>
+    <file>icons/scalable/actions/kairo-closing-effect.svg</file>
+    <file>icons/scalable/actions/kairo-closing-effect-muted.svg</file>
     <file>icons/scalable/actions/kairo-keyboard-muted.svg</file>
     <file>icons/scalable/actions/kairo-keyboard.svg</file>
     <file>icons/scalable/actions/kairo-launcher-muted.svg</file>
@@ -44,6 +46,27 @@
     <file>icons/scalable/actions/kairo-activity.svg</file>
     <file>icons/scalable/actions/kairo-convert-muted.svg</file>
     <file>icons/scalable/actions/kairo-convert.svg</file>
+    <file>icons/scalable/actions/kairo-upload.svg</file>
+    <file>icons/scalable/actions/kairo-fk-pdf.svg</file>
+    <file>icons/scalable/actions/kairo-fk-image.svg</file>
+    <file>icons/scalable/actions/kairo-fk-docs.svg</file>
+    <file>icons/scalable/actions/kairo-fk-merge.svg</file>
+    <file>icons/scalable/actions/kairo-fk-split.svg</file>
+    <file>icons/scalable/actions/kairo-fk-compress-pdf.svg</file>
+    <file>icons/scalable/actions/kairo-fk-to-word.svg</file>
+    <file>icons/scalable/actions/kairo-fk-to-images.svg</file>
+    <file>icons/scalable/actions/kairo-fk-jpg-pdf.svg</file>
+    <file>icons/scalable/actions/kairo-fk-png-pdf.svg</file>
+    <file>icons/scalable/actions/kairo-fk-compress-image.svg</file>
+    <file>icons/scalable/actions/kairo-fk-resize.svg</file>
+    <file>icons/scalable/actions/kairo-fk-convert-image.svg</file>
+    <file>icons/scalable/actions/kairo-fk-enhance.svg</file>
+    <file>icons/scalable/actions/kairo-fk-upscale.svg</file>
+    <file>icons/scalable/actions/kairo-fk-remove-bg.svg</file>
+    <file>icons/scalable/actions/kairo-fk-word-pdf.svg</file>
+    <file>icons/scalable/actions/kairo-fk-excel-pdf.svg</file>
+    <file>icons/scalable/actions/kairo-fk-ppt-pdf.svg</file>
+    <file>icons/scalable/actions/kairo-fk-next.svg</file>
     <file>icons/scalable/actions/kairo-speed-muted.svg</file>
     <file>icons/scalable/actions/kairo-speed.svg</file>
     <file>icons/scalable/actions/kairo-music-muted.svg</file>

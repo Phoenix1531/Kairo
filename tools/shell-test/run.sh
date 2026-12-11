@@ -42,6 +42,10 @@ if [ -z "${KAIRO_SHELL_TEST_INNER:-}" ]; then
     if [ "$SCENARIO" = notch ]; then
         printf '\n[utilities.notch]\nenabled = true\n' >>"$WORK/config/kairo/config.toml"
     fi
+    if [ "$SCENARIO" = closing ]; then
+        printf '\n[utilities.closing-effect]\nenabled = true\n\n[closing-effect]\neffect = "fire"\nduration_ms = 1200\n' \
+            >>"$WORK/config/kairo/config.toml"
+    fi
     if [ "$SCENARIO" = voice ]; then
         # KAIRO_VOICE_WAV (a spoken 16-bit WAV) stands in for the microphone;
         # the user's downloaded Base model is borrowed, read-only.
@@ -117,6 +121,9 @@ case "$SCENARIO" in
         fi ;;
     # notch: another window to click, so focus really leaves the panel.
     feedback | notch) python3 -u "$HERE/text-app.py" >"$WORK/app.log" 2>&1 & ;;
+    closing)
+        python3 -u "$HERE/closing-app.py" >"$WORK/app.log" 2>&1 &
+        python3 -u "$HERE/closing-app.py" notch >"$WORK/notch-app.log" 2>&1 & ;;
     shortcut)
         KAIRO_NON_UNIQUE=1 KAIRO_HUB_PAGE=edit:clipboard \
             "$ROOT/target/debug/kairo-ui" >"$WORK/app.log" 2>&1 & ;;

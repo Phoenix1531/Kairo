@@ -1,7 +1,6 @@
 //! The Notch's panel: opens under the top bar when the Notch (the GNOME
 //! Shell extension's clock replacement) is clicked, with six small tools.
 
-mod convert;
 mod music;
 mod notes;
 mod player;
@@ -17,6 +16,9 @@ use std::time::{Duration, Instant};
 use adw::prelude::*;
 use gtk::glib;
 
+// File Kit is its own module; the Notch shows it as the last tab.
+use crate::filekit;
+
 /// The extension places the window by this title.
 const TITLE: &str = "Kairo Notch";
 const WINDOW_NAME: &str = "kairo-notch";
@@ -28,7 +30,7 @@ const TABS: [(&str, &str, &str, &str); 6] = [
     ("music", "Music", "Now playing · My music", "kairo-music"),
     ("system", "System", "Performance · Network · Power", "kairo-activity"),
     ("speed", "Speed Test", "Your internet connection", "kairo-speed"),
-    ("convert", "File Converter", "Images and PDFs", "kairo-convert"),
+    ("convert", "File Kit", "Convert, compress and combine files", "kairo-convert"),
 ];
 
 thread_local! {
@@ -43,7 +45,7 @@ thread_local! {
 }
 
 /// Keeps the panel open while a dialog of its own (a file chooser) has focus.
-fn set_choosing(on: bool) {
+pub(crate) fn set_choosing(on: bool) {
     CHOOSING.set(on);
 }
 
@@ -69,7 +71,7 @@ pub fn present(app: &adw::Application) {
     stack.add_named(&music::page(app), Some("music"));
     stack.add_named(&system::page(), Some("system"));
     stack.add_named(&speed::page(), Some("speed"));
-    stack.add_named(&convert::page(), Some("convert"));
+    stack.add_named(&filekit::page(), Some("convert"));
 
     // Development aid: open on a tab by name (Broadway previews can't click).
     #[cfg(debug_assertions)]
@@ -156,11 +158,16 @@ pub fn present(app: &adw::Application) {
     content.append(&stack);
     content.append(&dock);
 
+    // Development aid: a tall window shows the whole File Kit page at once.
+    #[cfg(debug_assertions)]
+    let height = std::env::var("KAIRO_NOTCH_H").ok().and_then(|h| h.parse().ok()).unwrap_or(420);
+    #[cfg(not(debug_assertions))]
+    let height = 420;
     let window = adw::ApplicationWindow::builder()
         .application(app)
         .title(TITLE)
         .default_width(780)
-        .default_height(420)
+        .default_height(height)
         .resizable(false)
         .content(&content)
         .build();
@@ -224,11 +231,6 @@ fn has_open_popover(widget: &gtk::Widget) -> bool {
         child = c.next_sibling();
     }
     false
-}
-
-/// A small capitalised label over part of a page, like FORMAT.
-fn section(text: &str) -> gtk::Label {
-    gtk::Label::builder().label(text).xalign(0.0).css_classes(["notch-section"]).build()
 }
 
 /// A page in two columns: a fixed-width left one and the rest.

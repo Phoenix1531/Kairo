@@ -51,6 +51,38 @@ pub struct Config {
     pub notch: NotchConfig,
     #[serde(rename = "voice-typing")]
     pub voice_typing: VoiceTypingConfig,
+    #[serde(rename = "closing-effect")]
+    pub closing_effect: ClosingEffectConfig,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ClosingEffectConfig {
+    /// One of `ClosingEffectConfig::EFFECTS`' ids; the extension falls back
+    /// to the first for anything else.
+    pub effect: String,
+    /// How long the effect plays, in milliseconds.
+    pub duration_ms: u32,
+}
+
+impl ClosingEffectConfig {
+    /// Every effect: its id and its name in the hub.
+    pub const EFFECTS: [(&'static str, &'static str); 5] = [
+        ("fire", "Fire"),
+        ("dissolve", "Dissolve"),
+        ("pixelate", "Pixelate"),
+        ("tv", "Old TV"),
+        ("glide", "Glide"),
+    ];
+    /// The range kairod keeps `duration_ms` in: shorter is a flicker, longer
+    /// holds up the next window.
+    pub const DURATIONS_MS: std::ops::RangeInclusive<u32> = 300..=2000;
+}
+
+impl Default for ClosingEffectConfig {
+    fn default() -> Self {
+        Self { effect: "fire".to_owned(), duration_ms: 800 }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -367,6 +399,7 @@ impl Default for Config {
             idle_screen: IdleScreenConfig::default(),
             notch: NotchConfig::default(),
             voice_typing: VoiceTypingConfig::default(),
+            closing_effect: ClosingEffectConfig::default(),
         }
     }
 }
@@ -392,10 +425,13 @@ impl UtilityConfig {
     fn default_for(id: UtilityId) -> Self {
         Self {
             // Screen Time records what you do, the Idle Screen takes over
-            // the screen and the Notch replaces the clock: all wait to be
-            // asked.
+            // the screen, the Notch replaces the clock and the Closing
+            // Window Effect changes every window: all wait to be asked.
             // Shelved utilities are off.
-            enabled: !matches!(id, UtilityId::ScreenTime | UtilityId::IdleScreen | UtilityId::Notch) && !id.is_shelved(),
+            enabled: !matches!(
+                id,
+                UtilityId::ScreenTime | UtilityId::IdleScreen | UtilityId::Notch | UtilityId::ClosingEffect
+            ) && !id.is_shelved(),
             shortcut: Self::default_shortcut(id).map(str::to_owned),
         }
     }
@@ -418,6 +454,7 @@ impl UtilityConfig {
             UtilityId::AppManager
             | UtilityId::ScreenTime
             | UtilityId::IdleScreen
+            | UtilityId::ClosingEffect
             | UtilityId::PowerRename
             | UtilityId::Notch
             | UtilityId::VolumeBooster => None,
