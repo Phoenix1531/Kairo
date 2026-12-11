@@ -5,7 +5,8 @@ import { CodeTitle } from "@/components/code";
 
 export const metadata: Metadata = {
   title: "About",
-  description: "Why Kairo exists: small, fast, local utilities for Linux, built with care.",
+  description: "Why Kairo exists: a free, offline-first Linux desktop toolkit built with Rust — small, fast, local tools, built with care.",
+  alternates: { canonical: "/about" },
 };
 
 const principles = [

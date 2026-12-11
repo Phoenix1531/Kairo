@@ -1,19 +1,23 @@
 // The 14 utilities, from crates/kairo-core (ids, names), crates/kairo-config
 // (default shortcuts) and the README (what each does). Keep in sync on release.
-// Order is the site's order: the originals, most striking first, then the
-// essentials people already know from other tools.
+//
+// Order is the site's order and it is deliberate: the three flagships first,
+// then the rest. `points` and the shortcut carry each tool's real technical
+// detail (capabilities, limits, formats); `tagline` and `description` are the
+// presentation layer.
 
 export type Utility = {
   id: string;
   name: string;
+  /** The feature headline: one line under the name. */
   tagline: string;
   description: string;
   points: string[];
   /** Keys of the default shortcut, or how it's opened. */
   keys?: string[];
   trigger?: string;
-  /** A Kairo original: PowerToys has nothing like it. */
-  original?: boolean;
+  /** One of the three flagships, presented with stronger visual weight. */
+  flagship?: boolean;
   beta?: boolean;
   shot: string;
   /** Looping clips of each variant (an .mp4 with its poster beside it as
@@ -23,73 +27,136 @@ export type Utility = {
 
 export const utilities: Utility[] = [
   {
+    id: "notch",
+    name: "Kairo Notch",
+    tagline: "Your everyday tools, one click away.",
+    description:
+      "Six useful utilities packed into a compact desktop interface. Take quick notes, manage Pomodoro sessions, control your music, check system statistics, run internet speed tests, and convert images or PDFs without switching between applications.",
+    points: ["Compact interface with six built-in tools", "Pomodoro counts down in the notch", "Controls any app's music", "Image & PDF compressor"],
+    trigger: "click the clock",
+    flagship: true,
+    shot: "/shots/notch.webp",
+  },
+  {
+    id: "app-manager",
+    name: "Kairo App Manager",
+    tagline: "Take control of your installed applications.",
+    description:
+      "See exactly how much storage your applications use, manage software across different package formats, and find leftover files from previously uninstalled apps. Get a clearer picture of what's taking up space on your system.",
+    points: ["True size, including data in your home folder", "apt, snap, Flatpak, AppImage and /opt", "Finds leftovers of removed apps", "Removals match apt, files go to the Trash"],
+    trigger: "from the hub",
+    flagship: true,
+    shot: "/shots/app-manager.webp",
+  },
+  {
     id: "voice-typing",
-    name: "Voice Typing",
-    tagline: "speak into any text box.",
-    description: "Click into any text box, press the shortcut and talk. Kairo types what you said, in any app. Speech recognition runs on your computer, filters out background noise and stops by itself when you pause.",
-    points: ["Runs offline (Moonshine)", "Filters background noise", "One-time model download, 32 or 67 MB"],
+    name: "Kairo Voice to Text",
+    tagline: "Speak naturally. Type everywhere.",
+    description:
+      "Turn your speech into text directly inside your applications using local speech recognition. No cloud transcription required. Just activate it with a shortcut, speak naturally, and let Kairo handle the typing.",
+    points: ["Runs offline (Moonshine), nothing uploaded", "Filters background noise", "One-time model download, 32 or 67 MB", "Types into any app"],
     keys: ["Super", "Space"],
-    original: true,
+    flagship: true,
     shot: "/shots/voice-typing.webp",
+  },
+  {
+    id: "quick-launcher",
+    name: "Quick Launcher",
+    tagline: "Find anything. Launch everything.",
+    description:
+      "Find applications, search files, calculate expressions, open folders, run terminal commands, and search the web from one convenient launcher.",
+    points: ["12*4 answers as you type", "> htop runs in a terminal", "Files and folders in your home"],
+    keys: ["Super", "R"],
+    shot: "/shots/quick-launcher.webp",
+  },
+  {
+    id: "clipboard",
+    name: "Clipboard Manager",
+    tagline: "Your clipboard should remember more than one thing.",
+    description:
+      "Search and retrieve previously copied text, images, and files. Pin important items and access your clipboard history whenever you need it.",
+    points: ["Skips password-manager copies", "Images and files, not just text", "Ignore list per app"],
+    keys: ["Super", "V"],
+    shot: "/shots/clipboard.webp",
   },
   {
     id: "draw",
     name: "Draw on Screen",
-    tagline: "annotate anything. live.",
-    description: "Draw, circle or highlight right over your live screen during a call, a demo or a video. Press the shortcut again to click through to your apps; the drawing stays put.",
+    tagline: "Make your point without interrupting your workflow.",
+    description:
+      "Draw, highlight, circle, and annotate anything on your screen. Perfect for presentations, tutorials, meetings, and quick explanations.",
     points: ["Stylus pressure", "Pen, highlighter, eraser", "Copy or save with the drawing"],
     keys: ["Super", "Shift", "D"],
-    original: true,
     shot: "/shots/draw.webp",
   },
   {
-    id: "app-manager",
-    name: "App Manager",
-    tagline: "see what's really eating your disk.",
-    description: "Every app, however it was installed (apt, snap, Flatpak, AppImage, /opt), with its true size including the data it keeps in your home folder. Plus the leftovers of apps you removed long ago.",
-    points: ["Removal commands that match apt", "Leftovers of removed apps", "Everything to the Trash, never deleted"],
-    trigger: "from the hub",
-    original: true,
-    shot: "/shots/app-manager.webp",
+    id: "text-extractor",
+    name: "Text Extractor",
+    tagline: "Copy text from almost anything on your screen.",
+    description:
+      "Extract text from screenshots, videos, PDFs, and other on-screen content using local OCR. Copy what you need without manually typing it out.",
+    points: ["Offline OCR, tuned for screens", "Keeps code indentation", "Nothing is uploaded"],
+    keys: ["Super", "Shift", "T"],
+    shot: "/shots/text-extractor.webp",
   },
   {
-    id: "notch",
-    name: "Kairo Notch",
-    tagline: "your clock has more up its sleeve.",
-    description: "Click the clock in the top bar and a notch drops down with six small tools: notes, a Pomodoro timer, music controls, live system stats, a speed test and an image and PDF converter.",
-    points: ["Pomodoro counts down in the notch", "Controls any app's music", "Image & PDF compressor"],
-    trigger: "click the clock",
-    original: true,
-    shot: "/shots/notch.webp",
+    id: "power-rename",
+    name: "Power Rename",
+    tagline: "Rename hundreds of files without the repetitive work.",
+    description:
+      "Batch rename files using search and replace, regular expressions, numbering, case changes, and date-based patterns. Preview changes before applying them.",
+    points: ["Live preview", "Regex, numbering, dates", "One-step undo"],
+    trigger: "Files → right-click → Scripts",
+    shot: "/shots/power-rename.webp",
+  },
+  {
+    id: "color-picker",
+    name: "Color Picker",
+    tagline: "Get the exact color, down to the pixel.",
+    description:
+      "Pick colors directly from your screen with precision. Copy them in HEX, RGB, HSL, OKLCH, and other supported formats.",
+    points: ["Loupe with pixel grid", "Sharp on HiDPI and fractional scaling", "History of picks"],
+    keys: ["Super", "Shift", "C"],
+    shot: "/shots/color-picker.webp",
   },
   {
     id: "screen-time",
     name: "Screen Time",
-    tagline: "where the day went. only you see it.",
-    description: "Which apps you used today and over the last 7 days, and a daily limit per app if you want one, like 45 minutes of Chrome with a notification when time's up. It records app names only, never window titles; idle time doesn't count, and nothing leaves your computer.",
-    points: ["App timers: \"29m / 45m\" today", "Off until you turn it on", "Per-app opt-out, one-click clear"],
+    tagline: "Understand where your time actually goes.",
+    description:
+      "Track your application usage, review daily and weekly activity, and optionally set usage limits to stay focused throughout the day.",
+    points: ["App timers: \"29m / 45m\" today", "Off until you turn it on", "Records app names only, never window titles", "Per-app opt-out, one-click clear"],
     trigger: "from the hub",
-    original: true,
     shot: "/shots/screen-time.webp",
+  },
+  {
+    id: "volume-booster",
+    name: "Volume Booster",
+    tagline: "Sometimes 100% just isn't enough.",
+    description:
+      "Push your speakers or headphones beyond the standard volume limit with amplification up to 200%. Adjust your audio levels with simple controls.",
+    points: ["Up to 200%", "Presets or a slider", "Works with GNOME's volume keys"],
+    trigger: "from the hub",
+    shot: "/shots/volume-booster.webp",
   },
   {
     id: "idle-screen",
     name: "Idle Screen",
-    tagline: "step away. come back to something calm.",
-    description: "A modern screensaver in five styles: drifting clock, your text in 3D, aurora, bouncing logo or your photos. Never over videos, music or games.",
+    tagline: "Give your desktop a little personality.",
+    description:
+      "Transform your idle desktop with five visual styles, including clocks, 3D text, aurora effects, bouncing logos, and your own photos.",
     points: ["Five styles", "Steps aside for media", "First key still reaches your app"],
     trigger: "after a few idle minutes",
-    original: true,
     shot: "/shots/idle-screen.webp",
   },
   {
     id: "closing-effect",
-    name: "Closing Window Effect",
-    tagline: "close windows with a little drama.",
-    description: "App windows burn away, dissolve with a glowing edge, break into pixels, switch off like an old TV or glide back and fade as they close. Pick the effect and its speed, and try it in the hub.",
+    name: "Closing Effects",
+    tagline: "Even closing a window can look good.",
+    description:
+      "Add character to your desktop with five window-closing animations. Choose your preferred visual effect and adjust its speed.",
     points: ["Five effects", "Four speeds", "Dialogs and menus stay as they are"],
     trigger: "as windows close",
-    original: true,
     shot: "/shots/closing-effect.webp",
     effects: [
       { name: "fire", video: "/shots/closing-effect/fire.mp4" },
@@ -100,69 +167,16 @@ export const utilities: Utility[] = [
     ],
   },
   {
-    id: "text-extractor",
-    name: "Text Extractor",
-    tagline: "copy text out of anything on screen.",
-    description: "Drag over a video, a screenshot, a locked PDF or an error dialog and copy its text. The OCR runs offline and keeps code indentation intact.",
-    points: ["Offline OCR, tuned for screens", "Keeps indentation", "Nothing is uploaded"],
-    keys: ["Super", "Shift", "T"],
-    shot: "/shots/text-extractor.webp",
-  },
-  {
-    id: "clipboard",
-    name: "Clipboard Manager",
-    tagline: "find the thing you copied an hour ago.",
-    description: "A searchable history of text, images and copied files. Pin what matters, paste anything back in one keystroke.",
-    points: ["Skips password-manager copies", "Images and files, not just text", "Ignore list per app"],
-    keys: ["Super", "V"],
-    shot: "/shots/clipboard.webp",
-  },
-  {
-    id: "quick-launcher",
-    name: "Quick Launcher",
-    tagline: "one box. apps, files, sums, commands.",
-    description: "Open apps, files and folders, do quick maths, run a command in a terminal or search the web, all from the same box.",
-    points: ["12*4 answers as you type", "> htop runs in a terminal", "Files and folders in your home"],
-    keys: ["Super", "R"],
-    shot: "/shots/quick-launcher.webp",
-  },
-  {
-    id: "color-picker",
-    name: "Color Picker",
-    tagline: "the exact pixel. not the one next to it.",
-    description: "Freeze the screen and pick any pixel, sharp on HiDPI and fractional scaling. Copy it as HEX, RGB, HSL, OKLCH and more.",
-    points: ["Loupe with pixel grid", "Contrast check", "History of picks"],
-    keys: ["Super", "Shift", "C"],
-    shot: "/shots/color-picker.webp",
-  },
-  {
-    id: "power-rename",
-    name: "Power Rename",
-    tagline: "rename 300 files. undo if you blink.",
-    description: "Search and replace (or regex), case changes, numbering and dates, with a live preview that flags clashes. Never overwrites, and the last batch can be undone.",
-    points: ["Live preview", "Regex, numbering, dates", "One-step undo"],
-    trigger: "Files → right-click → Scripts",
-    shot: "/shots/power-rename.webp",
-  },
-  {
-    id: "volume-booster",
-    name: "Volume Booster",
-    tagline: "louder than 100%.",
-    description: "When 100% isn't loud enough, take your speakers or headphones up to 200%. A slider and 100 / 125 / 150 / 200% presets; PipeWire does the amplifying, and GNOME's volume keys respect it.",
-    points: ["Up to 200%", "Presets or a slider", "Works with GNOME's volume keys"],
-    trigger: "from the hub",
-    shot: "/shots/volume-booster.webp",
-  },
-  {
     id: "emoji-picker",
     name: "Emoji & Symbols",
-    tagline: "→ ✓ © ½ 🙂, without the googling.",
-    description: "Search emoji and Unicode symbols by name or keyword and drop them straight into the app you were typing in.",
+    tagline: "Find the symbol. Insert it. Keep moving.",
+    description:
+      "Quickly search and insert emoji, mathematical characters, currency symbols, and Unicode characters directly into your active application.",
     points: ["Skin tones remembered", "Arrows, maths, currency", "Inserts where you were"],
     keys: ["Ctrl", "."],
     shot: "/shots/emoji-picker.webp",
   },
 ];
 
-export const originals = utilities.filter((u) => u.original);
-export const essentials = utilities.filter((u) => !u.original);
+export const flagship = utilities.filter((u) => u.flagship);
+export const rest = utilities.filter((u) => !u.flagship);

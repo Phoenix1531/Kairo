@@ -149,11 +149,14 @@ export function CodeTitle({
   text,
   sub,
   className = "",
+  subClassName = "",
 }: {
   as?: "h1" | "h2" | "h3";
   text: string;
   sub?: string;
   className?: string;
+  /** Overrides the subtitle's size. It otherwise inherits the title's. */
+  subClassName?: string;
 }) {
   const ref = useRef<HTMLHeadingElement>(null);
   const [shown, setShown] = useState(text);
@@ -186,7 +189,7 @@ export function CodeTitle({
       </span>
       <span aria-hidden>{shown}</span>
       {sub && (
-        <span aria-hidden className="mt-1 block font-normal italic text-muted">
+        <span aria-hidden className={`mt-1 block font-normal italic text-muted ${subClassName}`}>
           {sub}
         </span>
       )}

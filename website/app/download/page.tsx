@@ -8,7 +8,8 @@ import { CodeTitle } from "@/components/code";
 
 export const metadata: Metadata = {
   title: "Download",
-  description: "Download Kairo for Ubuntu 24.04 or newer with GNOME. Free, 32 MB, runs locally.",
+  description: "Download Kairo for Ubuntu 24.04 or newer with GNOME. A free, lightweight Linux desktop toolkit — 14 tools, 32 MB, runs locally.",
+  alternates: { canonical: "/download" },
 };
 
 const steps = [

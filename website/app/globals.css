@@ -6,7 +6,9 @@
   --ink: #efe9dd;
   --soft: #cfc8ba;
   --muted: #9a9284;
-  --faint: #6a6358;
+  /* #6a6358 was 3.4:1 on --bg, below WCAG AA for body text. This is the
+     quietest tier that still clears 4.5:1 while reading as "faint". */
+  --faint: #8b8377;
   --line: rgba(239, 233, 221, 0.1);
   --iris: #a78bfa;
   --teal: #42c7b7;
