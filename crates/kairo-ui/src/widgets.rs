@@ -127,3 +127,30 @@ pub fn close_on_focus_loss(window: &impl IsA<gtk::Window>) {
         }
     });
 }
+
+/// Shows the hand cursor over anything clickable in `window`, including
+/// widgets added later (GTK's CSS has no `cursor`).
+pub fn pointer_over_clickables(window: &impl IsA<gtk::Window>) {
+    let motion = gtk::EventControllerMotion::new();
+    let weak = window.upcast_ref::<gtk::Window>().downgrade();
+    motion.connect_motion(move |_, x, y| {
+        let Some(window) = weak.upgrade() else { return };
+        let mut widget = window.pick(x, y, gtk::PickFlags::DEFAULT);
+        let mut clickable = false;
+        while let Some(w) = widget {
+            let hit = w.is::<gtk::Button>()
+                || w.is::<gtk::Switch>()
+                || w.is::<gtk::CheckButton>()
+                || w.is::<gtk::DropDown>()
+                || w.downcast_ref::<gtk::ListBoxRow>().is_some_and(|r| r.is_activatable())
+                || w.is::<gtk::FlowBoxChild>();
+            if hit {
+                clickable = w.is_sensitive();
+                break;
+            }
+            widget = w.parent();
+        }
+        window.set_cursor_from_name(clickable.then_some("pointer"));
+    });
+    window.upcast_ref::<gtk::Window>().add_controller(motion);
+}

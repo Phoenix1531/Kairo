@@ -105,6 +105,11 @@ export default class KairoExtension extends Extension {
     enable() {
         this._cancellable = new Gio.Cancellable();
         this._reportedError = false;
+        // Whether any Kairo utility is on (kairod's Enabled property). While
+        // false — the hub's "All utilities" switch is off — the extension does
+        // nothing: no clipboard watching, no focus reporting. Starts true so
+        // an older or unreachable kairod never silently stops clipboard history.
+        this._enabled = true;
         this._selection = global.display.get_selection();
         // Counts clipboard changes, so a copy whose content arrives after
         // the next copy is dropped (see _onCopy).
@@ -114,6 +119,8 @@ export default class KairoExtension extends Extension {
                 if (type !== Meta.SelectionType.SELECTION_CLIPBOARD)
                     return;
                 this._copySeq++;
+                if (!this._enabled)
+                    return;
                 if (source) {
                     this._onCopy(source.get_mimetypes());
                     this._feedback.copied();
@@ -145,6 +152,8 @@ export default class KairoExtension extends Extension {
                     this._setNotch(changed.Notch.deepUnpack());
                 if (changed.Pomodoro)
                     this._notch?.setPomodoro(changed.Pomodoro.deepUnpack());
+                if (changed.Enabled)
+                    this._setEnabled(changed.Enabled.deepUnpack());
             });
         this._daemonWatchId = Gio.bus_watch_name_on_connection(
             Gio.DBus.session, BUS_NAME, Gio.BusNameWatcherFlags.NONE,
@@ -288,8 +297,19 @@ export default class KairoExtension extends Extension {
         invocation.return_value(new GLib.Variant('(b)', [this._overlays.setPassThrough(pid, on)]));
     }
 
+    // Stops or resumes the extension's own watching when Kairo is toggled all
+    // on or all off. Individual features (feedback, idle screen, closing
+    // effect, notch) already follow their own properties; this is the master.
+    _setEnabled(on) {
+        this._enabled = Boolean(on);
+        this._screenTime?.setActive(this._enabled);
+    }
+
     _loadFeedbackSettings() {
         // Reading the property starts kairod if it isn't running.
+        this._call('org.freedesktop.DBus.Properties.Get',
+            new GLib.Variant('(ss)', [INTERFACE, 'Enabled']),
+            reply => this._setEnabled(reply.deepUnpack()[0].deepUnpack()));
         this._call('org.freedesktop.DBus.Properties.Get',
             new GLib.Variant('(ss)', [INTERFACE, 'Feedback']),
             reply => this._feedback?.apply(reply.deepUnpack()[0].deepUnpack()));

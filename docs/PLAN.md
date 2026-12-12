@@ -559,6 +559,38 @@ as earlier ones land.
   happens with GNOME's animations off. Tested headless
   (`tools/shell-test/run.sh closing …`): each effect attaches mid-close and
   every close completes.
+
+#### 9. All-utilities switch (enable/disable everything)
+- **What:** one switch on the hub's Home page turns every Kairo utility on or
+  off at once. Off stops all of Kairo in a click; on turns everything on and,
+  if GNOME still needs to load the extension, offers to log out.
+- **Why:** a fresh install leaves the background and global tools off (see
+  below), so there has to be a single, obvious way to turn the whole toolkit
+  on — and, once on, to quiet it completely without visiting every switch.
+- **Defaults:** `UtilityConfig::default_for` enables only the on-demand tools
+  (Color Picker, Emoji & Symbols, Text Extractor, Draw, Quick Launcher, Power
+  Rename, Volume Booster, App Manager). Clipboard, Voice Typing, the Notch,
+  the Idle Screen, the Closing Window Effect and Screen Time start off, so
+  nothing background or global runs uninvited. A file that names a utility
+  keeps the user's own choice; the defaults only fill gaps.
+- **How:** `Config::set_all_enabled` flips every non-shelved utility and
+  returns the count; the hub's `win.enable-all` action writes config once,
+  saves once (one daemon reload, one shortcut sync) and then moves each
+  `win.enable-<id>` switch with `g_simple_action_set_state`, which notifies
+  without re-entering the change handler. The switch reads ON only when every
+  switchable utility is on. `Config::enabled_count` feeds the "N of M on"
+  label.
+- **Extension:** `kairod`'s `Enabled` property is true while any utility is
+  on. The extension follows it: while false it skips clipboard watching and
+  Screen Time reporting, so "off" means the extension does nothing rather
+  than kairod discarding what it sends. Turning it back on re-reports the
+  focused app.
+- **Restart:** after enabling all, the hub reads
+  `gnome_extension::state()`; only `NeedsRelogin` prompts, with a **Log out
+  now** button that calls `org.gnome.SessionManager.Logout(0)` (GNOME shows
+  its own confirmation), else a toast. A non-GNOME session falls back to a
+  message.
+
 ## 5. Quality & performance budgets
 
 Enforced in CI, not aspirational:

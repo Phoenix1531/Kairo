@@ -43,8 +43,23 @@ export class ScreenTime {
 
     /** Reports the focused app (again: kairod may have restarted). */
     report() {
-        if (!this._idle && !this._destroyed)
+        if (!this._idle && !this._destroyed && !this._suspended)
             this._send(this._appId(), 0);
+    }
+
+    /**
+     * Whether Kairo is on at all (the hub's master switch). While off, nothing
+     * is reported, and turning it back on reports what has focus since kairod
+     * saw nothing in between.
+     */
+    setActive(on) {
+        if (on === !this._suspended)
+            return;
+        this._suspended = !on;
+        // Let kairod close (or restart) the span it was counting.
+        this._send('', 0);
+        if (on)
+            this.report();
     }
 
     _appId() {

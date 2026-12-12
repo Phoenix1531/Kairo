@@ -1,0 +1,17 @@
+#!/bin/sh
+# Adds the Kairo APT repository on first install, so updates come through
+# Software Updater. Upgrades leave it alone: a user who removed or disabled
+# it keeps it that way.
+set -e
+
+SOURCES=/etc/apt/sources.list.d/kairo.sources
+if [ "$1" = configure ] && [ -z "$2" ] && [ ! -e "$SOURCES" ]; then
+    cat > "$SOURCES" <<'EOF'
+Types: deb
+URIs: https://apt.getkairo.tech
+Suites: stable
+Components: main
+Architectures: amd64
+Signed-By: /usr/share/keyrings/kairo-archive-keyring.gpg
+EOF
+fi

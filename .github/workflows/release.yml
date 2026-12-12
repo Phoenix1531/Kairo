@@ -1,0 +1,74 @@
+name: Release
+
+# Push a tag like v0.2.0 (matching [workspace.package] version in Cargo.toml):
+# builds the .deb, publishes it to apt.getkairo.tech, so installed copies
+# update through Software Updater, and attaches it to a GitHub Release.
+on:
+  push:
+    tags: ["v*"]
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04 # oldest supported Ubuntu: sets the glibc/GTK floor
+    environment: production
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the tag matches Cargo.toml
+        run: |
+          v=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"/\1/p' Cargo.toml)
+          [ "v$v" = "$GITHUB_REF_NAME" ] || { echo "tag $GITHUB_REF_NAME but Cargo.toml says $v"; exit 1; }
+
+      - name: Install build dependencies
+        run: sudo apt-get update && sudo apt-get install -y libgtk-4-dev libadwaita-1-dev dpkg-dev apt-utils
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      # build-deb.sh checks these against pinned SHA-256s.
+      - name: Fetch OCR models
+        run: |
+          for pair in det:PP-OCRv5_mobile_det_onnx rec-en:en_PP-OCRv5_mobile_rec_onnx; do
+            dir=models/${pair%%:*}; repo=${pair#*:}
+            mkdir -p "$dir"
+            for f in inference.onnx inference.yml; do
+              curl -fsSL -o "$dir/$f" "https://huggingface.co/PaddlePaddle/$repo/resolve/main/$f"
+            done
+          done
+
+      - name: Build the .deb
+        run: |
+          git config user.name "Kairo"
+          git config user.email "arjun@getkairo.tech"
+          echo "DEB=$(packaging/build-deb.sh "$PWD/models")" >> "$GITHUB_ENV"
+
+      - name: Import the signing key
+        run: echo "$APT_SIGNING_KEY" | gpg --batch --import
+        env:
+          APT_SIGNING_KEY: ${{ secrets.APT_SIGNING_KEY }}
+
+      - name: Publish to apt.getkairo.tech
+        run: tools/apt-repo.sh "$DEB"
+        env:
+          R2_BUCKET: ${{ vars.R2_BUCKET }}
+          R2_ENDPOINT: ${{ vars.R2_ENDPOINT }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+
+      # The website's download button points at kairo-releases' latest
+      # kairo_amd64.deb; RELEASES_TOKEN may write to that repo.
+      - name: Attach to a GitHub Release
+        run: |
+          cp "$DEB" kairo_amd64.deb
+          gh release create "$GITHUB_REF_NAME" "$DEB" kairo_amd64.deb \
+            --repo Phoenix1531/kairo-releases --title "Kairo ${GITHUB_REF_NAME#v}" --notes ""
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}

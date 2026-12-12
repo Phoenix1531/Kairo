@@ -17,9 +17,28 @@ pub fn page(shell: &Rc<Shell>) -> gtk::ScrolledWindow {
     body.append(&widgets::label("Quick Actions", &["page-heading"]));
     body.append(&quick_actions(shell));
 
-    body.append(&widgets::label("Your Utilities", &["page-heading"]));
+    body.append(&utilities_heading());
     body.append(&utility_cards(shell));
     scroller
+}
+
+/// "Your Utilities" with the "All utilities" switch at the row's far right.
+fn utilities_heading() -> gtk::Box {
+    let switch = gtk::Switch::builder()
+        .action_name("win.enable-all")
+        .valign(gtk::Align::Center)
+        .tooltip_text(
+            "Enable or disable all utilities at once. You can still turn individual utilities on or off below.",
+        )
+        .build();
+    switch.update_property(&[gtk::accessible::Property::Label("Enable all utilities")]);
+    let row = gtk::Box::builder().spacing(12).css_classes(["page-heading"]).build();
+    let title = widgets::label("Your Utilities", &[]);
+    title.set_hexpand(true);
+    title.set_xalign(0.0);
+    row.append(&title);
+    row.append(&switch);
+    row
 }
 
 fn hero() -> gtk::Overlay {

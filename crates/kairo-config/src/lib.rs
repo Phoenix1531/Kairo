@@ -424,16 +424,32 @@ impl Default for UtilityConfig {
 impl UtilityConfig {
     fn default_for(id: UtilityId) -> Self {
         Self {
-            // Screen Time records what you do, the Idle Screen takes over
-            // the screen, the Notch replaces the clock and the Closing
-            // Window Effect changes every window: all wait to be asked.
+            // A fresh install turns on only the tools you summon and dismiss:
+            // the pickers, the launcher, OCR, Draw, Power Rename, the Volume
+            // Booster and the App Manager. Everything that reaches past its
+            // own window — Clipboard history, Voice Typing, the Notch, the
+            // Idle Screen, the Closing Window Effect, Screen Time — waits to
+            // be asked, so nothing background or global runs uninvited. The
+            // hub's "All utilities" switch turns everything on at once.
             // Shelved utilities are off.
-            enabled: !matches!(
-                id,
-                UtilityId::ScreenTime | UtilityId::IdleScreen | UtilityId::Notch | UtilityId::ClosingEffect
-            ) && !id.is_shelved(),
+            enabled: Self::on_by_default(id),
             shortcut: Self::default_shortcut(id).map(str::to_owned),
         }
+    }
+
+    /// The utilities a fresh install leaves on: the on-demand tools.
+    fn on_by_default(id: UtilityId) -> bool {
+        matches!(
+            id,
+            UtilityId::ColorPicker
+                | UtilityId::EmojiPicker
+                | UtilityId::TextExtractor
+                | UtilityId::Draw
+                | UtilityId::QuickLauncher
+                | UtilityId::PowerRename
+                | UtilityId::VolumeBooster
+                | UtilityId::AppManager
+        )
     }
 
     /// The shortcut a utility has until the user changes it. Background
@@ -464,11 +480,17 @@ impl UtilityConfig {
 
 impl Config {
     /// Settings for `id`, falling back to defaults when the file omits it.
+    /// Saved files list every utility, so a missing one was added since the
+    /// file was written: it keeps the on-unless-intrusive rule existing users
+    /// had, rather than the fresh-install default that turns it off.
     pub fn utility(&self, id: UtilityId) -> UtilityConfig {
-        self.utilities
-            .get(&id)
-            .cloned()
-            .unwrap_or_else(|| UtilityConfig::default_for(id))
+        self.utilities.get(&id).cloned().unwrap_or_else(|| UtilityConfig {
+            enabled: !matches!(
+                id,
+                UtilityId::ScreenTime | UtilityId::IdleScreen | UtilityId::Notch | UtilityId::ClosingEffect
+            ) && !id.is_shelved(),
+            ..UtilityConfig::default_for(id)
+        })
     }
 
     pub fn set_enabled(&mut self, id: UtilityId, enabled: bool) {
@@ -476,6 +498,37 @@ impl Config {
             .entry(id)
             .or_insert_with(|| UtilityConfig::default_for(id))
             .enabled = enabled;
+    }
+
+    /// The utilities the "All utilities" switch covers: every utility the hub
+    /// shows, i.e. everything but the shelved ones.
+    pub fn switchable() -> impl Iterator<Item = UtilityId> {
+        UtilityId::ALL.into_iter().filter(|id| !id.is_shelved())
+    }
+
+    /// Turns every switchable utility on or off at once, and reports how many
+    /// are now on. One write, so the caller saves and reloads the daemon once.
+    pub fn set_all_enabled(&mut self, enabled: bool) -> usize {
+        let mut on = 0;
+        for id in Self::switchable() {
+            self.set_enabled(id, enabled);
+            on += usize::from(enabled);
+        }
+        on
+    }
+
+    /// How many switchable utilities are on, and how many there are in total.
+    pub fn enabled_count(&self) -> (usize, usize) {
+        let ids: Vec<UtilityId> = Self::switchable().collect();
+        let on = ids.iter().filter(|id| self.utility(**id).enabled).count();
+        (on, ids.len())
+    }
+
+    /// Whether every switchable utility is on: the "All utilities" switch's
+    /// position.
+    pub fn all_enabled(&self) -> bool {
+        let (on, total) = self.enabled_count();
+        total > 0 && on == total
     }
 
     /// Sets the accelerator (GTK syntax) that runs `id`; `None` removes it.
@@ -685,11 +738,76 @@ mod tests {
         let config: Config = toml::from_str(old).unwrap();
         assert!(config.utility(UtilityId::PasteFeedback).enabled);
         let voice = config.utility(UtilityId::VoiceTyping);
+        // A file that predates Voice Typing keeps it on, as it was before
+        // the fresh-install defaults changed.
         assert!(voice.enabled);
         assert_eq!(voice.shortcut.as_deref(), Some("<Super>space"));
         assert_eq!(config.voice_typing, VoiceTypingConfig::default());
         // New installs start with the shelved utility off.
         assert!(!Config::default().utility(UtilityId::PasteFeedback).enabled);
+    }
+
+    #[test]
+    fn fresh_install_enables_only_the_on_demand_tools() {
+        let config = Config::default();
+        let on: Vec<UtilityId> = Config::switchable()
+            .filter(|id| config.utility(*id).enabled)
+            .collect();
+        // In `UtilityId::ALL` order.
+        assert_eq!(
+            on,
+            [
+                UtilityId::ColorPicker,
+                UtilityId::EmojiPicker,
+                UtilityId::TextExtractor,
+                UtilityId::Draw,
+                UtilityId::AppManager,
+                UtilityId::QuickLauncher,
+                UtilityId::PowerRename,
+                UtilityId::VolumeBooster,
+            ]
+        );
+        // The background and global tools wait to be asked.
+        for id in [
+            UtilityId::Clipboard,
+            UtilityId::VoiceTyping,
+            UtilityId::Notch,
+            UtilityId::IdleScreen,
+            UtilityId::ClosingEffect,
+            UtilityId::ScreenTime,
+        ] {
+            assert!(!config.utility(id).enabled, "{id} should start off");
+        }
+    }
+
+    #[test]
+    fn all_enabled_switch_covers_every_switchable_utility() {
+        let mut config = Config::default();
+        let total = Config::switchable().count();
+        assert!(!config.all_enabled());
+        let (on, count) = config.enabled_count();
+        assert_eq!(count, total);
+        assert_eq!(on, 8);
+        assert_eq!(config.set_all_enabled(true), total);
+        assert!(config.all_enabled());
+        assert_eq!(config.enabled_count(), (total, total));
+        // Still never touches the shelved utility.
+        assert!(!config.utility(UtilityId::PasteFeedback).enabled);
+        assert_eq!(config.set_all_enabled(false), 0);
+        assert!(!config.all_enabled());
+        assert_eq!(config.enabled_count(), (0, total));
+    }
+
+    #[test]
+    fn a_choice_survives_the_new_defaults() {
+        // A user who turned Clipboard on keeps it on; the default change
+        // doesn't reach into a file that says so.
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("config.toml");
+        let mut config = Config::default();
+        config.set_enabled(UtilityId::Clipboard, true);
+        config.save_to(&path).unwrap();
+        assert!(Config::load_from(&path).unwrap().utility(UtilityId::Clipboard).enabled);
     }
 
     #[test]

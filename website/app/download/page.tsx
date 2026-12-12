@@ -48,6 +48,9 @@ export default function Download() {
           <div className="mt-8">
             <p className="mb-3 font-mono text-xs text-muted">then, in the folder you downloaded it to:</p>
             <CopyCommand command={`sudo apt install ./${download.file}`} caret />
+            <p className="mt-3 font-mono text-xs text-faint">
+              updates arrive by themselves, through ubuntu&apos;s software updater.
+            </p>
           </div>
         )}
       </Reveal>

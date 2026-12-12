@@ -207,6 +207,9 @@ impl Daemon {
         if let Err(e) = self.closing_effect_changed(&emitter).await {
             warn!("could not announce new closing effect settings: {e}");
         }
+        if let Err(e) = self.enabled_changed(&emitter).await {
+            warn!("could not announce the enabled state: {e}");
+        }
         // New lengths apply to a timer that hasn't started.
         {
             let lengths = lengths(&*self.config.read().await);
@@ -336,6 +339,16 @@ impl Daemon {
     #[zbus(property)]
     async fn notch(&self) -> bool {
         self.config.read().await.utility(UtilityId::Notch).enabled
+    }
+
+    /// Whether any Kairo utility is on at all (for the Shell extension). When
+    /// false — the hub's "All utilities" switch is off — the extension stops
+    /// watching the clipboard and reporting focus, so "off" means the
+    /// extension genuinely does nothing rather than kairod discarding it.
+    #[zbus(property)]
+    async fn enabled(&self) -> bool {
+        let config = self.config.read().await;
+        Config::switchable().any(|id| config.utility(id).enabled)
     }
 
     /// Closing Window Effect settings for the GNOME Shell extension: (on,

@@ -53,9 +53,20 @@ Then:
 
 1. **Log out and back in**, so GNOME finds Kairo's Shell extension.
 2. Open **Kairo** from the app menu once; this registers the shortcuts.
-3. In Kairo → **Clipboard Manager**, turn the GNOME extension on.
-4. Optionally, turn on the **Kairo Notch** in Kairo → Utilities.
-5. For **Voice Typing**, download a voice model in Kairo → Voice Typing.
+
+A fresh install starts with only the tools you summon and dismiss (the
+pickers, the launcher, Text Extractor, Draw, Power Rename, the Volume Booster
+and the App Manager). Everything that reaches past its own window — Clipboard
+history, Voice Typing, the Notch, the Idle Screen, the Closing Window Effect,
+Screen Time — is off until you ask for it.
+
+- The **All utilities** switch on the hub's Home page turns everything on at
+  once; if GNOME hasn't loaded the extension yet, Kairo offers to log you out
+  so it can. Switch it off again to stop all of Kairo in one click — shortcuts
+  unregister, clipboard history and Screen Time stop, and the extension goes
+  quiet.
+- Turn on individual tools in Kairo → **Utilities**.
+- For **Voice Typing**, download a voice model in Kairo → Voice Typing.
 
 After an update that changes the extension, log out and back in again.
 
@@ -96,7 +107,7 @@ tested on **Ubuntu 24.04 with GNOME 46**; other desktops are on the roadmap.
 
 | Part                       | Role                                                                                                                                                                                                |
 | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `kairod`                 | Small background service (no GUI toolkit, ~8 MB RAM): D-Bus API, clipboard history                                                                                                                  |
+| `kairod`                 | Small background service (no GUI toolkit, ~8 MB RAM): D-Bus API, clipboard history. Its `Enabled` property is true while any utility is on, so the extension can go fully quiet when Kairo is switched all off |
 | `kairo-ui`               | GTK 4 / libadwaita process for the hub, pickers and overlays; stays warm a few minutes after use, then exits                                                                                        |
 | `kairo-ocr`              | OCR worker (PP-OCRv5 on ONNX Runtime), started per extraction so its memory is freed afterwards                                                                                                     |
 | `kairo`                  | Command line: `kairo trigger`, `kairo doctor`                                                                                                                                                   |

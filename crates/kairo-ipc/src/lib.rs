@@ -51,4 +51,9 @@ pub trait Daemon {
 
     #[zbus(property)]
     fn version(&self) -> zbus::Result<String>;
+
+    /// Whether any Kairo utility is on at all (the hub's "All utilities"
+    /// switch). False means the GNOME Shell extension should do nothing.
+    #[zbus(property)]
+    fn enabled(&self) -> zbus::Result<bool>;
 }

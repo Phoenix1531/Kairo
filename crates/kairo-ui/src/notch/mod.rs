@@ -93,7 +93,13 @@ pub fn present(app: &adw::Application) {
         .css_classes(["notch-icon-button"])
         .build();
     let header = gtk::Box::builder().spacing(12).css_classes(["notch-header"]).build();
-    header.append(&gtk::Image::builder().icon_name(kairo_core::APP_ID).pixel_size(26).build());
+    let logo = gtk::Button::builder()
+        .child(&gtk::Image::builder().icon_name(kairo_core::APP_ID).pixel_size(26).build())
+        .tooltip_text("Open Kairo")
+        .valign(gtk::Align::Center)
+        .css_classes(["notch-icon-button"])
+        .build();
+    header.append(&logo);
     header.append(&title);
     header.append(&gtk::Separator::new(gtk::Orientation::Vertical));
     header.append(&subtitle);
@@ -173,7 +179,20 @@ pub fn present(app: &adw::Application) {
         .build();
     window.set_widget_name(WINDOW_NAME);
     window.add_css_class("notch-panel");
+    crate::widgets::pointer_over_clickables(&window);
     let weak = window.downgrade();
+    logo.connect_clicked(glib::clone!(
+        #[weak]
+        app,
+        #[strong]
+        weak,
+        move |_| {
+            crate::shell::present(&app);
+            if let Some(w) = weak.upgrade() {
+                w.close();
+            }
+        }
+    ));
     close.connect_clicked(move |_| {
         if let Some(w) = weak.upgrade() {
             w.close();
@@ -309,3 +328,4 @@ fn every(widget: &impl IsA<gtk::Widget>, interval: Duration, f: impl Fn() + 'sta
         glib::ControlFlow::Continue
     });
 }
+

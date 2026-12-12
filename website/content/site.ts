@@ -1,6 +1,6 @@
 // Everything that changes per release or per account, in one place.
 
-export const version = "0.1.0";
+export const version = "0.1.1";
 
 /** The live site, used for canonical URLs and Open Graph tags. */
 export const siteUrl = "https://kairo-website.arjun15310.workers.dev";

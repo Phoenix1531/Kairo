@@ -1,0 +1,8 @@
+#!/bin/sh
+# The keyring goes with the package, so the source has to go too, or
+# apt update fails on a missing Signed-By key.
+set -e
+
+if [ "$1" = remove ] || [ "$1" = purge ]; then
+    rm -f /etc/apt/sources.list.d/kairo.sources
+fi

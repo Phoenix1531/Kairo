@@ -28,6 +28,8 @@ pub struct Shell {
     toasts: adw::ToastOverlay,
     nav: adw::NavigationView,
     enable_actions: HashMap<UtilityId, gio::SimpleAction>,
+    /// The "All utilities" switch's action, one per window.
+    enable_all: gio::SimpleAction,
     portals: RefCell<Option<Portals>>,
     portal_waiters: RefCell<Vec<PortalWaiter>>,
     probing: Cell<bool>,
@@ -57,6 +59,27 @@ pub fn change_config(change: impl FnOnce(&mut Config)) {
             Err(e) => eprintln!("kairo: not saved: {e}"),
         },
     }
+}
+
+/// Ends the session so GNOME loads/updates Kairo's extension. GNOME's
+/// session manager shows its own confirmation first, so this never drops the
+/// user out unannounced; the argument (0) means no extra dialog of our own.
+async fn logout() -> Result<(), String> {
+    daemon::run_async(async {
+        let conn = zbus::Connection::session().await.map_err(|e| e.to_string())?;
+        conn.call_method(
+            Some("org.gnome.SessionManager"),
+            "/org/gnome/SessionManager",
+            Some("org.gnome.SessionManager"),
+            "Logout",
+            &(0u32,),
+        )
+        .await
+        .map_err(|e| e.to_string())
+        .map(drop)
+    })
+    .await
+    .unwrap_or_else(|| Err("the D-Bus runtime is unavailable".to_owned()))
 }
 
 /// Turns a utility on, showing it on the hub's switch if the hub is open.
@@ -94,6 +117,7 @@ pub fn present(app: &adw::Application) {
         .height_request(480)
         .build();
     window.set_widget_name(HUB_NAME);
+    crate::widgets::pointer_over_clickables(&window);
 
     let toasts = adw::ToastOverlay::new();
     let nav = adw::NavigationView::new();
@@ -119,6 +143,11 @@ pub fn present(app: &adw::Application) {
         })
         .collect();
 
+    // The master switch covers every utility the hub shows.
+    let enable_all =
+        gio::SimpleAction::new_stateful("enable-all", None, &config.all_enabled().to_variant());
+    window.add_action(&enable_all);
+
     let shell = Rc::new(Shell {
         window: window.clone(),
         config: RefCell::new(config),
@@ -127,6 +156,7 @@ pub fn present(app: &adw::Application) {
         toasts: toasts.clone(),
         nav: nav.clone(),
         enable_actions,
+        enable_all,
         portals: RefCell::new(None),
         portal_waiters: RefCell::new(Vec::new()),
         probing: Cell::new(false),
@@ -144,11 +174,22 @@ pub fn present(app: &adw::Application) {
             let enabled = value.get::<bool>().unwrap_or(true);
             shell.config.borrow_mut().set_enabled(id, enabled);
             shell.save();
+            // A per-utility change can move the master switch.
+            shell.sync_enable_all();
             if id == UtilityId::PowerRename {
                 crate::power_rename::sync_file_manager(enabled);
             }
         });
     }
+
+    let weak = Rc::downgrade(&shell);
+    shell.enable_all.connect_change_state(move |action, value| {
+        let (Some(shell), Some(value)) = (weak.upgrade(), value) else {
+            return;
+        };
+        action.set_state(value);
+        shell.set_all_enabled(value.get::<bool>().unwrap_or(true));
+    });
 
     build(&shell, &toasts, &nav);
 
@@ -339,6 +380,118 @@ impl Shell {
 
     pub fn enable_action(&self, id: UtilityId) -> &gio::SimpleAction {
         &self.enable_actions[&id]
+    }
+
+    /// How many switchable utilities are on, of how many there are.
+    pub fn enabled_count(&self) -> (usize, usize) {
+        self.config.borrow().enabled_count()
+    }
+
+    /// Turns every utility on or off at once, from the "All utilities" switch.
+    /// Writes and saves once, then moves the per-utility switches to match
+    /// without re-saving. Turning everything on asks the user to log out when
+    /// GNOME still needs to load the extension.
+    pub fn set_all_enabled(self: &Rc<Self>, enabled: bool) {
+        self.config.borrow_mut().set_all_enabled(enabled);
+        self.save();
+        for id in Config::switchable() {
+            self.enable_action(id).set_state(&enabled.to_variant());
+        }
+        crate::power_rename::sync_file_manager(enabled);
+        if !enabled {
+            self.toast("All Kairo utilities are off.");
+            return;
+        }
+        self.enable_all_restart_or_toast();
+    }
+
+    /// After turning everything on: if GNOME is running the extension, say so;
+    /// otherwise offer to log out so GNOME loads it. A relogin is only needed
+    /// when the extension is installed but not active (freshly installed, or
+    /// updated since login).
+    fn enable_all_restart_or_toast(self: &Rc<Self>) {
+        let weak = self.weak();
+        glib::spawn_future_local(async move {
+            use kairo_platform::gnome_extension::{self, ExtensionState};
+            let state = daemon::run_async(async {
+                let conn = zbus::Connection::session().await.ok()?;
+                Some(gnome_extension::state(&conn).await)
+            })
+            .await
+            .flatten();
+            let Some(shell) = weak.upgrade() else { return };
+            let (_, total) = shell.enabled_count();
+            match state {
+                // Running: nothing to do.
+                Some(ExtensionState::Active) | Some(ExtensionState::Unknown) | None => {
+                    shell.toast(&format!("All {total} utilities are on."));
+                }
+                // Loaded but switched off: turn it on now, no restart needed.
+                Some(ExtensionState::Disabled) => {
+                    let enabled = daemon::run_async(async {
+                        let conn = zbus::Connection::session().await.ok()?;
+                        gnome_extension::enable(&conn).await.ok()
+                    })
+                    .await
+                    .flatten();
+                    if matches!(enabled, Some(true)) {
+                        shell.toast(&format!("All {total} utilities are on."));
+                    } else {
+                        shell.toast(&format!(
+                            "All {total} utilities are on. GNOME didn't turn on Kairo's extension; \
+                             switch it on in Kairo → Clipboard Manager."
+                        ));
+                    }
+                }
+                // Installed but not loaded: GNOME needs a login to pick it up.
+                Some(ExtensionState::NeedsRelogin) => {
+                    shell.prompt_logout(&format!(
+                        "All {total} utilities are on. Log out and back in so GNOME loads Kairo's \
+                         extension, then everything works."
+                    ));
+                }
+                Some(ExtensionState::NotInstalled) => {
+                    shell.toast(&format!(
+                        "All {total} utilities are on. Kairo's GNOME extension isn't installed, so \
+                         clipboard history, Voice Typing, the Notch and the other GNOME features \
+                         won't work yet."
+                    ));
+                }
+                Some(ExtensionState::Error(e)) => {
+                    shell.toast(&format!("All {total} utilities are on, but the GNOME extension failed to load: {e}"));
+                }
+            }
+        });
+    }
+
+    /// Keeps the master switch in step with the individual ones (and the labels
+    /// that show the count).
+    pub fn sync_enable_all(&self) {
+        self.enable_all
+            .set_state(&self.config.borrow().all_enabled().to_variant());
+    }
+
+    /// Asks the user to log out, with a button that does it (GNOME shows its
+    /// own confirmation) and one to keep working.
+    fn prompt_logout(self: &Rc<Self>, message: &str) {
+        let dialog = adw::AlertDialog::new(Some("Log out to finish setting up"), Some(message));
+        dialog.add_responses(&[("later", "Later"), ("logout", "Log out now")]);
+        dialog.set_response_appearance("logout", adw::ResponseAppearance::Suggested);
+        dialog.set_default_response(Some("later"));
+        dialog.set_close_response("later");
+        let weak = self.weak();
+        dialog.connect_response(None, move |_, response| {
+            if response != "logout" {
+                return;
+            }
+            let Some(shell) = weak.upgrade() else { return };
+            glib::spawn_future_local(async move {
+                if let Err(e) = logout().await {
+                    shell.toast(&format!("Could not log out automatically: {e}. Log out from the system menu."));
+                }
+            });
+        });
+        dialog.present(Some(&self.window));
     }
 
     /// Persists the config, updates desktop shortcuts and asks the daemon to

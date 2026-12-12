@@ -39,6 +39,15 @@ const faqs: { q: string; a: React.ReactNode }[] = [
     ),
   },
   {
+    q: "How do I update Kairo?",
+    a: (
+      <p>
+        You don&apos;t have to. Installing Kairo adds its update source, so new versions arrive through Ubuntu&apos;s
+        Software Updater with your other updates.
+      </p>
+    ),
+  },
+  {
     q: "Why do I have to log out after installing?",
     a: (
       <p>

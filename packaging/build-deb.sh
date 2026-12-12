@@ -52,6 +52,9 @@ for model in det rec-en; do
     install -Dm644 -t "$STAGE/usr/share/kairo/models/$model" \
         "$MODELS/$model/inference.onnx" "$MODELS/$model/inference.yml"
 done
+# Public key of apt.getkairo.tech; postinst points APT at the repo with it.
+check packaging/kairo-archive-keyring.gpg
+install -Dm644 packaging/kairo-archive-keyring.gpg "$STAGE/usr/share/keyrings/kairo-archive-keyring.gpg"
 install -Dm644 /dev/stdin "$STAGE/usr/share/doc/kairo/copyright" <<'COPYRIGHT'
 Kairo
 Source: https://github.com/Phoenix1531/Kairo
@@ -99,7 +102,11 @@ Description: The Linux power toolkit
  .
  On GNOME, clipboard history, pasting and flash-free capture use the
  bundled Kairo Shell extension; log out and back in after installing.
+ .
+ Installing adds the Kairo APT repository, so updates arrive through
+ Software Updater.
 CONTROL
+install -m755 packaging/postinst packaging/postrm "$STAGE/DEBIAN/"
 
 mkdir -p "$ROOT/dist"
 # xz rather than Ubuntu's default zstd, so Debian's dpkg can read it too.
