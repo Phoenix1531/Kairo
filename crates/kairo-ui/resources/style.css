@@ -63,6 +63,14 @@
   color: alpha(@mist, 0.6);
 }
 
+/* "Update available" at the foot of the sidebar. */
+.update-notice {
+  margin: 12px;
+  color: @iris;
+  background: alpha(@iris, 0.14);
+  font-weight: 600;
+}
+
 .sidebar-search {
   margin: 4px 12px 10px 12px;
   min-height: 36px;

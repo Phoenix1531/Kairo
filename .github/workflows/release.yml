@@ -20,10 +20,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Check the tag matches Cargo.toml
+      - name: Check the tag matches Cargo.toml and the website
         run: |
           v=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"/\1/p' Cargo.toml)
           [ "v$v" = "$GITHUB_REF_NAME" ] || { echo "tag $GITHUB_REF_NAME but Cargo.toml says $v"; exit 1; }
+          # The website's download link is built from this version.
+          grep -q "export const version = \"$v\";" website/content/site.ts \
+            || { echo "website/content/site.ts version isn't $v"; exit 1; }
 
       - name: Install build dependencies
         run: sudo apt-get update && sudo apt-get install -y libgtk-4-dev libadwaita-1-dev dpkg-dev apt-utils
@@ -63,12 +66,9 @@ jobs:
           AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           AWS_DEFAULT_REGION: auto
 
-      # The website's download button points at kairo-releases' latest
-      # kairo_amd64.deb; RELEASES_TOKEN may write to that repo.
-      - name: Attach to a GitHub Release
-        run: |
-          cp "$DEB" kairo_amd64.deb
-          gh release create "$GITHUB_REF_NAME" "$DEB" kairo_amd64.deb \
-            --repo Phoenix1531/kairo-releases --title "Kairo ${GITHUB_REF_NAME#v}" --notes ""
+      # A private record of each release in this repo; the public download
+      # is the .deb on apt.getkairo.tech.
+      - name: Create a GitHub Release
+        run: gh release create "$GITHUB_REF_NAME" "$DEB" --title "Kairo ${GITHUB_REF_NAME#v}" --generate-notes
         env:
-          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+          GH_TOKEN: ${{ github.token }}

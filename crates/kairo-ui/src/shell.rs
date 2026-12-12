@@ -204,6 +204,60 @@ pub fn present(app: &adw::Application) {
     window.present();
 }
 
+/// "Update available" at the foot of the sidebar, when APT (refreshed daily
+/// by Ubuntu) has a newer Kairo than the installed one. Updating is left to
+/// Software Updater, which handles the password and the install.
+fn update_notice(shell: &Rc<Shell>) -> gtk::Button {
+    let button = gtk::Button::builder()
+        .css_classes(["update-notice"])
+        .tooltip_text("Open Software Updater to install the new version of Kairo")
+        .visible(false)
+        .build();
+    let weak = shell.weak();
+    button.connect_clicked(move |_| {
+        if std::process::Command::new("update-manager").spawn().is_err()
+            && let Some(shell) = weak.upgrade()
+        {
+            shell.toast("Open Software Updater to install the update.");
+        }
+    });
+    glib::spawn_future_local(glib::clone!(
+        #[weak]
+        button,
+        async move {
+            let policy = gio::spawn_blocking(|| {
+                std::process::Command::new("apt-cache")
+                    .args(["policy", "kairo"])
+                    .output()
+                    .ok()
+                    .map(|out| String::from_utf8_lossy(&out.stdout).into_owned())
+            })
+            .await
+            .ok()
+            .flatten();
+            if let Some(version) = policy.as_deref().and_then(pending_update) {
+                button.set_label(&format!("Update available · {version}"));
+                button.set_visible(true);
+            }
+        }
+    ));
+    button
+}
+
+/// The newer version `apt-cache policy kairo` offers, if Kairo is installed
+/// as a package and APT's candidate differs from what's installed.
+fn pending_update(policy: &str) -> Option<String> {
+    let field = |name: &str| {
+        policy
+            .lines()
+            .find_map(|l| l.trim().strip_prefix(name))
+            .map(str::trim)
+            .filter(|v| *v != "(none)")
+    };
+    let (installed, candidate) = (field("Installed:")?, field("Candidate:")?);
+    (installed != candidate).then(|| candidate.to_owned())
+}
+
 fn build(shell: &Rc<Shell>, toasts: &adw::ToastOverlay, nav: &adw::NavigationView) {
     let utilities_page = utilities::page(shell);
 
@@ -283,6 +337,8 @@ fn build(shell: &Rc<Shell>, toasts: &adw::ToastOverlay, nav: &adw::NavigationVie
         .build();
     sidebar_box.append(&search);
     sidebar_box.append(&nav_list);
+    sidebar_box.append(&gtk::Box::builder().vexpand(true).build());
+    sidebar_box.append(&update_notice(shell));
 
     let sidebar_view = adw::ToolbarView::builder()
         .css_classes(["sidebar-pane"])
@@ -591,5 +647,20 @@ impl Shell {
                 waiter(portals);
             }
         });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn reads_a_pending_update_from_apt_cache_policy() {
+        let policy = |installed: &str, candidate: &str| {
+            format!("kairo:\n  Installed: {installed}\n  Candidate: {candidate}\n  Version table:\n")
+        };
+        assert_eq!(super::pending_update(&policy("0.1.1", "0.1.2")).as_deref(), Some("0.1.2"));
+        assert_eq!(super::pending_update(&policy("0.1.2", "0.1.2")), None);
+        // Run from a build, not the package: nothing to offer.
+        assert_eq!(super::pending_update(&policy("(none)", "0.1.2")), None);
+        assert_eq!(super::pending_update(""), None);
     }
 }

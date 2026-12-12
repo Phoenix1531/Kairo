@@ -58,6 +58,7 @@ install -Dm644 packaging/kairo-archive-keyring.gpg "$STAGE/usr/share/keyrings/ka
 install -Dm644 /dev/stdin "$STAGE/usr/share/doc/kairo/copyright" <<'COPYRIGHT'
 Kairo
 Source: https://github.com/Phoenix1531/Kairo
+License: GPL-3.0-or-later, see /usr/share/common-licenses/GPL-3
 
 OCR models (/usr/share/kairo/models): PP-OCRv5_mobile_det and
 en_PP-OCRv5_mobile_rec by PaddlePaddle, Apache License 2.0,

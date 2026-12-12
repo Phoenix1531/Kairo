@@ -8,8 +8,8 @@ export const siteUrl = "https://kairo-website.arjun15310.workers.dev";
 /** Switch `kind` to "store" (with the App Center URL) when Kairo is listed there. */
 export const download: { kind: "deb" | "store"; url: string; label: string; size: string; file: string } = {
   kind: "deb",
-  // TODO(launch): the public binaries-only releases repo.
-  url: "https://github.com/Phoenix1531/kairo-releases/releases/latest/download/kairo_amd64.deb",
+  // The APT repo's pool keeps the last 3 versions, so this stays valid.
+  url: `https://apt.getkairo.tech/pool/main/k/kairo/kairo_${version}_amd64.deb`,
   label: "download .deb",
   size: "32 MB",
   file: `kairo_${version}_amd64.deb`,

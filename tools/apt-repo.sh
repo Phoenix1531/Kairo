@@ -17,6 +17,10 @@ s3() { aws s3 --endpoint-url "$R2_ENDPOINT" "$@"; }
 
 mkdir -p "$REPO/pool/main/k/kairo"
 [ -z "${R2_BUCKET:-}" ] || s3 sync "s3://$R2_BUCKET/pool" "$REPO/pool"
+# A version is published once: a rebuilt .deb under the same version has a
+# new checksum, and clients holding the old index would reject it.
+[ ! -e "$REPO/pool/main/k/kairo/$(basename "$DEB")" ] \
+    || { echo "$(basename "$DEB") is already published; bump the version" >&2; exit 1; }
 cp "$DEB" "$REPO/pool/main/k/kairo/"
 # Newest first; drop the rest.
 ls "$REPO"/pool/main/k/kairo/*.deb | sort -V -r | tail -n +$((KEEP + 1)) | xargs -r rm
