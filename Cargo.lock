@@ -1252,7 +1252,7 @@ dependencies = [
 
 [[package]]
 name = "kairo-apps"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "directories",
  "serde",
@@ -1262,7 +1262,7 @@ dependencies = [
 
 [[package]]
 name = "kairo-cli"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "anyhow",
  "clap",
@@ -1276,7 +1276,7 @@ dependencies = [
 
 [[package]]
 name = "kairo-clipboard"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "blake3",
  "directories",
@@ -1287,14 +1287,14 @@ dependencies = [
 
 [[package]]
 name = "kairo-color"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "kairo-config"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "directories",
  "kairo-color",
@@ -1307,7 +1307,7 @@ dependencies = [
 
 [[package]]
 name = "kairo-core"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "serde",
  "thiserror",
@@ -1315,7 +1315,7 @@ dependencies = [
 
 [[package]]
 name = "kairo-daemon"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "anyhow",
  "glib",
@@ -1333,11 +1333,11 @@ dependencies = [
 
 [[package]]
 name = "kairo-emoji"
-version = "0.1.1"
+version = "0.1.2"
 
 [[package]]
 name = "kairo-filekit"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "flate2",
  "image",
@@ -1349,14 +1349,14 @@ dependencies = [
 
 [[package]]
 name = "kairo-ipc"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "zbus",
 ]
 
 [[package]]
 name = "kairo-notch"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "directories",
  "serde",
@@ -1368,7 +1368,7 @@ dependencies = [
 
 [[package]]
 name = "kairo-ocr"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "directories",
  "image",
@@ -1378,7 +1378,7 @@ dependencies = [
 
 [[package]]
 name = "kairo-platform"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "ashpd",
  "kairo-core",
@@ -1389,7 +1389,7 @@ dependencies = [
 
 [[package]]
 name = "kairo-rename"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "regex",
  "tempfile",
@@ -1397,7 +1397,7 @@ dependencies = [
 
 [[package]]
 name = "kairo-ui"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "glib-build-tools",
  "gtk4",
@@ -1424,7 +1424,7 @@ dependencies = [
 
 [[package]]
 name = "kairo-usage"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "directories",
  "rusqlite",
@@ -1434,7 +1434,7 @@ dependencies = [
 
 [[package]]
 name = "kairo-voice"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "directories",
  "nnnoiseless",

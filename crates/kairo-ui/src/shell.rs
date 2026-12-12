@@ -204,44 +204,108 @@ pub fn present(app: &adw::Application) {
     window.present();
 }
 
-/// "Update available" at the foot of the sidebar, when APT (refreshed daily
-/// by Ubuntu) has a newer Kairo than the installed one. Updating is left to
-/// Software Updater, which handles the password and the install.
+/// The foot of the sidebar: "Update available" when APT (refreshed daily by
+/// Ubuntu) has a newer Kairo, which opens Software Updater for the password
+/// and the install; then "Kairo was updated · Restart" once the installed
+/// files replace the running ones. Checked on open and every minute.
 fn update_notice(shell: &Rc<Shell>) -> gtk::Button {
     let button = gtk::Button::builder()
         .css_classes(["update-notice"])
-        .tooltip_text("Open Software Updater to install the new version of Kairo")
         .visible(false)
         .build();
+    let restart = Rc::new(Cell::new(false));
     let weak = shell.weak();
-    button.connect_clicked(move |_| {
-        if std::process::Command::new("update-manager").spawn().is_err()
-            && let Some(shell) = weak.upgrade()
-        {
-            shell.toast("Open Software Updater to install the update.");
-        }
-    });
-    glib::spawn_future_local(glib::clone!(
-        #[weak]
-        button,
-        async move {
-            let policy = gio::spawn_blocking(|| {
-                std::process::Command::new("apt-cache")
-                    .args(["policy", "kairo"])
-                    .output()
-                    .ok()
-                    .map(|out| String::from_utf8_lossy(&out.stdout).into_owned())
-            })
-            .await
-            .ok()
-            .flatten();
-            if let Some(version) = policy.as_deref().and_then(pending_update) {
-                button.set_label(&format!("Update available · {version}"));
-                button.set_visible(true);
+    button.connect_clicked(glib::clone!(
+        #[strong]
+        restart,
+        move |_| {
+            let Some(shell) = weak.upgrade() else { return };
+            if restart.get() {
+                glib::spawn_future_local(async move {
+                    let e = restart_kairo().await;
+                    shell.toast(&format!("Couldn't restart Kairo: {e}. Log out and back in instead."));
+                });
+            } else if std::process::Command::new("update-manager").spawn().is_err() {
+                shell.toast("Open Software Updater to install the update.");
             }
         }
     ));
+    let check = glib::clone!(
+        #[weak]
+        button,
+        move || {
+            glib::spawn_future_local(glib::clone!(
+                #[strong]
+                restart,
+                async move {
+                    if replaced() {
+                        restart.set(true);
+                        button.set_label("Kairo was updated · Restart");
+                        button.set_tooltip_text(Some("Restart Kairo to use the new version"));
+                        button.set_visible(true);
+                        return;
+                    }
+                    let policy = gio::spawn_blocking(|| {
+                        std::process::Command::new("apt-cache")
+                            .args(["policy", "kairo"])
+                            .output()
+                            .ok()
+                            .map(|out| String::from_utf8_lossy(&out.stdout).into_owned())
+                    })
+                    .await
+                    .ok()
+                    .flatten();
+                    let pending = policy.as_deref().and_then(pending_update);
+                    if let Some(version) = &pending {
+                        button.set_label(&format!("Update available · {version}"));
+                        button.set_tooltip_text(Some("Open Software Updater to install the new version of Kairo"));
+                    }
+                    button.set_visible(pending.is_some());
+                }
+            ));
+        }
+    );
+    check();
+    glib::timeout_add_seconds_local(60, glib::clone!(
+        #[weak]
+        button,
+        #[upgrade_or]
+        glib::ControlFlow::Break,
+        move || {
+            let _ = &button; // only to stop the timer with the sidebar
+            check();
+            glib::ControlFlow::Continue
+        }
+    ));
     button
+}
+
+/// Whether this program's file was replaced since it started (an update
+/// installed it anew): Linux marks the running copy deleted.
+fn replaced() -> bool {
+    std::fs::read_link("/proc/self/exe").is_ok_and(|exe| exe.to_string_lossy().ends_with(" (deleted)"))
+}
+
+/// Stops kairod (the next call to it starts the new one), then replaces this
+/// process with the new kairo-ui, opening the hub. Returns only on failure.
+async fn restart_kairo() -> String {
+    let pid = daemon::run_async(async {
+        let conn = zbus::Connection::session().await.ok()?;
+        let dbus = zbus::fdo::DBusProxy::new(&conn).await.ok()?;
+        let name = zbus::names::BusName::try_from("dev.kairo.Daemon").ok()?;
+        dbus.get_connection_unix_process_id(name).await.ok()
+    })
+    .await
+    .flatten();
+    if let Some(pid) = pid {
+        let _ = std::process::Command::new("kill").arg(pid.to_string()).status();
+    }
+    let exe = match std::fs::read_link("/proc/self/exe") {
+        Ok(exe) => exe.to_string_lossy().trim_end_matches(" (deleted)").to_owned(),
+        Err(e) => return e.to_string(),
+    };
+    use std::os::unix::process::CommandExt;
+    std::process::Command::new(exe).exec().to_string()
 }
 
 /// The newer version `apt-cache policy kairo` offers, if Kairo is installed
