@@ -67,6 +67,7 @@ fn content(shell: &Rc<Shell>, id: UtilityId) -> gtk::ScrolledWindow {
         UtilityId::ScreenTime => body.append(&screen_time_options(shell)),
         UtilityId::IdleScreen => body.append(&idle_screen_options(shell)),
         UtilityId::ClosingEffect => body.append(&closing_effect_options(shell)),
+        UtilityId::Cat => body.append(&cat_options(shell)),
         UtilityId::QuickLauncher => body.append(&open_group(
             shell,
             id,
@@ -672,6 +673,151 @@ fn idle_screen_options(shell: &Rc<Shell>) -> adw::PreferencesGroup {
     });
     group.add(&preview);
     group
+}
+
+fn cat_options(shell: &Rc<Shell>) -> gtk::Box {
+    let current = shell.config.borrow().cat.clone();
+    let page = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(24).build();
+
+    // Character: four cards, one chosen.
+    let characters = adw::PreferencesGroup::builder()
+        .title("Character")
+        .description("Each cat has its own personality, moods and things to say")
+        .build();
+    let cards = gtk::FlowBox::builder()
+        .homogeneous(true)
+        .selection_mode(gtk::SelectionMode::None)
+        .min_children_per_line(2)
+        .max_children_per_line(4)
+        .column_spacing(12)
+        .row_spacing(12)
+        .build();
+    let mut first: Option<gtk::ToggleButton> = None;
+    for (id, name, title) in kairo_config::CatConfig::CHARACTERS {
+        let content = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(4).build();
+        let portrait = gtk::Picture::for_resource(&format!("/dev/kairo/Kairo/cats/{id}.png"));
+        portrait.set_can_shrink(false);
+        content.append(&portrait);
+        content.append(&widgets::label(name, &["card-title"]));
+        content.append(&widgets::label(title, &["card-body"]));
+        if id == "mochi" {
+            let points = kairo_config::load_state("cat-love-mochi").and_then(|s| s.trim().parse().ok()).unwrap_or(0);
+            content.append(&widgets::label(&format!("♥ {}", kairo_config::CatConfig::love_level(points)), &["card-body", "cat-love"]));
+        }
+        let card = gtk::ToggleButton::builder()
+            .child(&content)
+            .active(current.character_id() == id)
+            .css_classes(["kairo-card", "cat-card"])
+            .tooltip_text(format!("{name}, {title}"))
+            .build();
+        card.update_property(&[gtk::accessible::Property::Label(&format!("{name}, {title}"))]);
+        match &first {
+            Some(f) => card.set_group(Some(f)),
+            None => first = Some(card.clone()),
+        }
+        let weak = shell.weak();
+        card.connect_toggled(move |card| {
+            if card.is_active()
+                && let Some(shell) = weak.upgrade()
+            {
+                shell.config.borrow_mut().cat.character = id.to_owned();
+                shell.save();
+            }
+        });
+        cards.append(&card);
+    }
+    characters.add(&cards);
+    page.append(&characters);
+
+    let behaviour = adw::PreferencesGroup::builder().title("Behavior").build();
+    let sizes = kairo_config::CatConfig::SIZES;
+    let size = adw::ComboRow::builder()
+        .title("Size")
+        .model(&gtk::StringList::new(&sizes.map(|(_, name, _)| name)))
+        .selected(sizes.iter().position(|(id, ..)| *id == current.size).unwrap_or(1) as u32)
+        .build();
+    size.add_prefix(&widgets::icon("kairo-cat", 22));
+    let weak = shell.weak();
+    size.connect_selected_notify(move |row| {
+        if let (Some(shell), Some((id, ..))) = (weak.upgrade(), sizes.get(row.selected() as usize)) {
+            shell.config.borrow_mut().cat.size = (*id).to_owned();
+            shell.save();
+        }
+    });
+    behaviour.add(&size);
+    let rows: [(&str, &str, &str, bool, fn(&mut Config) -> &mut bool); 7] = [
+        ("kairo-emoji", "Speech bubbles", "Lets the cat talk now and then", current.dialogue, |c| &mut c.cat.dialogue),
+        ("kairo-cat", "Random behaviour", "Wanders, naps and plays on its own; off, it only reacts to you", current.random_behaviour, |c| &mut c.cat.random_behaviour),
+        ("kairo-idle-screen", "Reduce motion", "Stays where it is and keeps its animations calm", current.reduced_motion, |c| &mut c.cat.reduced_motion),
+        ("kairo-cat", "Walk on windows", "Jumps onto window tops and rides along when they move", current.roam_windows, |c| &mut c.cat.roam_windows),
+        ("kairo-service", "React to the system", "Low battery, charging, a busy or hot computer, losing the internet", current.system_reactions, |c| &mut c.cat.system_reactions),
+        ("kairo-emoji", "Daily greeting", "A line to start the day, the first time it sees you", current.greeting, |c| &mut c.cat.greeting),
+        ("kairo-volume-booster", "Sounds", "Purrs when petted and meows hello", current.sounds, |c| &mut c.cat.sounds),
+    ];
+    for (icon, title, subtitle, active, field) in rows {
+        behaviour.add(&switch_row(shell.weak(), icon, title, subtitle, active, field));
+    }
+    page.append(&behaviour);
+
+    // Previews, so reactions can be seen without draining the battery.
+    let tryout = adw::PreferencesGroup::builder().title("Try it").build();
+    let say_hi = adw::ActionRow::builder()
+        .title("Say hi")
+        .subtitle("Double-click the cat to pet it; drag it anywhere")
+        .activatable(true)
+        .build();
+    say_hi.add_prefix(&widgets::icon("kairo-cat", 22));
+    say_hi.add_suffix(&gtk::Image::from_icon_name("media-playback-start-symbolic"));
+    let weak = shell.weak();
+    say_hi.connect_activated(move |_| preview_cat(weak.clone(), ""));
+    tryout.add(&say_hi);
+    const REACTIONS: [(&str, &str); 9] = [
+        ("pet", "Being petted"),
+        ("battery-low", "Battery low"),
+        ("battery-critical", "Battery critically low"),
+        ("charging", "Charging"),
+        ("cpu-high", "Computer busy"),
+        ("temperature-high", "Running hot"),
+        ("idle", "You've stepped away"),
+        ("offline", "Internet lost"),
+        ("online", "Internet back"),
+    ];
+    let reaction = adw::ComboRow::builder()
+        .title("Reaction")
+        .model(&gtk::StringList::new(&REACTIONS.map(|(_, name)| name)))
+        .build();
+    reaction.add_prefix(&widgets::icon("kairo-service", 22));
+    let show = gtk::Button::builder()
+        .icon_name("media-playback-start-symbolic")
+        .valign(gtk::Align::Center)
+        .tooltip_text("Show this reaction")
+        .css_classes(["flat"])
+        .build();
+    let (weak, row) = (shell.weak(), reaction.clone());
+    show.connect_clicked(move |_| {
+        if let Some((what, _)) = REACTIONS.get(row.selected() as usize) {
+            preview_cat(weak.clone(), what);
+        }
+    });
+    reaction.add_suffix(&show);
+    tryout.add(&reaction);
+    page.append(&tryout);
+    page
+}
+
+fn preview_cat(shell: Weak<Shell>, what: &'static str) {
+    glib::spawn_future_local(async move {
+        let shown = daemon::run_async(async {
+            let conn = zbus::Connection::session().await?;
+            gnome_extension::preview_cat(&conn, what).await
+        })
+        .await;
+        if !matches!(shown, Some(Ok(())))
+            && let Some(shell) = shell.upgrade()
+        {
+            shell.toast("The Kairo GNOME extension isn't running this version yet; log out and back in");
+        }
+    });
 }
 
 fn closing_effect_options(shell: &Rc<Shell>) -> adw::PreferencesGroup {

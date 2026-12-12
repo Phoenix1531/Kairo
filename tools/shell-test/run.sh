@@ -42,6 +42,10 @@ if [ -z "${KAIRO_SHELL_TEST_INNER:-}" ]; then
     if [ "$SCENARIO" = notch ]; then
         printf '\n[utilities.notch]\nenabled = true\n' >>"$WORK/config/kairo/config.toml"
     fi
+    if [ "$SCENARIO" = cat ]; then
+        printf '\n[utilities.cat]\nenabled = true\n\n[cat]\ncharacter = "%s"\n' \
+            "${KAIRO_CAT_CHARACTER:-madhav}" >>"$WORK/config/kairo/config.toml"
+    fi
     if [ "$SCENARIO" = closing ]; then
         printf '\n[utilities.closing-effect]\nenabled = true\n\n[closing-effect]\neffect = "fire"\nduration_ms = 1200\n' \
             >>"$WORK/config/kairo/config.toml"
@@ -120,7 +124,7 @@ case "$SCENARIO" in
             python3 -u "$HERE/text-app.py" >"$WORK/app.log" 2>&1 &
         fi ;;
     # notch: another window to click, so focus really leaves the panel.
-    feedback | notch) python3 -u "$HERE/text-app.py" >"$WORK/app.log" 2>&1 & ;;
+    feedback | notch | cat) python3 -u "$HERE/text-app.py" >"$WORK/app.log" 2>&1 & ;;
     closing)
         python3 -u "$HERE/closing-app.py" >"$WORK/app.log" 2>&1 &
         python3 -u "$HERE/closing-app.py" notch >"$WORK/notch-app.log" 2>&1 & ;;

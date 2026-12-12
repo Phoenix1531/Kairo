@@ -4,5 +4,5 @@
   "description": "Lets Kairo work on GNOME: clipboard history, typing for the pickers and Voice Typing, the Notch, Draw on Screen, the Idle Screen, the Closing Window Effect and Screen Time (the focused app's id, never window titles). Everything goes to the Kairo service on this computer; nothing is sent anywhere else.",
   "shell-version": ["46", "47", "48"],
   "url": "https://github.com/Phoenix1531/Kairo",
-  "version": 15
+  "version": 17
 }

@@ -3,6 +3,8 @@
 //! Owns the D-Bus API and launches the UI process on demand. It deliberately
 //! links no GTK so it stays small while running all day (docs/PLAN.md §2).
 
+mod cat_events;
+
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
@@ -27,6 +29,8 @@ struct Daemon {
     pomodoro: Arc<Mutex<Timer>>,
     /// Wakes the Pomodoro task when the timer changes.
     pomodoro_changed: Arc<tokio::sync::Notify>,
+    /// Kairo Cat's love meter, per character, and when it was last saved.
+    love: Mutex<(std::collections::HashMap<String, u32>, i64)>,
 }
 
 /// Screen Time's tracker and its store, opened on first use.
@@ -128,6 +132,85 @@ fn now_ms() -> i64 {
 }
 
 /// Today's local midnight, in Unix seconds.
+/// Where the date of the cat's last greeting is kept.
+const GREETED: &str = "cat-greeted";
+
+/// Whether the day's greeting is due: `last` (the saved date) isn't today.
+fn greet_due(today: &str, last: Option<&str>) -> bool {
+    last.map(str::trim) != Some(today)
+}
+
+/// A character's love meter, as saved.
+fn load_love(character: &str) -> u32 {
+    kairo_config::load_state(&format!("cat-love-{character}")).and_then(|s| s.trim().parse().ok()).unwrap_or(0)
+}
+
+fn save_love(meters: &std::collections::HashMap<String, u32>) {
+    for (character, points) in meters {
+        if let Err(e) = kairo_config::save_state(&format!("cat-love-{character}"), &points.to_string()) {
+            warn!("could not save the cat's love meter: {e}");
+        }
+    }
+}
+
+/// Kairo Cat's system awareness: every 30 s while the cat is out and
+/// reacting, reads the battery, CPU, temperature and connectivity, and
+/// announces what changed (cat_events::Watch decides).
+async fn watch_for_cat(conn: zbus::Connection, config: Arc<RwLock<Config>>) {
+    let mut tick = tokio::time::interval(std::time::Duration::from_secs(30));
+    let mut watch = cat_events::Watch::default();
+    let mut cpu = kairo_notch::system::CpuTimes::read();
+    loop {
+        tick.tick().await;
+        let on = {
+            let config = config.read().await;
+            config.utility(UtilityId::Cat).enabled && config.cat.system_reactions
+        };
+        if !on {
+            // Starts fresh next time, rather than reacting to old changes.
+            watch = cat_events::Watch::default();
+            continue;
+        }
+        let now_cpu = kairo_notch::system::CpuTimes::read();
+        let sample = cat_events::Sample {
+            battery: kairo_notch::system::battery().map(|b| (b.percent, b.charging)),
+            cpu: now_cpu.as_ref().zip(cpu.as_ref()).map(|(now, before)| now.usage_since(before)),
+            temperature: kairo_notch::system::temperature(),
+            online: connectivity(&conn).await,
+        };
+        cpu = now_cpu;
+        let events = watch.observe(sample, unix_now());
+        if events.is_empty() {
+            continue;
+        }
+        let Ok(iface) = conn.object_server().interface::<_, Daemon>(OBJECT_PATH).await else { continue };
+        for event in events {
+            info!("cat event: {event}");
+            Daemon::cat_event(iface.signal_emitter(), event).await.ok();
+        }
+    }
+}
+
+/// Whether NetworkManager says the internet is reachable; None without it
+/// or while it doesn't know.
+async fn connectivity(conn: &zbus::Connection) -> Option<bool> {
+    let proxy = zbus::fdo::PropertiesProxy::builder(conn)
+        .destination("org.freedesktop.NetworkManager")
+        .ok()?
+        .path("/org/freedesktop/NetworkManager")
+        .ok()?
+        .build()
+        .await
+        .ok()?;
+    let name = zbus::names::InterfaceName::try_from("org.freedesktop.NetworkManager").ok()?;
+    let value = proxy.get(name, "Connectivity").await.ok()?;
+    // NM_CONNECTIVITY_*: 0 unknown, 1 none, 2 portal, 3 limited, 4 full.
+    match u32::try_from(value).ok()? {
+        0 => None,
+        c => Some(c == 4),
+    }
+}
+
 fn local_midnight() -> Option<i64> {
     let now = glib::DateTime::now_local().ok()?;
     glib::DateTime::from_local(now.year(), now.month(), now.day_of_month(), 0, 0, 0.0).ok().map(|d| d.to_unix())
@@ -206,6 +289,9 @@ impl Daemon {
         }
         if let Err(e) = self.closing_effect_changed(&emitter).await {
             warn!("could not announce new closing effect settings: {e}");
+        }
+        if let Err(e) = self.cat_changed(&emitter).await {
+            warn!("could not announce new cat settings: {e}");
         }
         if let Err(e) = self.enabled_changed(&emitter).await {
             warn!("could not announce the enabled state: {e}");
@@ -351,6 +437,61 @@ impl Daemon {
         Config::switchable().any(|id| config.utility(id).enabled)
     }
 
+    /// Kairo Cat settings for the GNOME Shell extension: (on, character,
+    /// sprite scale, sounds, walks on windows, speech bubbles, random
+    /// behaviour, reduced motion, minutes before Mochi asks for attention).
+    #[zbus(property)]
+    async fn cat(&self) -> (bool, String, u32, bool, bool, bool, bool, bool, u32) {
+        let config = self.config.read().await;
+        let cat = &config.cat;
+        (
+            config.utility(UtilityId::Cat).enabled,
+            cat.character_id().to_owned(),
+            cat.scale(),
+            cat.sounds,
+            cat.roam_windows,
+            cat.dialogue,
+            cat.random_behaviour,
+            cat.reduced_motion,
+            cat.attention_minutes.max(1),
+        )
+    }
+
+    /// Whether the cat should greet you: true for the first call each local
+    /// day, false after that and when the greeting is off.
+    async fn greet_today(&self) -> bool {
+        if !self.config.read().await.cat.greeting {
+            return false;
+        }
+        let Ok(now) = glib::DateTime::now_local() else { return false };
+        let today = format!("{}-{:02}-{:02}", now.year(), now.month(), now.day_of_month());
+        let due = greet_due(&today, kairo_config::load_state(GREETED).as_deref());
+        if due && let Err(e) = kairo_config::save_state(GREETED, &today) {
+            warn!("could not save the greeting date: {e}");
+        }
+        due
+    }
+
+    /// Adds `points` to a character's love meter (0 just reads it) and
+    /// returns the total. Saved at most once a minute, and at exit.
+    async fn love(&self, character: &str, points: u32) -> u32 {
+        let mut love = self.love.lock().unwrap_or_else(|e| e.into_inner());
+        let (meters, saved_at) = &mut *love;
+        let total = meters.entry(character.to_owned()).or_insert_with(|| load_love(character));
+        *total = total.saturating_add(points);
+        let total = *total;
+        if points > 0 && unix_now() - *saved_at >= 60 {
+            *saved_at = unix_now();
+            save_love(meters);
+        }
+        total
+    }
+
+    /// Something happened the cat may react to: battery-low,
+    /// battery-critical, charging, cpu-high, temperature-high, offline or online.
+    #[zbus(signal)]
+    async fn cat_event(emitter: &SignalEmitter<'_>, event: &str) -> zbus::Result<()>;
+
     /// Closing Window Effect settings for the GNOME Shell extension: (on,
     /// effect id, duration in ms, kept to a sane range).
     #[zbus(property)]
@@ -461,6 +602,7 @@ async fn main() -> anyhow::Result<()> {
     let timer = Arc::new(Mutex::new(Timer::new(&lengths(&*config.read().await))));
     let timer_changed = Arc::new(tokio::sync::Notify::new());
     let pomodoro_config = config.clone();
+    let cat_config = config.clone();
     let daemon = Daemon {
         pomodoro: timer.clone(),
         pomodoro_changed: timer_changed.clone(),
@@ -468,6 +610,7 @@ async fn main() -> anyhow::Result<()> {
         ui_binary: find_ui_binary(),
         clipboard: Mutex::new(None),
         screen_time: screen_time.clone(),
+        love: Mutex::new((std::collections::HashMap::new(), 0)),
     };
 
     let conn = zbus::connection::Builder::session()?
@@ -532,6 +675,7 @@ async fn main() -> anyhow::Result<()> {
     });
 
     tokio::spawn(run_pomodoro(conn.clone(), pomodoro_config, timer, timer_changed));
+    tokio::spawn(watch_for_cat(conn.clone(), cat_config));
 
     let mut term = signal(SignalKind::terminate())?;
     tokio::select! {
@@ -539,6 +683,9 @@ async fn main() -> anyhow::Result<()> {
         _ = term.recv() => {}
     }
     info!("shutting down");
+    if let Ok(iface) = conn.object_server().interface::<_, Daemon>(OBJECT_PATH).await {
+        save_love(&iface.get().await.love.lock().unwrap_or_else(|e| e.into_inner()).0);
+    }
     let mut st = screen_time.lock().unwrap_or_else(|e| e.into_inner());
     let span = st.tracker.focus(None, 0, unix_now());
     st.save(span);
@@ -548,6 +695,14 @@ async fn main() -> anyhow::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_cat_greets_once_a_day() {
+        assert!(greet_due("2026-12-12", None));
+        // Saved today (as kairod writes it, maybe with a newline): no repeat.
+        assert!(!greet_due("2026-12-12", Some("2026-12-12\n")));
+        assert!(greet_due("2026-12-13", Some("2026-12-12")));
+    }
 
     fn timer(app: &str, minutes: u32) -> kairo_config::AppTimer {
         kairo_config::AppTimer { app: app.into(), name: app.into(), minutes }

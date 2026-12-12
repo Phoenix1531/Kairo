@@ -3,6 +3,10 @@
   <gresource prefix="/dev/kairo/Kairo">
     <file>style.css</file>
     <file>banner.svg</file>
+    <file>cats/madhav.png</file>
+    <file>cats/chiku.png</file>
+    <file>cats/professor.png</file>
+    <file>cats/mochi.png</file>
     <file>icons/scalable/apps/dev.kairo.Kairo.svg</file>
     <file>icons/scalable/actions/kairo-about-muted.svg</file>
     <file>icons/scalable/actions/kairo-about.svg</file>
@@ -38,6 +42,8 @@
     <file>icons/scalable/actions/kairo-idle-screen.svg</file>
     <file>icons/scalable/actions/kairo-closing-effect.svg</file>
     <file>icons/scalable/actions/kairo-closing-effect-muted.svg</file>
+    <file>icons/scalable/actions/kairo-cat.svg</file>
+    <file>icons/scalable/actions/kairo-cat-muted.svg</file>
     <file>icons/scalable/actions/kairo-keyboard-muted.svg</file>
     <file>icons/scalable/actions/kairo-keyboard.svg</file>
     <file>icons/scalable/actions/kairo-launcher-muted.svg</file>

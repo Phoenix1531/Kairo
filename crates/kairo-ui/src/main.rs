@@ -71,6 +71,7 @@ pub fn implemented(id: UtilityId) -> bool {
             | UtilityId::VoiceTyping
             | UtilityId::VolumeBooster
             | UtilityId::ClosingEffect
+            | UtilityId::Cat
     )
 }
 
@@ -83,7 +84,9 @@ pub fn launch(app: &adw::Application, id: UtilityId) {
         UtilityId::Clipboard => clipboard_history::present(app),
         UtilityId::TextExtractor => text_extractor::start(app),
         // Works in the background; "running" it opens its settings.
-        UtilityId::PasteFeedback | UtilityId::IdleScreen | UtilityId::ClosingEffect => shell::present_utility(app, id),
+        UtilityId::PasteFeedback | UtilityId::IdleScreen | UtilityId::ClosingEffect | UtilityId::Cat => {
+            shell::present_utility(app, id)
+        }
         UtilityId::Draw => draw::start(app),
         UtilityId::AppManager => app_manager::present(app),
         UtilityId::ScreenTime => screen_time::present(app),

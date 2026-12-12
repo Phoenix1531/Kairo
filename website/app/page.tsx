@@ -17,7 +17,7 @@ export default function Home() {
         <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 pb-16 pt-16 sm:px-6 sm:pt-24 lg:grid-cols-[1fr_auto]">
           <div className="min-w-0">
             <p className="font-mono text-xs text-muted">
-              <span className="text-teal">●</span> kairo {version} · 14 tools · Rust · free · offline
+              <span className="text-teal">●</span> kairo {version} · 15 tools · Rust · free · offline
             </p>
             <CodeTitle
               as="h1"
@@ -193,7 +193,7 @@ export default function Home() {
       <section className="mx-auto max-w-6xl px-4 pb-24 sm:px-6">
         <CoffeeCard />
         <div className="mt-24 text-center">
-          <CodeTitle text="your linux desktop can do more." sub="14 useful tools. one lightweight toolkit." className="text-4xl sm:text-6xl" />
+          <CodeTitle text="your linux desktop can do more." sub="15 useful tools. one lightweight toolkit." className="text-4xl sm:text-6xl" />
           <p className="mx-auto mt-6 max-w-xl text-soft">
             Built with Rust. Designed for Linux. Completely free. No subscriptions, no unnecessary background overhead —
             just tools that make your desktop better.

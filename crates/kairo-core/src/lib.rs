@@ -29,10 +29,11 @@ pub enum UtilityId {
     VoiceTyping,
     VolumeBooster,
     ClosingEffect,
+    Cat,
 }
 
 impl UtilityId {
-    pub const ALL: [UtilityId; 15] = [
+    pub const ALL: [UtilityId; 16] = [
         UtilityId::ColorPicker,
         UtilityId::EmojiPicker,
         UtilityId::Clipboard,
@@ -48,6 +49,7 @@ impl UtilityId {
         UtilityId::VoiceTyping,
         UtilityId::VolumeBooster,
         UtilityId::ClosingEffect,
+        UtilityId::Cat,
     ];
 
     pub fn as_str(self) -> &'static str {
@@ -67,6 +69,7 @@ impl UtilityId {
             UtilityId::VoiceTyping => "voice-typing",
             UtilityId::VolumeBooster => "volume-booster",
             UtilityId::ClosingEffect => "closing-effect",
+            UtilityId::Cat => "cat",
         }
     }
 
@@ -87,6 +90,7 @@ impl UtilityId {
             UtilityId::VoiceTyping => "Voice Typing",
             UtilityId::VolumeBooster => "Volume Booster",
             UtilityId::ClosingEffect => "Closing Window Effect",
+            UtilityId::Cat => "Kairo Cats",
         }
     }
 
@@ -113,6 +117,7 @@ impl UtilityId {
             UtilityId::VoiceTyping => "Speak into any text box; it's turned into text right on this computer",
             UtilityId::VolumeBooster => "Turn your speakers up past 100% when full volume isn't loud enough",
             UtilityId::ClosingEffect => "Windows burn, dissolve, pixelate, switch off like an old TV or glide away as they close",
+            UtilityId::Cat => "A desktop companion: wise Madhav, chaotic Chiku, lazy Professor Whiskers or clingy Mochi",
         }
     }
 
@@ -129,14 +134,14 @@ impl UtilityId {
             UtilityId::ScreenTime => &[Capability::FocusTracking],
             UtilityId::IdleScreen => &[Capability::ScreenEffects],
             UtilityId::QuickLauncher | UtilityId::PowerRename | UtilityId::VoiceTyping | UtilityId::VolumeBooster => &[],
-            UtilityId::Notch | UtilityId::ClosingEffect => &[Capability::ScreenEffects],
+            UtilityId::Notch | UtilityId::ClosingEffect | UtilityId::Cat => &[Capability::ScreenEffects],
         }
     }
 
     /// Whether the utility is something you open (and so has a shortcut),
     /// rather than something that works in the background.
     pub fn is_launchable(self) -> bool {
-        !matches!(self, UtilityId::PasteFeedback | UtilityId::IdleScreen | UtilityId::ClosingEffect)
+        !matches!(self, UtilityId::PasteFeedback | UtilityId::IdleScreen | UtilityId::ClosingEffect | UtilityId::Cat)
     }
 
     /// Set aside: kept so existing config files still load, but hidden from

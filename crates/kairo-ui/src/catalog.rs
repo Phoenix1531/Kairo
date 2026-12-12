@@ -61,6 +61,7 @@ pub fn icon(id: UtilityId) -> &'static str {
         UtilityId::VoiceTyping => "kairo-voice-typing",
         UtilityId::VolumeBooster => "kairo-volume-booster",
         UtilityId::ClosingEffect => "kairo-closing-effect",
+        UtilityId::Cat => "kairo-cat",
     }
 }
 
@@ -76,7 +77,8 @@ pub fn category(id: UtilityId) -> Category {
         | UtilityId::ScreenTime
         | UtilityId::IdleScreen
         | UtilityId::VolumeBooster
-        | UtilityId::ClosingEffect => Category::System,
+        | UtilityId::ClosingEffect
+        | UtilityId::Cat => Category::System,
         UtilityId::QuickLauncher | UtilityId::Notch | UtilityId::VoiceTyping => Category::Productivity,
         UtilityId::PowerRename => Category::Files,
     }
@@ -97,7 +99,8 @@ pub fn optional_capabilities(id: UtilityId) -> &'static [Capability] {
         | UtilityId::PowerRename
         | UtilityId::Notch
         | UtilityId::VolumeBooster
-        | UtilityId::ClosingEffect => &[],
+        | UtilityId::ClosingEffect
+        | UtilityId::Cat => &[],
     }
 }
 

@@ -38,6 +38,7 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
+import {Cat} from './cat.js';
 import {ClosingEffect} from './closing_effect.js';
 import {Feedback} from './feedback.js';
 import {IdleScreen} from './idle_screen.js';
@@ -71,6 +72,12 @@ const SHELL_INTERFACE = `
     <method name="PreviewFeedback"/>
     <!-- Shows the Idle Screen until the next input. -->
     <method name="PreviewIdleScreen"/>
+    <!-- Kairo Cats: the cat drops in (if it isn't out) and shows a
+         reaction: "" says hi, "pet", or a system event's name
+         (battery-low, charging, cpu-high, offline, ...). -->
+    <method name="PreviewCat">
+      <arg type="s" name="what" direction="in"/>
+    </method>
     <!-- Draw on Screen: registers the caller's overlay group (canvas
          windows by title, each with the monitor it covers as x, y, width,
          height in layout pixels, and the palette window by title) and
@@ -152,9 +159,15 @@ export default class KairoExtension extends Extension {
                     this._setNotch(changed.Notch.deepUnpack());
                 if (changed.Pomodoro)
                     this._notch?.setPomodoro(changed.Pomodoro.deepUnpack());
+                if (changed.Cat)
+                    this._setCat(changed.Cat.deepUnpack());
                 if (changed.Enabled)
                     this._setEnabled(changed.Enabled.deepUnpack());
             });
+        // Kairo Cats' system awareness: kairod says what changed.
+        this._catEventId = Gio.DBus.session.signal_subscribe(
+            BUS_NAME, INTERFACE, 'CatEvent', OBJECT_PATH, null, Gio.DBusSignalFlags.NONE,
+            (...args) => this._cat?.systemEvent(args[5].deepUnpack()[0]));
         this._daemonWatchId = Gio.bus_watch_name_on_connection(
             Gio.DBus.session, BUS_NAME, Gio.BusNameWatcherFlags.NONE,
             () => {
@@ -176,6 +189,7 @@ export default class KairoExtension extends Extension {
     disable() {
         this._selection.disconnect(this._ownerChangedId);
         Gio.DBus.session.signal_unsubscribe(this._feedbackChangedId);
+        Gio.DBus.session.signal_unsubscribe(this._catEventId);
         Gio.bus_unwatch_name(this._daemonWatchId);
         this._feedback.destroy();
         this._idleScreen.destroy();
@@ -191,6 +205,8 @@ export default class KairoExtension extends Extension {
         this._placement = null;
         this._notch?.destroy();
         this._notch = null;
+        this._cat?.destroy();
+        this._cat = null;
         this._feedback = null;
         this._cancellable.cancel();
         Gio.bus_unown_name(this._nameId);
@@ -268,6 +284,13 @@ export default class KairoExtension extends Extension {
         }
     }
 
+    async PreviewCatAsync([what], invocation) {
+        if (!await this._fromKairo(invocation))
+            return;
+        this._makeCat().preview(what);
+        invocation.return_value(null);
+    }
+
     async PreviewIdleScreenAsync(_params, invocation) {
         if (!await this._fromKairo(invocation))
             return;
@@ -322,6 +345,24 @@ export default class KairoExtension extends Extension {
         this._call('org.freedesktop.DBus.Properties.Get',
             new GLib.Variant('(ss)', [INTERFACE, 'Notch']),
             reply => this._setNotch(reply.deepUnpack()[0].deepUnpack()));
+        this._call('org.freedesktop.DBus.Properties.Get',
+            new GLib.Variant('(ss)', [INTERFACE, 'Cat']),
+            reply => this._setCat(reply.deepUnpack()[0].deepUnpack()));
+    }
+
+    // Kairo Cat, made on first use; follows kairod's Cat property.
+    _makeCat() {
+        this._cat ??= new Cat(this.path, {
+            greetToday: done => this._call('GreetToday', null, reply => done(reply.deepUnpack()[0])),
+            love: (character, points, done) => this._call('Love',
+                new GLib.Variant('(su)', [character, points]), reply => done(reply.deepUnpack()[0])),
+        });
+        return this._cat;
+    }
+
+    _setCat(state) {
+        if (this._cancellable && (state[0] || this._cat))
+            this._makeCat().apply(state);
     }
 
     // Shows or removes the Notch, following kairod's Notch property.

@@ -1,4 +1,4 @@
-// The 14 utilities, from crates/kairo-core (ids, names), crates/kairo-config
+// The 15 utilities, from crates/kairo-core (ids, names), crates/kairo-config
 // (default shortcuts) and the README (what each does). Keep in sync on release.
 //
 // Order is the site's order and it is deliberate: the three flagships first,
@@ -165,6 +165,16 @@ export const utilities: Utility[] = [
       { name: "old tv", video: "/shots/closing-effect/tv.mp4" },
       { name: "glide", video: "/shots/closing-effect/glide.mp4" },
     ],
+  },
+  {
+    id: "cat",
+    name: "Kairo Cats",
+    tagline: "Four little companions. Pick the one you love.",
+    description:
+      "A pixel cat that lives on your desktop, with a real personality: Madhav makes you feel better, Chiku makes you laugh, Professor Whiskers makes you smile through sarcasm, and Mochi makes you want to give her endless pets. They walk on your windows, react to your battery and Wi-Fi, and greet you each morning.",
+    points: ["Four characters, four personalities", "Pet, drag and watch them react", "Never sees what you type"],
+    trigger: "always around (off until you turn it on)",
+    shot: "/shots/kairo-cat.webp",
   },
   {
     id: "emoji-picker",

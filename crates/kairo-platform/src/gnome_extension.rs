@@ -98,6 +98,14 @@ pub async fn preview_feedback(conn: &zbus::Connection) -> zbus::Result<()> {
     .map(drop)
 }
 
+/// Kairo Cats: the cat drops in (if it isn't out) and shows a reaction: ""
+/// says hi, "pet", or a system event's name (battery-low, charging, ...).
+pub async fn preview_cat(conn: &zbus::Connection, what: &str) -> zbus::Result<()> {
+    conn.call_method(Some("dev.kairo.Shell"), "/dev/kairo/Shell", Some("dev.kairo.Shell1"), "PreviewCat", &(what,))
+        .await
+        .map(drop)
+}
+
 /// Shows the Idle Screen until the next input.
 pub async fn preview_idle_screen(conn: &zbus::Connection) -> zbus::Result<()> {
     conn.call_method(

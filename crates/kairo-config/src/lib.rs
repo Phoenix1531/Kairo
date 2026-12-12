@@ -53,6 +53,82 @@ pub struct Config {
     pub voice_typing: VoiceTypingConfig,
     #[serde(rename = "closing-effect")]
     pub closing_effect: ClosingEffectConfig,
+    pub cat: CatConfig,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct CatConfig {
+    /// Which of the cats lives on the desktop: one of `CatConfig::CHARACTERS`' ids.
+    pub character: String,
+    /// `small`, `medium` or `large`.
+    pub size: String,
+    /// Purrs when petted and meows hello.
+    pub sounds: bool,
+    /// Walks on window tops as well as the floor.
+    pub roam_windows: bool,
+    /// Greets you the first time it sees you each day.
+    pub greeting: bool,
+    /// Speech bubbles.
+    pub dialogue: bool,
+    /// Wanders, naps and plays on its own; off, it only reacts.
+    pub random_behaviour: bool,
+    /// Stays put and only plays calm animations.
+    pub reduced_motion: bool,
+    /// Reacts to the battery, CPU load, temperature and the internet.
+    pub system_reactions: bool,
+    /// Mochi asks for attention after this many minutes without any.
+    pub attention_minutes: u32,
+}
+
+impl CatConfig {
+    /// Every character: its id, name and title.
+    pub const CHARACTERS: [(&'static str, &'static str, &'static str); 4] = [
+        ("madhav", "Madhav", "The Wise Companion"),
+        ("chiku", "Chiku", "The Chaos Machine"),
+        ("professor", "Professor Whiskers", "The Lazy Intellectual"),
+        ("mochi", "Mochi", "The Drama Queen"),
+    ];
+    /// Every size: its id, name and how many screen pixels each of the
+    /// 64-pixel sprite's pixels takes (tools/gen_cat.py's SCALES).
+    pub const SIZES: [(&'static str, &'static str, u32); 3] = [("small", "Small", 1), ("medium", "Medium", 2), ("large", "Large", 3)];
+
+    /// Mochi's love meter levels: points needed and name (as in the
+    /// extension's characters.js, which unlocks reactions by them).
+    pub const LOVE_LEVELS: [(u32, &'static str); 4] =
+        [(0, "New Friend"), (25, "Favourite Human"), (75, "Best Friend"), (200, "Absolute Favourite")];
+
+    /// The love meter's level name for `points`.
+    pub fn love_level(points: u32) -> &'static str {
+        Self::LOVE_LEVELS.iter().rev().find(|(min, _)| points >= *min).map_or("New Friend", |l| l.1)
+    }
+
+    /// The character's id, falling back to the first for anything unknown.
+    pub fn character_id(&self) -> &'static str {
+        Self::CHARACTERS.iter().find(|(id, ..)| *id == self.character).unwrap_or(&Self::CHARACTERS[0]).0
+    }
+
+    /// The sprite scale for `size`, Medium for anything unknown.
+    pub fn scale(&self) -> u32 {
+        Self::SIZES.iter().find(|(id, ..)| *id == self.size).map_or(2, |s| s.2)
+    }
+}
+
+impl Default for CatConfig {
+    fn default() -> Self {
+        Self {
+            character: "madhav".to_owned(),
+            size: "medium".to_owned(),
+            sounds: false,
+            roam_windows: true,
+            greeting: true,
+            dialogue: true,
+            random_behaviour: true,
+            reduced_motion: false,
+            system_reactions: true,
+            attention_minutes: 5,
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -400,6 +476,7 @@ impl Default for Config {
             notch: NotchConfig::default(),
             voice_typing: VoiceTypingConfig::default(),
             closing_effect: ClosingEffectConfig::default(),
+            cat: CatConfig::default(),
         }
     }
 }
@@ -471,6 +548,7 @@ impl UtilityConfig {
             | UtilityId::ScreenTime
             | UtilityId::IdleScreen
             | UtilityId::ClosingEffect
+            | UtilityId::Cat
             | UtilityId::PowerRename
             | UtilityId::Notch
             | UtilityId::VolumeBooster => None,
@@ -487,7 +565,7 @@ impl Config {
         self.utilities.get(&id).cloned().unwrap_or_else(|| UtilityConfig {
             enabled: !matches!(
                 id,
-                UtilityId::ScreenTime | UtilityId::IdleScreen | UtilityId::Notch | UtilityId::ClosingEffect
+                UtilityId::ScreenTime | UtilityId::IdleScreen | UtilityId::Notch | UtilityId::ClosingEffect | UtilityId::Cat
             ) && !id.is_shelved(),
             ..UtilityConfig::default_for(id)
         })
@@ -775,6 +853,7 @@ mod tests {
             UtilityId::IdleScreen,
             UtilityId::ClosingEffect,
             UtilityId::ScreenTime,
+            UtilityId::Cat,
         ] {
             assert!(!config.utility(id).enabled, "{id} should start off");
         }
@@ -808,6 +887,20 @@ mod tests {
         config.set_enabled(UtilityId::Clipboard, true);
         config.save_to(&path).unwrap();
         assert!(Config::load_from(&path).unwrap().utility(UtilityId::Clipboard).enabled);
+    }
+
+    #[test]
+    fn cat_settings_fall_back_safely() {
+        let cat = CatConfig::default();
+        assert_eq!((cat.character_id(), cat.scale()), ("madhav", 2));
+        // An unknown character or size, or the old numeric `scale`, never breaks loading.
+        let config: Config = toml::from_str("[cat]\ncharacter = \"garfield\"\nsize = \"huge\"\nscale = 4\n").unwrap();
+        assert_eq!((config.cat.character_id(), config.cat.scale()), ("madhav", 2));
+        let config: Config = toml::from_str("[cat]\ncharacter = \"mochi\"\nsize = \"large\"\n").unwrap();
+        assert_eq!((config.cat.character_id(), config.cat.scale()), ("mochi", 3));
+        assert_eq!(CatConfig::love_level(0), "New Friend");
+        assert_eq!(CatConfig::love_level(80), "Best Friend");
+        assert_eq!(CatConfig::love_level(5000), "Absolute Favourite");
     }
 
     #[test]

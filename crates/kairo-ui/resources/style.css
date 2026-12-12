@@ -1555,3 +1555,17 @@ button.filekit-cta:disabled {
   background-color: alpha(@mist, 0.12);
   color: alpha(@mist, 0.4);
 }
+
+/* Kairo Cats' character picker: the chosen cat gets the Iris outline. */
+.cat-card {
+  padding: 14px 10px;
+}
+
+.cat-card:checked {
+  border-color: @iris;
+  background: alpha(@iris, 0.14);
+}
+
+.cat-love {
+  color: #F49AB4;
+}
