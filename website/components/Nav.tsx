@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { ThemeToggle } from "./ThemeToggle";
 import { MotionToggle } from "./MotionToggle";
-import { repoUrl } from "@/content/site";
+import { repoUrl, coffeeUrl } from "@/content/site";
 
 const links = [
   { href: "/features", label: "features" },
@@ -45,12 +45,15 @@ export function Nav() {
           >
             <span aria-hidden className="text-lg leading-none text-[#facc15]">★</span> star
           </a>
-          <Link
-            href="/download"
-            className="ml-2 hidden rounded-full bg-ink px-4 py-1.5 font-mono text-[13px] font-semibold text-bg transition-transform hover:-translate-y-px sm:inline-block"
+          <a
+            href={coffeeUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Buy me a coffee"
+            className="ml-2 hidden items-center gap-1.5 rounded-full bg-ink px-4 py-1.5 font-mono text-[13px] font-semibold text-bg transition-transform hover:-translate-y-px sm:inline-flex"
           >
-            get kairo
-          </Link>
+            <span aria-hidden>☕</span> buy me coffee
+          </a>
           <button
             className="ml-1 rounded p-2 font-mono text-sm text-soft sm:hidden"
             aria-expanded={open}
@@ -70,6 +73,17 @@ export function Nav() {
               </Link>
             </li>
           ))}
+          <li>
+            <a
+              href={coffeeUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="block py-2 text-soft"
+              onClick={() => setOpen(false)}
+            >
+              <span aria-hidden>☕</span> buy me coffee
+            </a>
+          </li>
         </ul>
       )}
     </header>

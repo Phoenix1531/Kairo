@@ -3,7 +3,8 @@ import { flagship, rest, utilities } from "@/content/utilities";
 import { download, footprint, version } from "@/content/site";
 import { Block, Keys, CoffeeCard, StarCard, StarButton, PrimaryButton, GhostButton } from "@/components/ui";
 import { Reveal, ShortcutTicker, Marquee, Counter } from "@/components/motion";
-import { CodeArt, CodeBackground, CodeTitle, Terminal } from "@/components/code";
+import { CodeBackground, CodeTitle, Terminal } from "@/components/code";
+import { MemoryGauge } from "@/components/MemoryGauge";
 import { Shot } from "@/components/Shot";
 import { Logo3D } from "@/components/Logo3D";
 import { Faq } from "@/components/Faq";
@@ -122,8 +123,10 @@ export default function Home() {
         title="powerful tools shouldn't slow down your desktop."
         sub="built with rust to stay lightweight and efficient."
       >
-        <CodeArt text={`${footprint.daemonMb} MB`} cols={96} label={`${footprint.daemonMb} megabytes`} className="mt-12 overflow-hidden text-[5px] sm:text-[8px] lg:text-[10px]" />
-        <p className="mt-3 font-mono text-xs text-muted">background RAM, all day. drawn here in kairo&apos;s own source code.</p>
+        <MemoryGauge mb={footprint.daemonMb} label={`${footprint.daemonMb} megabytes of background RAM`} />
+        <p className="mt-3 font-mono text-xs text-muted">
+          background RAM, all day. the bar is to scale against a 64 MB reference.
+        </p>
 
         <div className="mt-12 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line lg:grid-cols-4">
           {[
@@ -149,25 +152,8 @@ export default function Home() {
         </p>
       </Block>
 
-      {/* How it works */}
-      <Block n="04" label="how it works" title="press a shortcut. do the thing." sub="then it gets out of the way.">
-        <ol className="mt-12 divide-y divide-line border-y border-line font-mono text-sm">
-          {[
-            ["press", "Every tool has a keyboard shortcut. Change any of them in the hub; Kairo warns you if one clashes with GNOME's."],
-            ["do", "The tool opens right where you are: pick the clip, circle the bug, say the sentence."],
-            ["gone", "Finish and you're back where you were. Kairo waits quietly in the background for the next shortcut."],
-          ].map(([step, text], i) => (
-            <li key={step} className="grid grid-cols-[2.5rem_4rem_1fr] gap-3 py-5 sm:grid-cols-[3rem_8rem_1fr]">
-              <span className="text-faint">0{i + 1}</span>
-              <span className="text-ink">{step}.</span>
-              <span className="font-sans text-soft">{text}</span>
-            </li>
-          ))}
-        </ol>
-      </Block>
-
       {/* Privacy */}
-      <Block n="05" label="privacy" title="your screen stays on your screen." sub="no account. no cloud. no telemetry.">
+      <Block n="04" label="privacy" title="Privacy without compromises." sub="no account. no cloud. no telemetry.">
         <div className="mt-12 grid gap-4 md:grid-cols-3">
           {[
             { t: "OCR and voice, on your machine", d: "Text Extractor and Voice Typing run their models locally. Kairo only goes online when you ask it to: the one-time voice model download and the Notch's speed test." },
@@ -184,7 +170,7 @@ export default function Home() {
       </Block>
 
       {/* FAQ */}
-      <Block id="faq" n="06" label="questions" title="before you install." sub="asked before anyone asked.">
+      <Block id="faq" n="05" label="questions" title="before you install." sub="asked before anyone asked.">
         <div className="mt-10">
           <Faq />
         </div>

@@ -24,6 +24,8 @@ export const roasts = [
   "Rendering light mode… rendering light mode… still rendering. Since 2024.",
   "Kairo idles at 0% CPU on a ten-year-old laptop. Light mode would need a power plant.",
   "We asked the sun for advice. It said it had tried and it was exhausting.",
+  "Want light mode? First buy me a coffee, bruh.",
+  "Light mode is behind a paywall. The paywall is a coffee.",
 ];
 
 /** Shown on the fifth try in a row, before the fake light screen. */
