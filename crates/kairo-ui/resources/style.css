@@ -322,21 +322,75 @@ button.shortcut-button:hover .shortcut-chip {
   margin-top: 24px;
 }
 
-.story-text {
-  font-size: 1.05em;
-  line-height: 1.45;
-  color: alpha(@mist, 0.85);
+/* The About hero: the banner, the mark and the promise. */
+.about-mark {
+  min-width: 92px;
+  min-height: 92px;
+  border-radius: 22px;
+  background-color: alpha(@mist, 0.06);
+  border: 1px solid alpha(@mist, 0.1);
 }
 
-.story-step {
-  min-width: 24px;
+.about-title {
+  font-size: 2.1em;
   font-weight: 800;
-  color: @accent_color;
+  letter-spacing: -0.4px;
+}
+
+.about-tagline {
+  font-size: 1em;
+  color: alpha(@mist, 0.78);
+}
+
+.about-version {
+  font-size: 0.85em;
+  color: alpha(@mist, 0.45);
+}
+
+/* The two story cards. */
+.about-card {
+  background: @graphite;
+  border: 1px solid alpha(@slate, 0.8);
+  border-radius: 12px;
+  padding: 16px 18px;
+}
+
+.about-card-title {
+  font-size: 1.1em;
+  font-weight: 700;
+}
+
+.story-text {
+  font-size: 0.95em;
+  line-height: 1.45;
+  color: alpha(@mist, 0.72);
+}
+
+/* One bullet of the logo story. */
+.story-dot {
+  min-width: 7px;
+  min-height: 7px;
+  margin-top: 6px;
+  border-radius: 999px;
+  background-color: @accent_color;
+}
+
+.story-item {
+  margin-bottom: 2px;
+}
+
+.story-item-title {
+  font-weight: 600;
+}
+
+.story-item-text {
+  font-size: 0.88em;
+  color: alpha(@mist, 0.6);
 }
 
 .story-motto {
-  margin-top: 6px;
-  font-size: 1.1em;
+  margin-top: 2px;
+  font-size: 1.05em;
   font-weight: 700;
   color: @accent_color;
 }
