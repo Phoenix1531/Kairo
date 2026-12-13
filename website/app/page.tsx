@@ -124,9 +124,6 @@ export default function Home() {
         sub="built with rust to stay lightweight and efficient."
       >
         <MemoryGauge mb={footprint.daemonMb} label={`${footprint.daemonMb} megabytes of background RAM`} />
-        <p className="mt-3 font-mono text-xs text-muted">
-          background RAM, all day. the bar is to scale against a 64 MB reference.
-        </p>
 
         <div className="mt-12 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line lg:grid-cols-4">
           {[
