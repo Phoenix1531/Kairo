@@ -48,6 +48,45 @@ body {
   background: rgba(167, 139, 250, 0.35);
 }
 
+/* A slim, rounded scrollbar for the horizontal rails (the features quick
+   jump). The default Chromium bar is a grey slab that breaks the page's
+   look, so the track is hidden and the thumb is a soft iris pill. */
+.scroll-x {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(167, 139, 250, 0.4) transparent;
+  scroll-padding-inline: 1rem;
+}
+
+.scroll-x::-webkit-scrollbar {
+  height: 8px;
+}
+
+.scroll-x::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.scroll-x::-webkit-scrollbar-thumb {
+  background: rgba(167, 139, 250, 0.35);
+  border: 2px solid transparent;
+  background-clip: content-box;
+  border-radius: 999px;
+}
+
+.scroll-x::-webkit-scrollbar-thumb:hover {
+  background: rgba(167, 139, 250, 0.65);
+  background-clip: content-box;
+}
+
+/* Firefox ignores ::-webkit-scrollbar, so the native thin bar is coloured
+   above and only the thumb needs a transition for the hover state. */
+.scroll-x {
+  transition: scrollbar-color 140ms ease;
+}
+
+.scroll-x:hover {
+  scrollbar-color: rgba(167, 139, 250, 0.7) transparent;
+}
+
 .holo {
   background: var(--holo);
   -webkit-background-clip: text;

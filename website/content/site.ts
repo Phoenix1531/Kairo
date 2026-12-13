@@ -15,8 +15,8 @@ export const download: { kind: "deb" | "store"; url: string; label: string; size
   file: `kairo_${version}_amd64.deb`,
 };
 
-// TODO(launch): your Buy Me a Coffee username.
-export const coffeeUrl = "https://buymeacoffee.com/kairo";
+/** Where the "buy me a coffee" link points. */
+export const coffeeUrl = "https://buymeacoffee.com/arjunkotha";
 
 /**
  * Measured 2026-11-27 on Ubuntu 24.04, GNOME 46, i5-4210U, release build:

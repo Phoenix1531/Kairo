@@ -55,7 +55,7 @@ export default function Features() {
 
       {/* Quick jump to any tool */}
       <nav aria-label="Tools" className="sticky top-14 z-30 border-y border-line bg-bg/85 backdrop-blur-md">
-        <ul className="mx-auto flex max-w-6xl gap-2 overflow-x-auto px-4 py-3 font-mono text-xs sm:px-6">
+        <ul className="scroll-x mx-auto flex max-w-6xl gap-2 overflow-x-auto px-4 py-3 font-mono text-xs sm:px-6">
           {utilities.map((u) => (
             <li key={u.id}>
               <a href={`#${u.id}`} className="inline-block whitespace-nowrap rounded-full border border-line px-3 py-1.5 text-soft transition-colors hover:border-iris/60 hover:text-ink">
