@@ -5,7 +5,7 @@
 // and a terminal that types. All of them show their final state when motion
 // is off (reduced motion or "Pause motion").
 
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { kairoSource } from "@/content/code";
 import { motionAllowed } from "./MotionToggle";
 
@@ -187,7 +187,16 @@ export function CodeTitle({
         {text}
         {sub ? ` ${sub}` : ""}
       </span>
-      <span aria-hidden>{shown}</span>
+      {/* Words stay whole while scrambling, so glyphs like "/" can't reflow the line. */}
+      {/* Remounted when settled: Chrome can keep a stale frame of background-clip text. */}
+      <span aria-hidden key={shown === text ? "done" : "scrambling"}>
+        {shown.split(" ").map((w, k) => (
+          <Fragment key={k}>
+            {k > 0 && " "}
+            <span className="inline-block whitespace-nowrap">{w}</span>
+          </Fragment>
+        ))}
+      </span>
       {sub && (
         <span aria-hidden className={`mt-1 block font-normal italic text-muted ${subClassName}`}>
           {sub}

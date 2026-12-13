@@ -25,7 +25,7 @@ export const coffeeUrl = "https://buymeacoffee.com/kairo";
  *
  * daemonMb is the figure shown on the site: the idle background service sits
  * at roughly 8 MB, presented as a round "~10 MB" so the claim stays a safe
- * upper bound. It is background RAM only — OCR and voice load their models
+ * upper bound. It is background RAM only, OCR and voice load their models
  * on top, and only while they run. Re-measure on release.
  */
 export const footprint = {
@@ -45,3 +45,6 @@ export const distroShare = [
   { name: "Pop!_OS", value: 2.3 },
 ];
 export const surveyUrl = "https://survey.stackoverflow.co/2025/technology";
+
+/** The source, for the star buttons. */
+export const repoUrl = "https://github.com/Phoenix1531/Kairo";

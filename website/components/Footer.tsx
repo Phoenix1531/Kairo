@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { coffeeUrl, version } from "@/content/site";
+import { coffeeUrl, repoUrl, version } from "@/content/site";
 
 export function Footer() {
   return (
@@ -15,6 +15,11 @@ export function Footer() {
           <li><Link href="/features" className="hover:text-ink">features</Link></li>
           <li><Link href="/download" className="hover:text-ink">download</Link></li>
           <li><Link href="/about" className="hover:text-ink">about</Link></li>
+          <li>
+            <a href={repoUrl} target="_blank" rel="noopener noreferrer" className="hover:text-ink">
+              <span className="text-sm text-[#facc15]">★</span> github
+            </a>
+          </li>
           <li>
             <a href={coffeeUrl} target="_blank" rel="noopener noreferrer" className="hover:text-ink">
               ☕ coffee

@@ -78,9 +78,9 @@ export default function Features() {
                 <Reveal className={flip ? "lg:order-2" : ""}>
                   <ToolCopy u={u} n={n} flagshipTier />
                 </Reveal>
-                <Reveal delay={0.1} className={flip ? "lg:order-1" : ""}>
+                {u.shot && <Reveal delay={0.1} className={flip ? "lg:order-1" : ""}>
                   <Shot src={u.shot} alt={`${u.name} in Kairo`} video={u.effects?.[0].video} />
-                </Reveal>
+                </Reveal>}
               </article>
             );
           })}
@@ -89,7 +89,7 @@ export default function Features() {
 
       {/* The rest, in order */}
       <section id="all-tools" className="mx-auto max-w-6xl scroll-mt-28 border-t border-line px-4 py-20 sm:px-6">
-        <p className="font-mono text-xs uppercase tracking-[0.2em] text-faint">eleven more tools</p>
+        <p className="font-mono text-xs uppercase tracking-[0.2em] text-faint">{rest.length} more tools</p>
         <CodeTitle text="and everything else in the box." sub="the tools you'd otherwise install one by one." className="mt-4 max-w-3xl text-3xl leading-tight sm:text-5xl" />
         <div className="mt-16 space-y-24">
           {rest.map((u, i) => {
@@ -100,9 +100,9 @@ export default function Features() {
                 <Reveal className={flip ? "lg:order-2" : ""}>
                   <ToolCopy u={u} n={n} flagshipTier={false} />
                 </Reveal>
-                <Reveal delay={0.1} className={flip ? "lg:order-1" : ""}>
+                {u.shot && <Reveal delay={0.1} className={flip ? "lg:order-1" : ""}>
                   <Shot src={u.shot} alt={`${u.name} in Kairo`} video={u.effects?.[0].video} />
-                </Reveal>
+                </Reveal>}
                 {u.effects && (
                   <Reveal className="lg:col-span-2">
                     <p className="font-mono text-xs text-muted">

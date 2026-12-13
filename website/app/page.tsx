@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { flagship, rest, utilities } from "@/content/utilities";
 import { download, footprint, version } from "@/content/site";
-import { Block, Keys, CoffeeCard, PrimaryButton, GhostButton } from "@/components/ui";
+import { Block, Keys, CoffeeCard, StarCard, StarButton, PrimaryButton, GhostButton } from "@/components/ui";
 import { Reveal, ShortcutTicker, Marquee, Counter } from "@/components/motion";
 import { CodeArt, CodeBackground, CodeTitle, Terminal } from "@/components/code";
 import { Shot } from "@/components/Shot";
@@ -21,16 +21,17 @@ export default function Home() {
             </p>
             <CodeTitle
               as="h1"
-              text="Linux Power Toolkit"
+              text="Linux on steroids"
               sub="the tools you wish linux came with."
-              className="holo mt-5 max-w-4xl text-5xl uppercase leading-[0.95] tracking-tight drop-shadow-[0_4px_40px_rgba(167,139,250,0.25)] sm:text-7xl lg:text-8xl"
-              subClassName="text-lg normal-case not-italic sm:text-xl"
+              className="holo font-display! mt-5 max-w-4xl text-5xl uppercase leading-[0.95] tracking-tight sm:text-7xl lg:text-8xl"
+              subClassName="font-mono! tracking-normal text-lg normal-case not-italic sm:text-xl"
             />
             <p className="mt-6 max-w-xl text-lg text-soft">
               Built with Rust, completely free, and using just ~{footprint.daemonMb} MB of background RAM.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <PrimaryButton href="/download">download kairo</PrimaryButton>
+              <StarButton />
               <GhostButton href="/features">explore all tools →</GhostButton>
             </div>
             <div className="mt-10">
@@ -61,7 +62,7 @@ export default function Home() {
 
       <Marquee items={utilities.map((u) => u.name.toLowerCase())} />
 
-      {/* The toolkit — one unified section, flagships first */}
+      {/* The toolkit, one unified section, flagships first */}
       <Block n="01" label="the toolkit" title="everything you need. already in kairo." sub="from everyday productivity to powerful desktop utilities, together in one place.">
         <div className="mt-14 space-y-20">
           {flagship.map((u, i) => (
@@ -84,9 +85,9 @@ export default function Home() {
                     {u.keys ? <Keys keys={u.keys} /> : <span className="font-mono text-xs text-muted">{u.trigger}</span>}
                   </div>
                 </div>
-                <div className={i % 2 ? "md:order-1" : ""}>
+                {u.shot && <div className={i % 2 ? "md:order-1" : ""}>
                   <Shot src={u.shot} alt={`${u.name} in Kairo`} video={u.effects?.[0].video} />
-                </div>
+                </div>}
               </article>
             </Reveal>
           ))}
@@ -139,7 +140,7 @@ export default function Home() {
         </div>
 
         <p className="mt-6 max-w-2xl text-sm text-muted">
-          The ~{footprint.daemonMb} MB is the background service only — it sits at <Counter to={footprint.idleCpu} suffix="%" /> CPU
+          The ~{footprint.daemonMb} MB is the background service only, it sits at <Counter to={footprint.idleCpu} suffix="%" /> CPU
           while it listens for your shortcuts. Tool windows start on your first shortcut, stay warm for a few minutes so the
           next one is instant, then exit and give their memory back. The download is {footprint.debMb} MB
           ({footprint.installedMb} MB installed, offline OCR included); OCR and voice load their models on top, only while they
@@ -191,11 +192,14 @@ export default function Home() {
 
       {/* Coffee + closing */}
       <section className="mx-auto max-w-6xl px-4 pb-24 sm:px-6">
-        <CoffeeCard />
+        <div className="grid gap-5 lg:grid-cols-2">
+          <StarCard />
+          <CoffeeCard />
+        </div>
         <div className="mt-24 text-center">
           <CodeTitle text="your linux desktop can do more." sub="15 useful tools. one lightweight toolkit." className="text-4xl sm:text-6xl" />
           <p className="mx-auto mt-6 max-w-xl text-soft">
-            Built with Rust. Designed for Linux. Completely free. No subscriptions, no unnecessary background overhead —
+            Built with Rust. Designed for Linux. Completely free. No subscriptions, no unnecessary background overhead , 
             just tools that make your desktop better.
           </p>
           <p className="mt-6 font-mono text-sm text-muted">
@@ -203,6 +207,7 @@ export default function Home() {
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <PrimaryButton href="/download">download kairo</PrimaryButton>
+            <StarButton />
             <GhostButton href="/features">explore all features →</GhostButton>
           </div>
         </div>

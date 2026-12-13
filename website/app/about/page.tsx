@@ -5,7 +5,7 @@ import { CodeTitle } from "@/components/code";
 
 export const metadata: Metadata = {
   title: "About",
-  description: "Why Kairo exists: a free, offline-first Linux desktop toolkit built with Rust — small, fast, local tools, built with care.",
+  description: "Why Kairo exists: a free, offline-first Linux desktop toolkit built with Rust, small, fast, local tools, built with care.",
   alternates: { canonical: "/about" },
 };
 
@@ -55,8 +55,8 @@ export default function About() {
         <p className="text-soft">
           Found a bug, want a utility, or just want to say it works?{" "}
           {/* TODO(launch): contact address. */}
-          <a href="mailto:hello@kairo.dev" className="text-ink underline decoration-iris underline-offset-4">
-            hello@kairo.dev
+          <a href="mailto:arjun@getkairo.tech" className="text-ink underline decoration-iris underline-offset-4">
+            arjun@getkairo.tech
           </a>
         </p>
       </section>

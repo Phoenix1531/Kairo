@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { ThemeToggle } from "./ThemeToggle";
 import { MotionToggle } from "./MotionToggle";
+import { repoUrl } from "@/content/site";
 
 const links = [
   { href: "/features", label: "features" },
@@ -35,6 +36,15 @@ export function Nav() {
         <div className="ml-auto flex items-center gap-1">
           <MotionToggle />
           <ThemeToggle />
+          <a
+            href={repoUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Star Kairo on GitHub"
+            className="ml-2 hidden rounded-full border border-line px-3 py-1.5 font-mono text-[13px] text-soft transition-colors hover:text-ink sm:inline-block"
+          >
+            <span aria-hidden className="text-lg leading-none text-[#facc15]">★</span> star
+          </a>
           <Link
             href="/download"
             className="ml-2 hidden rounded-full bg-ink px-4 py-1.5 font-mono text-[13px] font-semibold text-bg transition-transform hover:-translate-y-px sm:inline-block"

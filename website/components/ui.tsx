@@ -1,7 +1,7 @@
 // Small presentational pieces shared by the pages.
 
 import Link from "next/link";
-import { coffeeUrl } from "@/content/site";
+import { coffeeUrl, repoUrl } from "@/content/site";
 import { CodeTitle } from "./code";
 
 /** Ponytail-style numbered section label: `01 / clipboard`. */
@@ -116,5 +116,35 @@ export function GhostButton({ href, children }: { href: string; children: React.
     >
       {children}
     </Link>
+  );
+}
+
+export function StarButton({ label = "star on github" }: { label?: string }) {
+  return (
+    <a
+      href={repoUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="inline-flex items-center gap-2 rounded-full border border-line px-5 py-2.5 font-mono text-sm text-soft transition-colors hover:border-[#facc15]/60 hover:text-ink"
+    >
+      <span aria-hidden className="text-xl leading-none text-[#facc15]">★</span> {label}
+    </a>
+  );
+}
+
+export function StarCard() {
+  return (
+    <div className="relative overflow-hidden rounded-2xl border border-line bg-card p-6 sm:p-10">
+      <div className="pointer-events-none absolute -left-16 -top-16 h-56 w-56 rounded-full bg-teal/10 blur-3xl" />
+      <p className="font-mono text-xs text-muted">open source · GPL-3.0 · built in the open</p>
+      <CodeTitle as="h3" text="one star goes a long way." className="mt-3 text-2xl sm:text-3xl" />
+      <p className="mt-3 max-w-xl text-soft">
+        Kairo is open source. A star on GitHub helps other Linux users find it, and tells me what to build next. Read the
+        code, report a bug, or send a pull request.
+      </p>
+      <div className="mt-6">
+        <StarButton label="star kairo on github" />
+      </div>
+    </div>
   );
 }

@@ -1,7 +1,7 @@
 // The 15 utilities, from crates/kairo-core (ids, names), crates/kairo-config
 // (default shortcuts) and the README (what each does). Keep in sync on release.
 //
-// Order is the site's order and it is deliberate: the three flagships first,
+// Order is the site's order and it is deliberate: the four flagships first,
 // then the rest. `points` and the shortcut carry each tool's real technical
 // detail (capabilities, limits, formats); `tagline` and `description` are the
 // presentation layer.
@@ -19,7 +19,8 @@ export type Utility = {
   /** One of the three flagships, presented with stronger visual weight. */
   flagship?: boolean;
   beta?: boolean;
-  shot: string;
+  /** Omitted until there's a screenshot. */
+  shot?: string;
   /** Looping clips of each variant (an .mp4 with its poster beside it as
    *  .webp); the first stands in for the screenshot on the features page. */
   effects?: { name: string; video: string }[];
@@ -58,6 +59,16 @@ export const utilities: Utility[] = [
     keys: ["Super", "Space"],
     flagship: true,
     shot: "/shots/voice-typing.webp",
+  },
+  {
+    id: "cat",
+    name: "Kairo Cats",
+    tagline: "Four little companions. Pick the one you love.",
+    description:
+      "A pixel cat that lives on your desktop, with a real personality: Madhav makes you feel better, Chiku makes you laugh, Professor Whiskers makes you smile through sarcasm, and Mochi makes you want to give her endless pets. They walk on your windows, react to your battery and Wi-Fi, and greet you each morning.",
+    points: ["Four characters, four personalities", "Pet, drag and watch them react", "Never sees what you type"],
+    trigger: "always around (off until you turn it on)",
+    flagship: true,
   },
   {
     id: "quick-launcher",
@@ -165,16 +176,6 @@ export const utilities: Utility[] = [
       { name: "old tv", video: "/shots/closing-effect/tv.mp4" },
       { name: "glide", video: "/shots/closing-effect/glide.mp4" },
     ],
-  },
-  {
-    id: "cat",
-    name: "Kairo Cats",
-    tagline: "Four little companions. Pick the one you love.",
-    description:
-      "A pixel cat that lives on your desktop, with a real personality: Madhav makes you feel better, Chiku makes you laugh, Professor Whiskers makes you smile through sarcasm, and Mochi makes you want to give her endless pets. They walk on your windows, react to your battery and Wi-Fi, and greet you each morning.",
-    points: ["Four characters, four personalities", "Pet, drag and watch them react", "Never sees what you type"],
-    trigger: "always around (off until you turn it on)",
-    shot: "/shots/kairo-cat.webp",
   },
   {
     id: "emoji-picker",

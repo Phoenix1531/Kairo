@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { download, version } from "@/content/site";
-import { SectionLabel, CoffeeCard } from "@/components/ui";
+import { SectionLabel, CoffeeCard, StarCard } from "@/components/ui";
 import { CopyCommand } from "@/components/CopyCommand";
 import { Reveal } from "@/components/motion";
 import { CodeTitle } from "@/components/code";
 
 export const metadata: Metadata = {
   title: "Download",
-  description: "Download Kairo for Ubuntu 24.04 or newer with GNOME. A free, lightweight Linux desktop toolkit — 15 tools, 32 MB, runs locally.",
+  description: "Download Kairo for Ubuntu 24.04 or newer with GNOME. A free, lightweight Linux desktop toolkit, 15 tools, 32 MB, runs locally.",
   alternates: { canonical: "/download" },
 };
 
@@ -98,7 +98,7 @@ export default function Download() {
       </section>
 
       <div className="pb-24">
-        <CoffeeCard />
+        <div className="grid gap-5"><StarCard /><CoffeeCard /></div>
       </div>
     </div>
   );
