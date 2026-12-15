@@ -38,16 +38,29 @@ enum Request {
     Utility(UtilityId),
     /// Power Rename with these files, from the file manager.
     Rename(Vec<std::path::PathBuf>),
+    /// Just load, so the first shortcut after login opens instantly (kairod).
+    Background,
+}
+
+thread_local! {
+    static ALWAYS_READY: std::cell::RefCell<Option<gio::ApplicationHoldGuard>> = const { std::cell::RefCell::new(None) };
+}
+
+/// Keeps the process loaded with no windows open (`general.ui_always_ready`),
+/// or lets it exit after `ui_keep_warm_secs` again.
+pub fn set_always_ready(app: &adw::Application, on: bool) {
+    ALWAYS_READY.with_borrow_mut(|hold| *hold = on.then(|| app.hold()));
 }
 
 fn parse_args(args: &[String]) -> Result<Request, String> {
     match args {
         [] => Ok(Request::Hub),
+        [flag] if flag == "--background" => Ok(Request::Background),
         [flag, files @ ..] if flag == "--rename" => Ok(Request::Rename(files.iter().map(Into::into).collect())),
         [flag, id] if flag == "--utility" => {
             id.parse().map(Request::Utility).map_err(|e| format!("{e}"))
         }
-        _ => Err("usage: kairo-ui [--utility <id> | --rename <file>…]".to_owned()),
+        _ => Err("usage: kairo-ui [--utility <id> | --rename <file>… | --background]".to_owned()),
     }
 }
 
@@ -119,11 +132,12 @@ fn main() -> glib::ExitCode {
         .build();
     app.set_inactivity_timeout(u32::try_from(keep_warm_secs * 1000).unwrap_or(u32::MAX));
     // The Eclipse palette is dark-only.
-    app.connect_startup(|_| {
+    app.connect_startup(|app| {
         adw::StyleManager::default().set_color_scheme(adw::ColorScheme::ForceDark);
         // A config that doesn't parse mustn't reset the desktop's shortcuts.
         match Config::load() {
             Ok(config) => {
+                set_always_ready(app, config.general.ui_always_ready);
                 if let Err(e) = shortcuts::sync(&config) {
                     eprintln!("{e}");
                 }
@@ -142,6 +156,7 @@ fn main() -> glib::ExitCode {
             .collect();
         match parse_args(&args) {
             Ok(Request::Hub) => shell::present(app),
+            Ok(Request::Background) => {}
             Ok(Request::Utility(id)) => {
                 // Shortcuts and the daemon both land here; a utility switched
                 // off in the hub stays off.
@@ -184,6 +199,7 @@ mod tests {
         ));
         assert!(parse_args(&args(&["--utility", "nope"])).is_err());
         assert!(parse_args(&args(&["--bogus"])).is_err());
+        assert!(matches!(parse_args(&args(&["--background"])), Ok(Request::Background)));
         assert!(matches!(
             parse_args(&args(&["--rename", "a b.txt", "c"])),
             Ok(Request::Rename(files)) if files.len() == 2

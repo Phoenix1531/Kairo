@@ -322,26 +322,7 @@ button.shortcut-button:hover .shortcut-chip {
   margin-top: 24px;
 }
 
-/* The About hero: the banner, the mark and the promise. */
-.about-mark {
-  min-width: 92px;
-  min-height: 92px;
-  border-radius: 22px;
-  background-color: alpha(@mist, 0.06);
-  border: 1px solid alpha(@mist, 0.1);
-}
-
-.about-title {
-  font-size: 2.1em;
-  font-weight: 800;
-  letter-spacing: -0.4px;
-}
-
-.about-tagline {
-  font-size: 1em;
-  color: alpha(@mist, 0.78);
-}
-
+/* The version line under the hero's tagline on About. */
 .about-version {
   font-size: 0.85em;
   color: alpha(@mist, 0.45);
@@ -698,6 +679,19 @@ button.draw-close:hover {
 
 button.stat-card {
   padding: 12px 16px;
+}
+
+button.stat-card.stat-junk {
+  border: 1px solid alpha(#F5B85A, 0.45);
+  background-image: linear-gradient(135deg, alpha(#F5B85A, 0.10), transparent 70%);
+}
+
+button.stat-card.stat-junk .icon-tile {
+  background-color: alpha(#F5B85A, 0.16);
+}
+
+button.stat-card.stat-junk .stat-value {
+  color: #F5B85A;
 }
 
 .app-list > row {

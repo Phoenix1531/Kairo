@@ -390,24 +390,32 @@ impl Manager {
         let leftover_bytes: u64 = leftovers.iter().map(|l| l.bytes()).sum();
         let tools: u64 = scan.tools.iter().map(|t| t.bytes()).sum();
         let cards = [
-            (Filter::Apps, format_size(apps), format!("{} apps", scan.apps.len())),
+            (Filter::Apps, "kairo-app-manager", format_size(apps), format!("{} apps", scan.apps.len())),
             (
                 Filter::Leftovers,
+                "kairo-junk",
                 format_size(leftover_bytes),
                 format!("{} junk file{}", leftovers.len(), plural(leftovers.len())),
             ),
-            (Filter::Tools, format_size(tools), "Developer tools".to_owned()),
+            (Filter::Tools, "kairo-terminal", format_size(tools), "Developer tools".to_owned()),
         ];
-        for (filter, value, caption) in cards {
-            let content = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(2).build();
-            content.append(&widgets::label(&value, &["stat-value"]));
-            content.append(&widgets::label(&caption, &["card-body"]));
+        for (filter, icon, value, caption) in cards {
+            let text = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(2).valign(gtk::Align::Center).build();
+            text.append(&widgets::label(&value, &["stat-value"]));
+            text.append(&widgets::label(&caption, &["card-body"]));
+            let content = gtk::Box::builder().spacing(12).build();
+            content.append(&widgets::icon_tile(icon, false));
+            content.append(&text);
             let button = gtk::Button::builder()
                 .child(&content)
                 .css_classes(["kairo-card", "quick-action", "stat-card"])
                 .build();
             if filter == Filter::Leftovers {
                 button.set_tooltip_text(Some(JUNK_HINT));
+                // Junk is what people come here to clear: it stands out while there's any.
+                if !leftovers.is_empty() {
+                    button.add_css_class("stat-junk");
+                }
             }
             let weak = Rc::downgrade(self);
             button.connect_clicked(move |_| {

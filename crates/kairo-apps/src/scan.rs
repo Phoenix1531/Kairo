@@ -102,7 +102,18 @@ pub fn scan(env: &Env) -> Scan {
         .dpkg
         .join("status")
         .exists()
-        .then(|| std::thread::spawn(|| dpkg::simulate(&args(["autoremove", "--purge"]))));
+        .then(|| {
+            let dpkg = env.dpkg.clone();
+            std::thread::spawn(move || unused_packages(&dpkg))
+        });
+    // Home folders are most of what gets measured, and they're known up
+    // front: size them while the packages are worked out.
+    let folders = home_folders(env);
+    let early_paths: Vec<PathBuf> = folders.iter().map(|(p, _)| p.clone()).collect();
+    let early = std::thread::spawn(move || {
+        let usages = size::usages(&early_paths);
+        early_paths.into_iter().zip(usages).collect::<HashMap<_, _>>()
+    });
     let db = dpkg::Db::load(&env.dpkg);
     let snaps = snap::scan(&env.snap);
     let seeded = snap::seeded(&env.snap);
@@ -238,7 +249,7 @@ pub fn scan(env: &Env) -> Scan {
     // Home folders, to their app or as leftovers.
     let mut unrecognised = Vec::new();
     let mut matched_removed: HashMap<String, Vec<Location>> = HashMap::new();
-    for (path, kind) in home_folders(env) {
+    for (path, kind) in folders {
         if claimed.contains(&path) {
             continue;
         }
@@ -379,7 +390,7 @@ pub fn scan(env: &Env) -> Scan {
             package_bytes: 0,
         });
     }
-    measure(&mut scan);
+    measure(&mut scan, early.join().unwrap_or_default());
     // Empty toolchain folders aren't worth a row.
     scan.tools.retain(|t| t.bytes() >= MIN_UNRECOGNISED);
     scan.leftovers
@@ -388,8 +399,35 @@ pub fn scan(env: &Env) -> Scan {
     scan
 }
 
-/// Fills in every location's size, in parallel.
-fn measure(scan: &mut Scan) {
+/// What `apt-get -s autoremove --purge` would remove, from the cache while
+/// the installed packages and their auto-installed marks are unchanged.
+fn unused_packages(dpkg: &Path) -> std::io::Result<Vec<String>> {
+    let simulate = || dpkg::simulate(&args(["autoremove", "--purge"]));
+    // Only the real system's answer is worth keeping.
+    if dpkg != Path::new("/var/lib/dpkg") {
+        return simulate();
+    }
+    let modified = |path: &str| {
+        fs::metadata(path)
+            .and_then(|m| m.modified())
+            .ok()
+            .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+            .map_or(0, |d| d.as_nanos())
+    };
+    let stamp = format!("{} {}", modified("/var/lib/dpkg/status"), modified("/var/lib/apt/extended_states"));
+    let dir = crate::cache::dir();
+    if let Some(hit) = dir.as_deref().and_then(|d| crate::cache::load_autoremove(d, &stamp)) {
+        return Ok(hit);
+    }
+    let unused = simulate()?;
+    if let Some(dir) = dir {
+        let _ = crate::cache::save_autoremove(&dir, &stamp, &unused);
+    }
+    Ok(unused)
+}
+
+/// Fills in every location's size, in parallel, reusing `known` sizes.
+fn measure(scan: &mut Scan, known: HashMap<PathBuf, size::Usage>) {
     let mut locations: Vec<&mut Location> = Vec::new();
     for app in &mut scan.apps {
         locations.extend(app.locations.iter_mut());
@@ -400,8 +438,12 @@ fn measure(scan: &mut Scan) {
     for tool in &mut scan.tools {
         locations.extend(tool.locations.iter_mut());
     }
-    let paths: Vec<PathBuf> = locations.iter().map(|l| l.path.clone()).collect();
-    for (location, usage) in locations.into_iter().zip(size::usages(&paths)) {
+    let paths: Vec<PathBuf> =
+        locations.iter().map(|l| l.path.clone()).filter(|p| !known.contains_key(p)).collect();
+    let mut usages: HashMap<PathBuf, size::Usage> = paths.iter().cloned().zip(size::usages(&paths)).collect();
+    usages.extend(known);
+    for location in locations {
+        let usage = usages.get(&location.path).copied().unwrap_or_default();
         location.bytes = usage.bytes;
         location.modified = usage.modified;
         location.partial = usage.partial;

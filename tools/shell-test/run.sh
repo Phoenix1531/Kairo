@@ -39,6 +39,10 @@ if [ -z "${KAIRO_SHELL_TEST_INNER:-}" ]; then
         mkdir -p "$WORK/pictures"
         convert -size 640x400 gradient:'#5B9DF5'-'#F0506E' "$WORK/pictures/test.png" 2>/dev/null || true
     fi
+    # KAIRO_TEST_SEED: a folder copied into Kairo's data folder (sample notes).
+    [ -n "${KAIRO_TEST_SEED:-}" ] && mkdir -p "$WORK/data/kairo" && cp -r "$KAIRO_TEST_SEED"/. "$WORK/data/kairo/"
+    # KAIRO_TEST_CONFIG: extra config.toml lines, e.g. to turn a utility on.
+    [ -n "${KAIRO_TEST_CONFIG:-}" ] && printf '\n%b\n' "$KAIRO_TEST_CONFIG" >>"$WORK/config/kairo/config.toml"
     if [ "$SCENARIO" = notch ]; then
         printf '\n[utilities.notch]\nenabled = true\n' >>"$WORK/config/kairo/config.toml"
     fi
@@ -81,6 +85,11 @@ gsettings set org.gnome.shell disable-user-extensions false
 # No desktop icons: screenshots would show the user's ~/Desktop.
 gsettings set org.gnome.shell disabled-extensions "['ding@rastersoft.com']"
 gsettings set org.gnome.shell welcome-dialog-last-shown-version '999'
+# A plain black desktop: screenshots and videos for the website show Kairo,
+# not the distribution's wallpaper.
+gsettings set org.gnome.desktop.background picture-options 'none'
+gsettings set org.gnome.desktop.background color-shading-type 'solid'
+gsettings set org.gnome.desktop.background primary-color '#000000'
 gsettings set org.gnome.desktop.interface enable-animations true
 # Two monitors: Draw on Screen must put a canvas on each.
 gnome-shell --headless --virtual-monitor 1280x800 --virtual-monitor 1024x768 --wayland --no-x11 \
@@ -124,7 +133,7 @@ case "$SCENARIO" in
             python3 -u "$HERE/text-app.py" >"$WORK/app.log" 2>&1 &
         fi ;;
     # notch: another window to click, so focus really leaves the panel.
-    feedback | notch | cat) python3 -u "$HERE/text-app.py" >"$WORK/app.log" 2>&1 & ;;
+    feedback | notch | cat | cat-video) python3 -u "$HERE/text-app.py" >"$WORK/app.log" 2>&1 & ;;
     closing)
         python3 -u "$HERE/closing-app.py" >"$WORK/app.log" 2>&1 &
         python3 -u "$HERE/closing-app.py" notch >"$WORK/notch-app.log" 2>&1 & ;;

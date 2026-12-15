@@ -635,6 +635,18 @@ async fn main() -> anyhow::Result<()> {
         "kairod ready on {BUS_NAME}"
     );
 
+    // Always ready: load the UI shortly after login, so the first shortcut
+    // opens its tool instantly instead of waiting for GTK to start.
+    if config.read().await.general.ui_always_ready {
+        let ui = find_ui_binary();
+        tokio::spawn(async move {
+            tokio::time::sleep(std::time::Duration::from_secs(5)).await;
+            if let Err(e) = tokio::process::Command::new(&ui).arg("--background").spawn() {
+                warn!("could not preload {}: {e}", ui.display());
+            }
+        });
+    }
+
     // Screen Time: write long spans as they grow, notice suspends, and
     // drop history past its retention every few hours.
     let ticking = screen_time.clone();

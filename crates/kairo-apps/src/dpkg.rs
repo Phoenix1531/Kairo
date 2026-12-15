@@ -315,21 +315,41 @@ pub fn owners(admin_dir: &Path, wanted: &HashSet<PathBuf>) -> HashMap<PathBuf, S
     let Ok(dir) = fs::read_dir(admin_dir.join("info")) else {
         return found;
     };
-    for entry in dir.flatten() {
-        let file = entry.file_name();
-        let Some(stem) = file.to_str().and_then(|f| f.strip_suffix(".list")) else {
-            continue;
-        };
-        let package = stem.split(':').next().unwrap_or(stem);
-        let Ok(text) = fs::read_to_string(entry.path()) else {
-            continue;
-        };
-        for line in text.lines() {
-            let path = Path::new(line);
-            if wanted.contains(path) {
-                found.entry(path.to_owned()).or_insert_with(|| package.to_owned());
-            }
-        }
+    let lists: Vec<PathBuf> = dir
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| p.extension().is_some_and(|x| x == "list"))
+        .collect();
+    // A couple of thousand files: shared out across the CPU's cores.
+    let threads = std::thread::available_parallelism().map_or(2, |n| n.get());
+    let chunk = lists.len().div_ceil(threads).max(1);
+    let parts: Vec<Vec<(PathBuf, String)>> = std::thread::scope(|scope| {
+        let wanted = &wanted;
+        let handles: Vec<_> = lists
+            .chunks(chunk)
+            .map(|lists| {
+                scope.spawn(move || {
+                    let mut found = Vec::new();
+                    for list in lists {
+                        let stem = list.file_stem().and_then(|s| s.to_str()).unwrap_or_default();
+                        let package = stem.split(':').next().unwrap_or(stem);
+                        let Ok(text) = fs::read_to_string(list) else { continue };
+                        for line in text.lines() {
+                            let path = Path::new(line);
+                            if wanted.contains(path) {
+                                found.push((path.to_owned(), package.to_owned()));
+                            }
+                        }
+                    }
+                    found
+                })
+            })
+            .collect();
+        handles.into_iter().filter_map(|h| h.join().ok()).collect()
+    });
+    // In directory order, as before: the first package listing a path owns it.
+    for (path, package) in parts.into_iter().flatten() {
+        found.entry(path).or_insert(package);
     }
     found
 }

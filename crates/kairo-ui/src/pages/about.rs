@@ -12,63 +12,14 @@ use crate::widgets;
 pub fn page(shell: &Rc<Shell>) -> gtk::ScrolledWindow {
     let (scroller, body) = widgets::page_body(900);
 
-    body.append(&hero());
+    body.append(&super::home::hero(
+        "The Linux power toolkit. 16 small tools that wait quietly until you need them.",
+        Some(&format!("Version {}", env!("CARGO_PKG_VERSION"))),
+    ));
     body.append(&stories());
     body.append(&motto());
     body.append(&this_desktop(shell));
     scroller
-}
-
-/// The banner, the logo and the one-line promise.
-fn hero() -> gtk::Overlay {
-    let picture = gtk::Picture::builder()
-        .content_fit(gtk::ContentFit::Cover)
-        .can_shrink(true)
-        .height_request(132)
-        .build();
-    picture.set_resource(Some("/dev/kairo/Kairo/banner.svg"));
-
-    let titles = gtk::Box::builder()
-        .orientation(gtk::Orientation::Vertical)
-        .spacing(3)
-        .valign(gtk::Align::Center)
-        .build();
-    titles.append(&widgets::label("Kairo", &["about-title"]));
-    let tagline = widgets::label(
-        "The Linux power toolkit — 16 small tools that wait quietly until you need them.",
-        &["about-tagline"],
-    );
-    tagline.set_wrap(true);
-    tagline.set_max_width_chars(44);
-    titles.append(&tagline);
-    titles.append(
-        &widgets::label(
-            &format!("Version {}", env!("CARGO_PKG_VERSION")),
-            &["about-version"],
-        ),
-    );
-
-    // The mark sits on a soft tile: the banner's own art is dark on the
-    // left, and a pale bird would vanish into it.
-    let tile = gtk::Box::builder().css_classes(["about-mark"]).valign(gtk::Align::Center).build();
-    tile.append(&widgets::icon(kairo_core::APP_ID, 72));
-
-    let content = gtk::Box::builder()
-        .spacing(18)
-        .margin_start(24)
-        .valign(gtk::Align::Center)
-        .halign(gtk::Align::Start)
-        .build();
-    content.append(&tile);
-    content.append(&titles);
-
-    let hero = gtk::Overlay::builder()
-        .child(&picture)
-        .overflow(gtk::Overflow::Hidden)
-        .css_classes(["hero"])
-        .build();
-    hero.add_overlay(&content);
-    hero
 }
 
 /// Two cards side by side: the name, and the logo. They're the same height,

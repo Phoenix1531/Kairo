@@ -96,6 +96,29 @@ fn performance_group(shell: &Rc<Shell>) -> adw::PreferencesGroup {
             app.set_inactivity_timeout(u32::try_from(secs * 1000).unwrap_or(u32::MAX));
         }
     });
+    keep_warm.set_sensitive(!shell.config.borrow().general.ui_always_ready);
+
+    let always = adw::SwitchRow::builder()
+        .title("Always ready")
+        .subtitle("Text Extractor, Voice Typing, Clipboard and the rest open instantly. Uses a few MB of memory while idle, no CPU")
+        .active(shell.config.borrow().general.ui_always_ready)
+        .build();
+    always.add_prefix(&widgets::icon("kairo-speed", 22));
+    let weak = shell.weak();
+    always.connect_active_notify(glib::clone!(
+        #[weak]
+        keep_warm,
+        move |row| {
+            let Some(shell) = weak.upgrade() else { return };
+            shell.config.borrow_mut().general.ui_always_ready = row.is_active();
+            shell.save();
+            keep_warm.set_sensitive(!row.is_active());
+            if let Some(app) = shell.window.application().and_downcast::<adw::Application>() {
+                crate::set_always_ready(&app, row.is_active());
+            }
+        }
+    ));
+    group.add(&always);
     group.add(&keep_warm);
     group
 }

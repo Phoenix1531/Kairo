@@ -26,10 +26,10 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 const SnippetHook = Cogl.SnippetHook ?? Shell.SnippetHook;
 const EFFECT_NAME = 'kairo-closing-effect';
 
-// The Notch's panel is part of the top bar, not an app window: it closes as
-// it always has. The rest of Kairo's windows get the effect.
-const isNotchPanel = window =>
-    window.get_gtk_application_id() === 'dev.kairo.Kairo' && window.get_title() === 'Kairo Notch';
+// Kairo's own utilities (pickers, overlays, the Notch) close instantly, as
+// tools should; only the hub, Kairo's app window, gets the effect.
+const isKairoUtility = window =>
+    window.get_gtk_application_id() === 'dev.kairo.Kairo' && window.get_title() !== 'Kairo';
 
 // Shared by every effect. The window arrives premultiplied in cogl_sampler0,
 // and every effect works premultiplied too: fading is a multiply. Effects
@@ -235,7 +235,7 @@ export class ClosingEffect {
             St.Settings.get().enable_animations &&
             actor instanceof Meta.WindowActor &&
             actor.meta_window?.get_window_type() === Meta.WindowType.NORMAL &&
-            !isNotchPanel(actor.meta_window) &&
+            !isKairoUtility(actor.meta_window) &&
             // A close, not a map, minimize or resize, which ask the same
             // question with the same types. Nothing on the actor or window
             // tells them apart yet (is_destroyed() is still false), so ask

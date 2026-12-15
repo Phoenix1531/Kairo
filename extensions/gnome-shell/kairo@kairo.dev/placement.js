@@ -37,6 +37,8 @@ export class Placement {
                 window.disconnect(shownId);
                 if (window.get_gtk_application_id() !== APP_ID)
                     return;
+                this._refreshDock();
+                window.connect('unmanaged', () => this._refreshDock());
                 if (CENTERED.has(window.get_title()))
                     this._center(window);
                 if (window.get_title() === UNDER_NOTCH)
@@ -52,6 +54,19 @@ export class Placement {
         global.display.disconnect(this._createdId);
         if (this._restackedId)
             global.display.disconnect(this._restackedId);
+    }
+
+    // Kairo's real state doesn't change when the hub opens beside the panel
+    // (it was already running), so the dock and Alt+Tab would keep hiding it
+    // until something else made them ask get_running again.
+    _refreshDock() {
+        const appSystem = Shell.AppSystem.get_default();
+        const app = appSystem.lookup_app(`${APP_ID}.desktop`);
+        if (app)
+            GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
+                appSystem.emit('app-state-changed', app);
+                return GLib.SOURCE_REMOVE;
+            });
     }
 
     _underNotch(window) {

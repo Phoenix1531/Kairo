@@ -33,23 +33,24 @@ pub enum UtilityId {
 }
 
 impl UtilityId {
+    /// In order of importance: the hub lists them this way, everyday tools first.
     pub const ALL: [UtilityId; 16] = [
+        UtilityId::VoiceTyping,
+        UtilityId::TextExtractor,
+        UtilityId::Clipboard,
+        UtilityId::QuickLauncher,
+        UtilityId::Notch,
+        UtilityId::AppManager,
         UtilityId::ColorPicker,
         UtilityId::EmojiPicker,
-        UtilityId::Clipboard,
-        UtilityId::TextExtractor,
-        UtilityId::PasteFeedback,
         UtilityId::Draw,
-        UtilityId::AppManager,
         UtilityId::ScreenTime,
-        UtilityId::IdleScreen,
-        UtilityId::QuickLauncher,
         UtilityId::PowerRename,
-        UtilityId::Notch,
-        UtilityId::VoiceTyping,
+        UtilityId::Cat,
         UtilityId::VolumeBooster,
         UtilityId::ClosingEffect,
-        UtilityId::Cat,
+        UtilityId::IdleScreen,
+        UtilityId::PasteFeedback,
     ];
 
     pub fn as_str(self) -> &'static str {

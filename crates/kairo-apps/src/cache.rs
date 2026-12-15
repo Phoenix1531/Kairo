@@ -32,6 +32,25 @@ pub fn save_ignored(dir: &Path, ignored: &BTreeSet<String>) -> std::io::Result<(
     write_atomic(&dir.join("app-ignored.json"), &serde_json::to_vec_pretty(ignored)?)
 }
 
+/// `apt-get -s autoremove`'s answer, kept with the package state it was
+/// worked out from: apt takes seconds to reach it, and it only changes when
+/// packages do.
+#[derive(serde::Serialize, serde::Deserialize)]
+struct Autoremove {
+    stamp: String,
+    packages: Vec<String>,
+}
+
+pub fn load_autoremove(dir: &Path, stamp: &str) -> Option<Vec<String>> {
+    let saved: Autoremove = serde_json::from_slice(&fs::read(dir.join("apt-autoremove.json")).ok()?).ok()?;
+    (saved.stamp == stamp).then_some(saved.packages)
+}
+
+pub fn save_autoremove(dir: &Path, stamp: &str, packages: &[String]) -> std::io::Result<()> {
+    let saved = Autoremove { stamp: stamp.to_owned(), packages: packages.to_vec() };
+    write_atomic(&dir.join("apt-autoremove.json"), &serde_json::to_vec(&saved)?)
+}
+
 fn write_atomic(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent)?;
@@ -55,5 +74,9 @@ mod tests {
         let ignored: BTreeSet<String> = ["path:/home/x/.config/foo".to_owned()].into();
         save_ignored(dir.path(), &ignored).unwrap();
         assert_eq!(load_ignored(dir.path()), ignored);
+        let unused = vec!["libfoo1".to_owned()];
+        save_autoremove(dir.path(), "a", &unused).unwrap();
+        assert_eq!(load_autoremove(dir.path(), "a"), Some(unused));
+        assert_eq!(load_autoremove(dir.path(), "b"), None);
     }
 }

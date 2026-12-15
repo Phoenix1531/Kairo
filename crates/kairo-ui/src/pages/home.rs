@@ -12,7 +12,7 @@ use crate::widgets;
 
 pub fn page(shell: &Rc<Shell>) -> gtk::ScrolledWindow {
     let (scroller, body) = widgets::page_body(1120);
-    body.append(&hero());
+    body.append(&hero("The Linux power toolkit. A lightweight companion that helps you do more.", None));
 
     body.append(&widgets::label("Quick Actions", &["page-heading"]));
     body.append(&quick_actions(shell));
@@ -41,7 +41,8 @@ fn utilities_heading() -> gtk::Box {
     row
 }
 
-fn hero() -> gtk::Overlay {
+/// The banner with the logo and title; About shares it, adding the version.
+pub(crate) fn hero(tagline: &str, footnote: Option<&str>) -> gtk::Overlay {
     let picture = gtk::Picture::builder()
         .content_fit(gtk::ContentFit::Cover)
         .can_shrink(true)
@@ -56,13 +57,13 @@ fn hero() -> gtk::Overlay {
         .build();
     titles.append(&widgets::label("Kairo", &["hero-title"]));
     // Wraps short of the banner's art, which fills the right half.
-    let tagline = widgets::label(
-        "The Linux power toolkit. A lightweight companion that helps you do more.",
-        &["hero-tagline"],
-    );
+    let tagline = widgets::label(tagline, &["hero-tagline"]);
     tagline.set_wrap(true);
     tagline.set_max_width_chars(36);
     titles.append(&tagline);
+    if let Some(footnote) = footnote {
+        titles.append(&widgets::label(footnote, &["about-version"]));
+    }
 
     let content = gtk::Box::builder()
         .spacing(18)

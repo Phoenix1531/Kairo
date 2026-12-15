@@ -437,6 +437,10 @@ pub struct General {
     /// How long the UI process stays alive after its last window closes, so the
     /// next trigger opens instantly.
     pub ui_keep_warm_secs: u64,
+    /// Keeps the UI process loaded all the time (and starts it at login),
+    /// so shortcuts open their tool instantly instead of starting GTK first.
+    /// Idle, it costs a few MB and no CPU. `ui_keep_warm_secs` applies when off.
+    pub ui_always_ready: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -485,6 +489,7 @@ impl Default for General {
     fn default() -> Self {
         Self {
             ui_keep_warm_secs: 600,
+            ui_always_ready: true,
         }
     }
 }
@@ -835,12 +840,12 @@ mod tests {
         assert_eq!(
             on,
             [
+                UtilityId::TextExtractor,
+                UtilityId::QuickLauncher,
+                UtilityId::AppManager,
                 UtilityId::ColorPicker,
                 UtilityId::EmojiPicker,
-                UtilityId::TextExtractor,
                 UtilityId::Draw,
-                UtilityId::AppManager,
-                UtilityId::QuickLauncher,
                 UtilityId::PowerRename,
                 UtilityId::VolumeBooster,
             ]
