@@ -1,6 +1,6 @@
 // Everything that changes per release or per account, in one place.
 
-export const version = "0.1.2";
+export const version = "0.1.3";
 
 /** The live site, used for canonical URLs and Open Graph tags. */
 export const siteUrl = "https://kairo-website.arjun15310.workers.dev";
@@ -11,7 +11,7 @@ export const download: { kind: "deb" | "store"; url: string; label: string; size
   // The APT repo's pool keeps the last 3 versions, so this stays valid.
   url: `https://apt.getkairo.tech/pool/main/k/kairo/kairo_${version}_amd64.deb`,
   label: "download .deb",
-  size: "32 MB",
+  size: "34 MB",
   file: `kairo_${version}_amd64.deb`,
 };
 

@@ -6,6 +6,7 @@ import { Reveal, ShortcutTicker, Marquee, Counter } from "@/components/motion";
 import { CodeBackground, CodeTitle, Terminal } from "@/components/code";
 import { MemoryGauge } from "@/components/MemoryGauge";
 import { Shot } from "@/components/Shot";
+import { UtilityMedia, Gallery } from "@/components/UtilityMedia";
 import { Logo3D } from "@/components/Logo3D";
 import { Faq } from "@/components/Faq";
 
@@ -86,9 +87,10 @@ export default function Home() {
                     {u.keys ? <Keys keys={u.keys} /> : <span className="font-mono text-xs text-muted">{u.trigger}</span>}
                   </div>
                 </div>
-                {u.shot && <div className={i % 2 ? "md:order-1" : ""}>
-                  <Shot src={u.shot} alt={`${u.name} in Kairo`} video={u.effects?.[0].video} />
+                {(u.shot || u.slides) && <div className={u.slides ? "md:col-span-2" : i % 2 ? "md:order-1" : ""}>
+                  <UtilityMedia u={u} />
                 </div>}
+                <Gallery u={u} />
               </article>
             </Reveal>
           ))}

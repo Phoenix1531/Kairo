@@ -4,6 +4,7 @@ import { Keys, CoffeeCard, PrimaryButton } from "@/components/ui";
 import { LoopVideo, Reveal } from "@/components/motion";
 import { CodeBackground, CodeTitle } from "@/components/code";
 import { Shot } from "@/components/Shot";
+import { UtilityMedia, Gallery } from "@/components/UtilityMedia";
 
 export const metadata: Metadata = {
   title: "Features",
@@ -78,9 +79,10 @@ export default function Features() {
                 <Reveal className={flip ? "lg:order-2" : ""}>
                   <ToolCopy u={u} n={n} flagshipTier />
                 </Reveal>
-                {u.shot && <Reveal delay={0.1} className={flip ? "lg:order-1" : ""}>
-                  <Shot src={u.shot} alt={`${u.name} in Kairo`} video={u.effects?.[0].video} />
+                {(u.shot || u.slides) && <Reveal delay={0.1} className={u.slides ? "lg:col-span-2" : flip ? "lg:order-1" : ""}>
+                  <UtilityMedia u={u} />
                 </Reveal>}
+                <Gallery u={u} />
               </article>
             );
           })}

@@ -24,6 +24,10 @@ export type Utility = {
   /** Looping clips of each variant (an .mp4 with its poster beside it as
    *  .webp); the first stands in for the screenshot on the features page. */
   effects?: { name: string; video: string }[];
+  /** Screenshots of each section, shown as a slideshow instead of `shot`. */
+  slides?: { name: string; caption: string; src: string }[];
+  /** Small cards under the feature: a picture, a name and a line each. */
+  gallery?: { name: string; title: string; img: string; line: string }[];
 };
 
 export const utilities: Utility[] = [
@@ -37,6 +41,14 @@ export const utilities: Utility[] = [
     trigger: "click the clock",
     flagship: true,
     shot: "/shots/notch.webp",
+    slides: [
+      { name: "Notes", caption: "Notes and checklists, a click away, saved as you type.", src: "/shots/notch/notes.webp" },
+      { name: "Focus", caption: "A Pomodoro timer that counts down right in the top bar.", src: "/shots/notch/pomodoro.webp" },
+      { name: "Music", caption: "Control whatever is playing, or play your own music folder.", src: "/shots/notch/music.webp" },
+      { name: "System", caption: "CPU, memory, network, battery and the busiest apps, live.", src: "/shots/notch/system.webp" },
+      { name: "Speed Test", caption: "Check your internet speed without opening a browser.", src: "/shots/notch/speed.webp" },
+      { name: "File Kit", caption: "Convert, compress and combine images and PDFs by dropping them in.", src: "/shots/notch/convert.webp" },
+    ],
   },
   {
     id: "app-manager",
@@ -69,6 +81,13 @@ export const utilities: Utility[] = [
     points: ["Four characters, four personalities", "Pet, drag and watch them react", "Never sees what you type"],
     trigger: "always around (off until you turn it on)",
     flagship: true,
+    shot: "/shots/kairo-cat.webp",
+    effects: [{ name: "Chiku", video: "/shots/kairo-cat.mp4" }],
+    gallery: [
+      { name: "Madhav", title: "The wise one", img: "/shots/cats/madhav.png", line: "Calm, gentle and a little philosophical. Meditates, plays his flute and reminds you to take a break." },
+      { name: "Professor Whiskers", title: "The lazy intellectual", img: "/shots/cats/professor.png", line: "Would rather be asleep. Reads upside down, judges your CPU usage and dozes off mid-sentence." },
+      { name: "Mochi", title: "The drama queen", img: "/shots/cats/mochi.png", line: "Wants all your attention. Begs for pets, flops when ignored, and loves you more every day." },
+    ],
   },
   {
     id: "quick-launcher",
