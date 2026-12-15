@@ -117,6 +117,23 @@ tested on **Ubuntu 24.04 with GNOME 46**; other desktops are on the roadmap.
 Configuration lives in `~/.config/kairo/config.toml`; history, notes and models
 in `~/.local/share/kairo/`.
 
+## Releasing
+
+The version lives in exactly one place: `[workspace.package] version` in
+`Cargo.toml`. Everything else reads it from there.
+
+1. Bump `version` in `Cargo.toml`.
+2. Tag the commit (`git tag v0.1.3`) and push the tag.
+
+Pushing the tag runs `.github/workflows/release.yml`, which builds the `.deb`,
+publishes it to the APT repository at apt.getkairo.tech and attaches it to a
+GitHub Release. The workflow refuses a tag that doesn't match `Cargo.toml`, so
+a mistyped tag fails immediately rather than shipping a mismatched build.
+
+The website takes its version from `Cargo.toml` too: `tools/gen_version.mjs`
+writes `website/content/version.ts` before every build, and the file is
+gitignored. There is no second copy to forget.
+
 ## Privacy
 
 - OCR, voice typing, clipboard history, notes and every other feature run

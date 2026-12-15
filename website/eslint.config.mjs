@@ -18,6 +18,8 @@ const eslintConfig = [
       "out/**",
       "build/**",
       "next-env.d.ts",
+      // Generated from Cargo.toml by tools/gen_version.mjs.
+      "content/version.ts",
     ],
   },
 ];

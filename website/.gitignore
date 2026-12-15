@@ -43,3 +43,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# generated from Cargo.toml by tools/gen_version.mjs
+/content/version.ts

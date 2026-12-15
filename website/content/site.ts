@@ -1,6 +1,9 @@
 // Everything that changes per release or per account, in one place.
 
-export const version = "0.1.3";
+import { version } from "./version";
+
+// Re-exported so pages can import everything about the site from one place.
+export { version };
 
 /** The live site, used for canonical URLs and Open Graph tags. */
 export const siteUrl = "https://kairo-website.arjun15310.workers.dev";

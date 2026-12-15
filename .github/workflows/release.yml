@@ -20,13 +20,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Check the tag matches Cargo.toml and the website
+      - name: Check the tag matches Cargo.toml
         run: |
           v=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"/\1/p' Cargo.toml)
           [ "v$v" = "$GITHUB_REF_NAME" ] || { echo "tag $GITHUB_REF_NAME but Cargo.toml says $v"; exit 1; }
-          # The website's download link is built from this version.
-          grep -q "export const version = \"$v\";" website/content/site.ts \
-            || { echo "website/content/site.ts version isn't $v"; exit 1; }
+          # The website takes its version from Cargo.toml too (tools/gen_version.mjs),
+          # so there is no second copy to forget and nothing to check here.
 
       - name: Install build dependencies
         run: sudo apt-get update && sudo apt-get install -y libgtk-4-dev libadwaita-1-dev dpkg-dev apt-utils
