@@ -74,13 +74,41 @@ export default function Features() {
           {flagship.map((u, i) => {
             const n = i + 1;
             const flip = n % 2 === 0;
+            if (u.slides) {
+              // The Notch's panel is wide and its six tools are the point:
+              // the picture goes beside the copy, not under it.
+              return (
+                <article key={u.id} id={u.id} className="scroll-mt-32">
+                  <Reveal>
+                    <ToolCopy u={u} n={n} flagshipTier />
+                  </Reveal>
+                  <div className="mt-10 grid gap-10 lg:grid-cols-[1.15fr_1fr] lg:items-start">
+                    <Reveal delay={0.1}>
+                      <UtilityMedia u={u} />
+                    </Reveal>
+                    <Reveal delay={0.15}>
+                      <p className="font-mono text-xs uppercase tracking-[0.2em] text-faint">inside the notch</p>
+                      <ul className="mt-5 divide-y divide-line border-y border-line">
+                        {u.slides.map((s) => (
+                          <li key={s.name} className="py-3.5">
+                            <p className="font-mono text-sm font-semibold">{s.name}</p>
+                            <p className="mt-1 text-sm leading-relaxed text-soft">{s.caption}</p>
+                          </li>
+                        ))}
+                      </ul>
+                    </Reveal>
+                  </div>
+                  <Gallery u={u} />
+                </article>
+              );
+            }
             return (
               <article key={u.id} id={u.id} className="grid scroll-mt-32 items-center gap-8 lg:grid-cols-2 lg:gap-14">
                 <Reveal className={flip ? "lg:order-2" : ""}>
                   <ToolCopy u={u} n={n} flagshipTier />
                 </Reveal>
-                {(u.shot || u.slides) && <Reveal delay={0.1} className={u.slides ? "lg:col-span-2" : flip ? "lg:order-1" : ""}>
-                  <UtilityMedia u={u} />
+                {u.shot && <Reveal delay={0.1} className={flip ? "lg:order-1" : ""}>
+                  <Shot src={u.shot} alt={`${u.name} in Kairo`} video={u.effects?.[0].video} />
                 </Reveal>}
                 <Gallery u={u} />
               </article>

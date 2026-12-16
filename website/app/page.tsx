@@ -67,33 +67,66 @@ export default function Home() {
       {/* The toolkit, one unified section, flagships first */}
       <Block n="01" label="the toolkit" title="everything you need. already in kairo." sub="from everyday productivity to powerful desktop utilities, together in one place.">
         <div className="mt-14 space-y-20">
-          {flagship.map((u, i) => (
-            <Reveal key={u.id}>
-              <article className="grid items-center gap-8 md:grid-cols-2">
-                <div className={i % 2 ? "md:order-2" : ""}>
-                  <p className="font-mono text-xs text-iris">
-                    <span className="text-teal">{String(i + 1).padStart(2, "0")}</span> / flagship
-                  </p>
-                  <CodeTitle as="h3" text={u.name.toLowerCase()} sub={u.tagline} className="mt-2 text-2xl sm:text-3xl" />
-                  <p className="mt-4 leading-relaxed text-soft">{u.description}</p>
-                  <ul className="mt-5 space-y-1.5 font-mono text-[13px] text-soft">
-                    {u.points.map((p) => (
-                      <li key={p}>
-                        <span className="text-teal">→</span> {p}
-                      </li>
-                    ))}
-                  </ul>
-                  <div className="mt-6">
-                    {u.keys ? <Keys keys={u.keys} /> : <span className="font-mono text-xs text-muted">{u.trigger}</span>}
+          {flagship.map((u, i) =>
+            u.slides ? (
+              // The Notch gets the full width: its six tools are the point,
+              // and the panel is wide, so it does not belong in a column.
+              <Reveal key={u.id}>
+                <article>
+                  <div className="max-w-2xl">
+                    <p className="font-mono text-xs text-iris">
+                      <span className="text-teal">01</span> / flagship
+                    </p>
+                    <CodeTitle as="h3" text={u.name.toLowerCase()} sub={u.tagline} className="mt-2 text-3xl sm:text-4xl" />
+                    <p className="mt-4 leading-relaxed text-soft">{u.description}</p>
                   </div>
-                </div>
-                {(u.shot || u.slides) && <div className={u.slides ? "md:col-span-2" : i % 2 ? "md:order-1" : ""}>
-                  <UtilityMedia u={u} />
-                </div>}
-                <Gallery u={u} />
-              </article>
-            </Reveal>
-          ))}
+                  <div className="mt-10 grid gap-10 lg:grid-cols-[1.15fr_1fr] lg:items-start">
+                    <UtilityMedia u={u} />
+                    <div>
+                      <p className="font-mono text-xs uppercase tracking-[0.2em] text-faint">inside the notch</p>
+                      <ul className="mt-5 divide-y divide-line border-y border-line">
+                        {u.slides.map((s) => (
+                          <li key={s.name} className="py-3.5">
+                            <p className="font-mono text-sm font-semibold">{s.name}</p>
+                            <p className="mt-1 text-sm leading-relaxed text-soft">{s.caption}</p>
+                          </li>
+                        ))}
+                      </ul>
+                      <div className="mt-6">
+                        <span className="font-mono text-xs text-muted">{u.trigger}</span>
+                      </div>
+                    </div>
+                  </div>
+                </article>
+              </Reveal>
+            ) : (
+              <Reveal key={u.id}>
+                <article className="grid items-center gap-8 md:grid-cols-2">
+                  <div className={i % 2 ? "md:order-2" : ""}>
+                    <p className="font-mono text-xs text-iris">
+                      <span className="text-teal">{String(i + 1).padStart(2, "0")}</span> / flagship
+                    </p>
+                    <CodeTitle as="h3" text={u.name.toLowerCase()} sub={u.tagline} className="mt-2 text-2xl sm:text-3xl" />
+                    <p className="mt-4 leading-relaxed text-soft">{u.description}</p>
+                    <ul className="mt-5 space-y-1.5 font-mono text-[13px] text-soft">
+                      {u.points.map((p) => (
+                        <li key={p}>
+                          <span className="text-teal">→</span> {p}
+                        </li>
+                      ))}
+                    </ul>
+                    <div className="mt-6">
+                      {u.keys ? <Keys keys={u.keys} /> : <span className="font-mono text-xs text-muted">{u.trigger}</span>}
+                    </div>
+                  </div>
+                  {(u.shot || u.slides) && <div className={u.slides ? "md:col-span-2" : i % 2 ? "md:order-1" : ""}>
+                    <UtilityMedia u={u} />
+                  </div>}
+                  <Gallery u={u} />
+                </article>
+              </Reveal>
+            ),
+          )}
         </div>
       </Block>
 
