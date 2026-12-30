@@ -67,7 +67,7 @@ export const utilities: Utility[] = [
     tagline: "Speak naturally. Type everywhere.",
     description:
       "Turn your speech into text directly inside your applications using local speech recognition. No cloud transcription required. Just activate it with a shortcut, speak naturally, and let Kairo handle the typing.",
-    points: ["Runs offline (Moonshine), nothing uploaded", "Filters background noise", "One-time model download, 32 or 67 MB", "Types into any app"],
+    points: ["Runs offline, nothing uploaded", "Filters background noise", "Your choice of model, with over 70 languages in TinyASR", "Types into any app"],
     keys: ["Super", "Space"],
     flagship: true,
     shot: "/shots/voice-typing.webp",

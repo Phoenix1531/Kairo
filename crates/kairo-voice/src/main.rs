@@ -2,7 +2,9 @@
 //! pause), then prints what was said. Run by Voice Typing, once per
 //! dictation.
 //!
-//! Usage: `kairo-voice --model DIR [--no-denoise] [--silence-ms N] [--file F.wav]`
+//! Usage: `kairo-voice --model DIR [--language CODE] [--no-denoise] [--silence-ms N] [--file F.wav]`
+//!
+//! With `--language`, DIR holds TinyASR; without, Moonshine.
 //!
 //! Writes one line per event to stdout:
 //! - `level 0.42`: loudness for the meter, about 20 times a second;
@@ -20,8 +22,10 @@ use std::process::{Child, Command, ExitCode, Stdio};
 use std::sync::mpsc;
 
 use kairo_voice::audio::{self, Cleaner, RATE_IN};
-use kairo_voice::moonshine::Model;
+use kairo_voice::{Error, moonshine, tinyasr};
 use kairo_voice::vad::Endpoint;
+
+type Transcribe = Box<dyn FnOnce(&[f32]) -> Result<String, Error> + Send>;
 
 enum Event {
     Audio(Vec<f32>),
@@ -40,10 +44,11 @@ const TAIL_FRAMES: usize = 40;
 
 fn main() -> ExitCode {
     let mut args = std::env::args().skip(1);
-    let (mut model, mut denoise, mut silence_ms, mut file) = (None, true, 2_000u32, None);
+    let (mut model, mut language, mut denoise, mut silence_ms, mut file) = (None, None, true, 2_000u32, None);
     while let Some(arg) = args.next() {
         match arg.as_str() {
             "--model" => model = args.next().map(PathBuf::from),
+            "--language" => language = args.next(),
             "--no-denoise" => denoise = false,
             "--silence-ms" => silence_ms = args.next().and_then(|v| v.parse().ok()).unwrap_or(silence_ms),
             "--file" => file = args.next().map(PathBuf::from),
@@ -53,7 +58,18 @@ fn main() -> ExitCode {
     let Some(model) = model else { return fail("--model DIR is required") };
 
     // The model loads while you speak, so nothing said early is lost.
-    let loader = std::thread::spawn(move || Model::load(&model));
+    let loader = std::thread::spawn(move || -> Result<Transcribe, Error> {
+        Ok(match language {
+            Some(language) => {
+                let model = tinyasr::Model::load(&model, &language)?;
+                Box::new(move |audio| Ok(model.transcribe(audio)))
+            }
+            None => {
+                let mut model = moonshine::Model::load(&model)?;
+                Box::new(move |audio| model.transcribe(audio))
+            }
+        })
+    });
     let (tx, rx) = mpsc::channel();
     let mut recorder: Option<Child> = None;
     match file {
@@ -128,12 +144,12 @@ fn main() -> ExitCode {
     // Frames are 10 ms: 160 samples at 16 kHz.
     let start = first.saturating_sub(LEAD_FRAMES) * 160;
     let end = ((last + 1 + TAIL_FRAMES) * 160).min(cleaner.out.len());
-    let mut model = match loader.join() {
-        Ok(Ok(model)) => model,
+    let transcribe = match loader.join() {
+        Ok(Ok(transcribe)) => transcribe,
         Ok(Err(e)) => return fail(&e.to_string()),
         Err(_) => return fail("the voice model failed to load"),
     };
-    match model.transcribe(&cleaner.out[start.min(end)..end]) {
+    match transcribe(&cleaner.out[start.min(end)..end]) {
         Ok(text) => {
             println!("text {}", text.replace(['\n', '\r'], " "));
             ExitCode::SUCCESS

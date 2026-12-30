@@ -123,20 +123,23 @@ pub fn present(app: &adw::Application) {
         glib::Propagation::Proceed
     });
 
-    if size.installed() {
+    if size.installed(&config.language) {
         if let Some(dir) = size.dir() {
-            popup.start(dir, &config);
+            popup.start(size, dir, &config);
         }
     } else {
-        popup.no_model(size);
+        popup.no_model(size.download_size(&config.language));
     }
     window.present();
 }
 
 impl Popup {
-    fn start(self: &Rc<Self>, model: std::path::PathBuf, config: &kairo_config::VoiceTypingConfig) {
+    fn start(self: &Rc<Self>, size: Size, model: std::path::PathBuf, config: &kairo_config::VoiceTypingConfig) {
         let mut argv: Vec<OsString> =
             vec![crate::text_extractor::worker_binary("kairo-voice").into(), "--model".into(), model.into()];
+        if size == Size::TinyAsr {
+            argv.extend(["--language".into(), config.language.clone().into()]);
+        }
         if !config.noise_suppression {
             argv.push("--no-denoise".into());
         }
@@ -229,9 +232,9 @@ impl Popup {
     }
 
     /// Without a model there's nothing to listen with: point to the hub.
-    fn no_model(&self, size: Size) {
+    fn no_model(&self, bytes: u64) {
         self.finished.set(true);
-        self.status.set_label(&format!("Download a voice model first ({} MB)", (size.download_size() + 500_000) / 1_000_000));
+        self.status.set_label(&format!("Download a voice model first ({} MB)", (bytes + 500_000) / 1_000_000));
         self.meter.set_visible(false);
         self.action.set_label("Get a model");
         let window = self.window.clone();

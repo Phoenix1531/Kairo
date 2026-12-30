@@ -33,7 +33,7 @@ pub struct Model {
 
 impl Model {
     pub fn load(dir: &Path) -> Result<Self, Error> {
-        let files = crate::models::FILES.map(|f| dir.join(f.name));
+        let files = ["encoder.onnx", "decoder.onnx", "tokenizer.json"].map(|name| dir.join(name));
         for path in &files {
             if !path.exists() {
                 return Err(Error::MissingModel(path.clone()));

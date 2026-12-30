@@ -72,7 +72,8 @@ MIT License.
 
 Voice Typing models, downloaded on request into ~/.local/share/kairo/models:
 Moonshine Tiny and Base by Useful Sensors, MIT License,
-https://huggingface.co/onnx-community. Noise suppression: nnnoiseless, a
+https://huggingface.co/onnx-community; TinyASR by Telegram, Apache License 2.0,
+https://huggingface.co/TelegramMessenger/TinyASR. Noise suppression: nnnoiseless, a
 port of Xiph's RNNoise, BSD 3-Clause License.
 COPYRIGHT
 

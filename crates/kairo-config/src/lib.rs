@@ -164,8 +164,10 @@ impl Default for ClosingEffectConfig {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct VoiceTypingConfig {
-    /// The Moonshine model: `tiny` or `base`.
+    /// Moonshine's `tiny` or `base`, or `tinyasr`.
     pub model: String,
+    /// What you speak to `tinyasr`: a code from kairo-voice's languages.
+    pub language: String,
     /// Softens background noise before the model hears it.
     pub noise_suppression: bool,
     /// Stops listening after a pause, instead of waiting for the shortcut.
@@ -176,7 +178,7 @@ pub struct VoiceTypingConfig {
 
 impl Default for VoiceTypingConfig {
     fn default() -> Self {
-        Self { model: "base".into(), noise_suppression: true, auto_stop: true, paste: true }
+        Self { model: "base".into(), language: "en".into(), noise_suppression: true, auto_stop: true, paste: true }
     }
 }
 

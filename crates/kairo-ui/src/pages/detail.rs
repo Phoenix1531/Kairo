@@ -1,12 +1,14 @@
 //! Per-utility page: everything about one utility on a single scrolling
 //! page (on/off, options, shortcut, what this desktop supports).
 
+use std::cell::Cell;
 use std::rc::{Rc, Weak};
 
 use adw::prelude::*;
 use gtk::glib;
 use kairo_color::Format;
 use kairo_config::{ClosingEffectConfig, Config, Intensity, PasteFeedbackConfig};
+use kairo_voice::languages::{self, LANGUAGES};
 use kairo_voice::models::Size;
 use kairo_core::{Capability, UtilityId};
 use kairo_platform::gnome_extension::{self, ExtensionState};
@@ -142,20 +144,22 @@ fn text_extractor_options(shell: &Rc<Shell>) -> adw::PreferencesGroup {
     group
 }
 
-/// The Moonshine models: download, choose, remove.
+/// The voice models: download, choose, remove; and the language TinyASR
+/// listens for.
 fn voice_model_options(shell: &Rc<Shell>) -> adw::PreferencesGroup {
     let group = adw::PreferencesGroup::builder()
         .title("Voice Model")
         .description(
-            "Speech becomes text on this computer, with Moonshine (MIT licence). \
+            "Speech becomes text on this computer, with Moonshine (MIT licence) or Telegram's TinyASR (Apache 2.0 licence). \
              Download a model once from Hugging Face; what you say never leaves your computer.",
         )
         .build();
     let chosen = shell.config.borrow().voice_typing.model.clone();
+    let language = Rc::new(Cell::new(languages::language(&shell.config.borrow().voice_typing.language).1));
+    let mut refreshes: Vec<Rc<dyn Fn()>> = Vec::new();
     let mut first: Option<gtk::CheckButton> = None;
     for size in Size::ALL {
-        let megabytes = (size.download_size() + 500_000) / 1_000_000;
-        let row = adw::ActionRow::builder().title(format!("{} · {megabytes} MB", size.label())).subtitle(size.blurb()).build();
+        let row = adw::ActionRow::builder().build();
         let check = gtk::CheckButton::builder().active(chosen == size.as_str()).valign(gtk::Align::Center).build();
         match &first {
             Some(first) => check.set_group(Some(first)),
@@ -177,16 +181,18 @@ fn voice_model_options(shell: &Rc<Shell>) -> adw::PreferencesGroup {
         group.add(&row);
 
         let refresh = {
-            let (row, check, download, remove) = (row.clone(), check.clone(), download.clone(), remove.clone());
-            move || {
-                let installed = size.installed();
+            let (row, check, download, remove, language) = (row.clone(), check.clone(), download.clone(), remove.clone(), language.clone());
+            Rc::new(move || {
+                let installed = size.installed(language.get());
+                row.set_title(&format!("{} · {} MB", size.label(), (size.download_size(language.get()) + 500_000) / 1_000_000));
                 download.set_visible(!installed);
                 remove.set_visible(installed);
                 check.set_sensitive(installed);
-                row.set_subtitle(if installed { size.blurb() } else { "Not downloaded" });
-            }
+                row.set_subtitle(&if installed { size.blurb().to_owned() } else { format!("{} (not downloaded)", size.blurb()) });
+            })
         };
         refresh();
+        refreshes.push(refresh.clone());
         let weak = shell.weak();
         check.connect_toggled(move |check| {
             if let (true, Some(shell)) = (check.is_active(), weak.upgrade()) {
@@ -201,15 +207,16 @@ fn voice_model_options(shell: &Rc<Shell>) -> adw::PreferencesGroup {
             }
             r();
         });
-        let (r, row_, check_) = (refresh.clone(), row.clone(), check.clone());
+        let (r, row_, check_, language) = (refresh.clone(), row.clone(), check.clone(), language.clone());
         download.connect_clicked(move |button| {
             button.set_visible(false);
             progress.set_visible(true);
             progress.set_fraction(0.0);
             let (sender, receiver) = std::sync::mpsc::channel();
+            let language = language.get();
             std::thread::spawn(move || {
                 let progress = sender.clone();
-                let result = size.download(|done, total| {
+                let result = size.download(language, |done, total| {
                     let _ = progress.send(Ok((done, total)));
                 });
                 let _ = sender.send(result.map(|()| (0, 0)).map_err(|e| e.to_string()));
@@ -241,6 +248,26 @@ fn voice_model_options(shell: &Rc<Shell>) -> adw::PreferencesGroup {
             });
         });
     }
+
+    let names: Vec<&str> = LANGUAGES.iter().map(|l| l.0).collect();
+    let row = adw::ComboRow::builder()
+        .title("Language you speak")
+        .subtitle("For TinyASR, which downloads a pack for it")
+        .model(&gtk::StringList::new(&names))
+        .expression(gtk::PropertyExpression::new(gtk::StringObject::static_type(), gtk::Expression::NONE, "string"))
+        .enable_search(true)
+        .selected(LANGUAGES.iter().position(|l| l.1 == language.get()).map_or(0, |i| i as u32))
+        .build();
+    let weak = shell.weak();
+    row.connect_selected_notify(move |row| {
+        if let (Some(l), Some(shell)) = (LANGUAGES.get(row.selected() as usize), weak.upgrade()) {
+            language.set(l.1);
+            shell.config.borrow_mut().voice_typing.language = l.1.to_owned();
+            shell.save();
+            refreshes.iter().for_each(|refresh| refresh());
+        }
+    });
+    group.add(&row);
     group
 }
 

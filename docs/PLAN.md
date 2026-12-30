@@ -523,15 +523,18 @@ as earlier ones land.
   end-of-speech detection and trims silence, and downsamples to 16 kHz.
   Moonshine (Tiny or Base, quantized ONNX, MIT) on the ONNX Runtime the OCR
   already ships transcribes: encoder once, greedy decoder with KV cache,
-  ≤30 s chunks cut at the quietest point. The model loads while you speak.
+  ≤30 s chunks cut at the quietest point. Or TinyASR (Telegram, INT4,
+  Apache 2.0), plain Rust with no ONNX Runtime, in the language chosen in
+  the hub. The model loads while you speak.
   Text goes in through the pickers' clipboard + Ctrl+V path.
 - **Noise:** fully denoised audio cost Moonshine accuracy on noisy speech
   (0 dB SNR: "fellow Americans" became "fellow nurse"), so the model hears
   30% RNNoise output and 70% raw; detection always uses RNNoise.
 - **Models:** downloaded in the hub from Hugging Face at a pinned revision,
   each file SHA-256 checked before it's renamed into place, into
-  `~/.local/share/kairo/models/moonshine-<size>`. None ship in the `.deb`.
-- **Limits:** English only (Moonshine); text appears after you stop, not
+  `~/.local/share/kairo/models/moonshine-<size>` or `…/tinyasr`. None ship in the `.deb`.
+- **Limits:** English only with Moonshine; one language at a time
+  with TinyASR; text appears after you stop, not
   word by word; the clipboard keeps the dictated text.
 
 #### 8. Closing Window Effect
