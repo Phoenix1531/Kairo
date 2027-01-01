@@ -1,4 +1,4 @@
-// The 15 utilities, from crates/kairo-core (ids, names), crates/kairo-config
+// The 19 utilities, from crates/kairo-core (ids, names), crates/kairo-config
 // (default shortcuts) and the README (what each does). Keep in sync on release.
 //
 // Order is the site's order and it is deliberate: the four flagships first,
@@ -178,6 +178,46 @@ export const utilities: Utility[] = [
     points: ["Five styles", "Steps aside for media", "First key still reaches your app"],
     trigger: "after a few idle minutes",
     shot: "/shots/idle-screen.webp",
+  },
+  {
+    id: "always-on-top",
+    name: "Always On Top",
+    tagline: "Keep it where you can see it.",
+    description:
+      "Pin a video, a call or your notes above every other window while you work underneath. A colored border shows what's pinned, and the same shortcut lets it go.",
+    points: ["One shortcut to pin and unpin", "Border color and thickness", "Pin as many as you like"],
+    keys: ["Super", "Ctrl", "T"],
+    shot: "/shots/always-on-top.webp",
+  },
+  {
+    id: "window-zones",
+    name: "Window Zones",
+    tagline: "A place for every window.",
+    description:
+      "Divide each monitor into zones and drop windows straight into them. Hold Shift while you drag and the zones light up. Start from a ready-made layout, or split and merge your own in the editor.",
+    points: ["A layout for each monitor", "Drop between two zones to fill both", "Move between zones with Super + Ctrl + arrows", "Visual layout editor"],
+    keys: ["Shift", "drag"],
+    shot: "/shots/window-zones.webp",
+  },
+  {
+    id: "desktop-cube",
+    name: "Desktop Cube",
+    tagline: "Your workspaces, in 3D.",
+    description:
+      "Workspaces become the sides of a cube that turns as you switch. Use your shortcut, swipe on the touchpad or drag the top bar, and see them fold around you in the Activities overview.",
+    points: ["Turns with shortcuts, swipes and drags", "Folds the overview too", "Adjustable speed"],
+    trigger: "as you switch workspaces",
+    shot: "/shots/desktop-cube.webp",
+  },
+  {
+    id: "magic-lamp",
+    name: "Magic Lamp Effect",
+    tagline: "Minimize like a genie.",
+    description:
+      "Minimized windows pour into their dock icon, and pour back out when you restore them. It follows your dock to whichever side of the screen it's on.",
+    points: ["Minimize and restore", "Follows the dock", "Adjustable speed"],
+    trigger: "as you minimize",
+    shot: "/shots/magic-lamp.webp",
   },
   {
     id: "closing-effect",

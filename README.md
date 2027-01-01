@@ -27,10 +27,14 @@ you ask for it, as with the Notch's speed test.
 | **Clipboard Manager** | <kbd>Super</kbd>+<kbd>V</kbd>                       | Searchable history of text, images and copied files; pin, delete, paste back; skips password-manager copies                                                                                                                                                                                                                                                                     |
 | **Text Extractor**    | <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd>      | Drag over any text on screen and copy it, with offline OCR tuned for screen text, keeping code indentation                                                                                                                                                                                                                                                                      |
 | **Draw on Screen**    | <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd>      | Draw over the live screen (a meeting, a video) with pen (stylus pressure), highlighter and eraser; press the shortcut again to use your apps while the drawing stays; copy or save                                                                                                                                                                                              |
+| **Always On Top**     | <kbd>Super</kbd>+<kbd>Ctrl</kbd>+<kbd>T</kbd>       | Pin the window you're using above all others, and press again to unpin it; a colored border marks pinned windows, in the color and thickness you choose. A maximized window goes on top once it's restored (GNOME) |
 | **Voice Typing**      | <kbd>Super</kbd>+<kbd>Space</kbd>                   | Click into any text box, press the shortcut and speak: your words are typed there. Speech recognition (Moonshine, or Telegram's TinyASR in over 70 languages) runs on this computer, with background-noise filtering; it stops by itself when you pause. Download a model once in Kairo → Voice Typing (32 to 67 MB)                                                                                                       |
 | **Screen Time**       | from the hub (off until you turn it on)             | Which apps you used today and over the last 7 days. Only app ids, never window titles; idle time isn't counted; stays on this computer, with per-app opt-out and one-click clear (GNOME)                                                                                                                                                                                        |
 | **Idle Screen**       | after a few idle minutes (off until you turn it on) | A calm animated screen when you step away, in five styles: drifting clock, your text in 3D, aurora lights, bouncing logo, or your photos; never over videos, music or fullscreen games; any input ends it and the first key still reaches your app (GNOME)                                                                                                                      |
 | **Closing Window Effect** | as windows close (off until you turn it on)     | App windows close with style: they burn away, dissolve with a glowing edge, break into pixels, switch off like an old TV or glide back and fade; pick the effect and its speed in the hub and try it there. Dialogs, menus and the Activities overview keep GNOME's own animation (GNOME)                                                                                        |
+| **Window Zones**      | <kbd>Shift</kbd>+drag, or <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> for the editor (off until you turn it on) | Divide each monitor into zones and drop windows into them: hold <kbd>Shift</kbd> while dragging and the zones light up; drop on the line between two to fill both. <kbd>Super</kbd>+<kbd>Ctrl</kbd>+arrows move the window from zone to zone. Columns, rows, a grid, a wide middle, or your own layout from the editor, per monitor (GNOME) |
+| **Desktop Cube**      | as you switch workspaces (off until you turn it on) | Your workspaces become the sides of a cube that turns as you switch, by shortcut, by touchpad or by dragging the top bar; the Activities overview folds them around one too. Needs workspaces side by side, GNOME's default (GNOME) |
+| **Magic Lamp Effect** | as you minimize (off until you turn it on)          | A minimized window pours into its dock icon like a genie into a lamp, and back out when you restore it, at the speed you choose (GNOME) |
 | **Kairo Cats**        | always around (off until you turn it on)            | A desktop companion with a personality: pick **Madhav** (the wise one, black fur, peacock feather), **Chiku** (the chaos machine), **Professor Whiskers** (the lazy intellectual) or **Mochi** (the drama queen). Each has its own moods, animations and lines; walks on window tops and the dock; reacts to petting (double-click), dragging, typing (inferred from activity, never reading keys), you coming back, low battery, charging, a busy or hot computer and losing the internet; follows the pointer with its eyes; greets you once a day (GNOME) |
 | **Quick Launcher**    | <kbd>Super</kbd>+<kbd>R</kbd>                       | One box for apps, files and folders in your home folder, sums (`12*4`), commands (`> htop` runs in a terminal) and a web search                                                                                                                                                                                                                                             |
 | **Power Rename**      | from the hub, or Files → right-click → Scripts    | Rename many files at once: search and replace (or regex), case changes, numbering and dates, with a live preview that flags clashes; never overwrites a file, and the last batch can be undone                                                                                                                                                                                  |
@@ -41,10 +45,10 @@ you ask for it, as with the Notch's speed test.
 Every shortcut can be changed in the hub, which checks it against GNOME's
 shortcuts and your own.
 
-Voice Typing, Draw on Screen, the Kairo Notch, App Manager, Screen Time, the
-Idle Screen and the Closing Window Effect are Kairo originals: utilities
-PowerToys doesn't have. Design notes,
-feasibility and risks are in [docs/PLAN.md](docs/PLAN.md).
+Voice Typing, Draw on Screen, the Kairo Notch, Kairo Cats, App Manager, Screen
+Time, the Idle Screen, the Desktop Cube, and the Closing Window and Magic Lamp
+effects go beyond PowerToys. Design notes, feasibility and risks are in
+[docs/PLAN.md](docs/PLAN.md).
 
 ## Install
 
@@ -60,10 +64,11 @@ Then:
 2. Open **Kairo** from the app menu once; this registers the shortcuts.
 
 A fresh install starts with only the tools you summon and dismiss (the
-pickers, the launcher, Text Extractor, Draw, Power Rename, the Volume Booster
-and the App Manager). Everything that reaches past its own window — Clipboard
-history, Voice Typing, the Notch, the Idle Screen, the Closing Window Effect,
-Screen Time — is off until you ask for it.
+pickers, the launcher, Text Extractor, Draw, Always On Top, Power Rename, the
+Volume Booster and the App Manager). Everything that reaches past its own
+window (Clipboard history, Voice Typing, the Notch, Kairo Cats, Window Zones,
+the Desktop Cube, the Idle Screen, the Closing Window and Magic Lamp effects,
+Screen Time) is off until you ask for it.
 
 - The **All utilities** switch on the hub's Home page turns everything on at
   once; if GNOME hasn't loaded the extension yet, Kairo offers to log you out
@@ -102,7 +107,7 @@ Kairo targets GNOME, KDE Plasma and wlroots compositors on Wayland, plus X11.
 Wayland deliberately keeps apps from watching the clipboard, reading the
 screen or typing into other apps, so Kairo provides each capability the way
 each desktop allows: portals where they exist, a small GNOME Shell extension
-for clipboard history and flash-free capture, and plain CLI commands
+for clipboard history, flash-free capture and window effects, and plain CLI commands
 (`kairo trigger <utility>`) you can bind anywhere. Today it is developed and
 tested on **Ubuntu 24.04 with GNOME 46**; other desktops are on the roadmap.
 
@@ -116,7 +121,7 @@ tested on **Ubuntu 24.04 with GNOME 46**; other desktops are on the roadmap.
 | `kairo-ui`               | GTK 4 / libadwaita process for the hub, pickers and overlays; stays warm a few minutes after use, then exits                                                                                        |
 | `kairo-ocr`              | OCR worker (PP-OCRv5 on ONNX Runtime), started per extraction so its memory is freed afterwards                                                                                                     |
 | `kairo`                  | Command line: `kairo trigger`, `kairo doctor`                                                                                                                                                   |
-| `extensions/gnome-shell` | The GNOME Shell extension: reports copies and pastes, captures without the screenshot flash, draws the Notch in place of the clock, and places Kairo's windows (Wayland apps can't place their own) |
+| `extensions/gnome-shell` | The GNOME Shell extension: reports copies and pastes, captures without the screenshot flash, draws the Notch in place of the clock, pins windows and snaps them into zones, draws the window and workspace effects, and places Kairo's windows (Wayland apps can't place their own) |
 
 Configuration lives in `~/.config/kairo/config.toml`; history, notes and models
 in `~/.local/share/kairo/`.

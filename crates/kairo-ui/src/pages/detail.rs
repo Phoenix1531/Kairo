@@ -7,7 +7,8 @@ use std::rc::{Rc, Weak};
 use adw::prelude::*;
 use gtk::glib;
 use kairo_color::Format;
-use kairo_config::{ClosingEffectConfig, Config, Intensity, PasteFeedbackConfig};
+use kairo_config::zones::{WindowZonesConfig, ZoneLayout};
+use kairo_config::{AlwaysOnTopConfig, ClosingEffectConfig, Config, Intensity, PasteFeedbackConfig};
 use kairo_voice::languages::{self, LANGUAGES};
 use kairo_voice::models::Size;
 use kairo_core::{Capability, UtilityId};
@@ -18,6 +19,7 @@ use crate::catalog;
 use crate::daemon;
 use crate::shell::Shell;
 use crate::widgets;
+use crate::zone_editor::Editor;
 
 pub fn page(shell: &Rc<Shell>, id: UtilityId) -> adw::NavigationPage {
     let view = adw::ToolbarView::new();
@@ -70,6 +72,13 @@ fn content(shell: &Rc<Shell>, id: UtilityId) -> gtk::ScrolledWindow {
         UtilityId::IdleScreen => body.append(&idle_screen_options(shell)),
         UtilityId::ClosingEffect => body.append(&closing_effect_options(shell)),
         UtilityId::Cat => body.append(&cat_options(shell)),
+        UtilityId::AlwaysOnTop => body.append(&always_on_top_options(shell)),
+        UtilityId::WindowZones => {
+            body.append(&zone_layout_options(shell));
+            body.append(&zone_snapping_options(shell));
+        }
+        UtilityId::MagicLamp => body.append(&magic_lamp_options(shell)),
+        UtilityId::DesktopCube => body.append(&desktop_cube_options(shell)),
         UtilityId::QuickLauncher => body.append(&open_group(
             shell,
             id,
@@ -873,22 +882,12 @@ fn closing_effect_options(shell: &Rc<Shell>) -> adw::PreferencesGroup {
     });
     group.add(&effect);
 
-    const DURATIONS: [(u32, &str); 4] = [(500, "Quick"), (800, "Normal"), (1200, "Slow"), (1800, "Slower")];
-    let speed = adw::ComboRow::builder()
-        .title("Speed")
-        .subtitle("How long the effect plays")
-        .model(&gtk::StringList::new(&DURATIONS.map(|(_, label)| label)))
-        .selected(DURATIONS.iter().position(|(ms, _)| *ms == current.duration_ms).unwrap_or(1) as u32)
-        .build();
-    speed.add_prefix(&widgets::icon("kairo-timer", 22));
-    let weak = shell.weak();
-    speed.connect_selected_notify(move |row| {
-        if let (Some(shell), Some((ms, _))) = (weak.upgrade(), DURATIONS.get(row.selected() as usize)) {
-            shell.config.borrow_mut().closing_effect.duration_ms = *ms;
-            shell.save();
-        }
-    });
-    group.add(&speed);
+    group.add(&speed_row(
+        shell,
+        "How long the effect plays",
+        [(500, "Quick"), (800, "Normal"), (1200, "Slow"), (1800, "Slower")],
+        |c| &mut c.closing_effect.duration_ms,
+    ));
 
     let preview = adw::ActionRow::builder()
         .title("Try it")
@@ -907,6 +906,304 @@ fn closing_effect_options(shell: &Rc<Shell>) -> adw::PreferencesGroup {
         closing_effect_sample(shell.window.application().as_ref());
     });
     group.add(&preview);
+    group
+}
+
+/// Picks one of `speeds`, a duration in milliseconds and its name.
+fn speed_row(
+    shell: &Rc<Shell>,
+    subtitle: &str,
+    speeds: [(u32, &'static str); 4],
+    field: fn(&mut Config) -> &mut u32,
+) -> adw::ComboRow {
+    let current = *field(&mut shell.config.borrow_mut());
+    let row = adw::ComboRow::builder()
+        .title("Speed")
+        .subtitle(subtitle)
+        .model(&gtk::StringList::new(&speeds.map(|(_, label)| label)))
+        .selected(speeds.iter().position(|(ms, _)| *ms == current).unwrap_or(1) as u32)
+        .build();
+    row.add_prefix(&widgets::icon("kairo-timer", 22));
+    let weak = shell.weak();
+    row.connect_selected_notify(move |row| {
+        if let (Some(shell), Some((ms, _))) = (weak.upgrade(), speeds.get(row.selected() as usize)) {
+            *field(&mut shell.config.borrow_mut()) = *ms;
+            shell.save();
+        }
+    });
+    row
+}
+
+fn magic_lamp_options(shell: &Rc<Shell>) -> adw::PreferencesGroup {
+    let group = adw::PreferencesGroup::builder()
+        .title("General")
+        .description(
+            "Plays when you minimize a window and when you bring it back, towards its icon in the dock. \
+             Not when GNOME's animations are off.",
+        )
+        .build();
+    group.add(&speed_row(
+        shell,
+        "How long the effect plays",
+        [(300, "Quick"), (500, "Normal"), (800, "Slow"), (1500, "Slower")],
+        |c| &mut c.magic_lamp.duration_ms,
+    ));
+    group
+}
+
+fn desktop_cube_options(shell: &Rc<Shell>) -> adw::PreferencesGroup {
+    let group = adw::PreferencesGroup::builder()
+        .title("General")
+        .description(
+            "Turns when you switch workspaces with a shortcut or a three-finger swipe. \
+             Not when GNOME's animations are off.",
+        )
+        .build();
+    group.add(&speed_row(
+        shell,
+        "How long a turn takes",
+        [(450, "Quick"), (700, "Normal"), (1000, "Slow"), (1600, "Slower")],
+        |c| &mut c.desktop_cube.duration_ms,
+    ));
+    let current = shell.config.borrow().desktop_cube.clone();
+    group.add(&switch_row(
+        shell.weak(),
+        "kairo-desktop-cube",
+        "Cube in the overview",
+        "Workspaces fold around a cube in Activities",
+        current.overview,
+        |c| &mut c.desktop_cube.overview,
+    ));
+    group.add(&switch_row(
+        shell.weak(),
+        "kairo-utilities",
+        "Drag the top bar",
+        "Drag an empty part of the top bar sideways to turn the cube",
+        current.drag,
+        |c| &mut c.desktop_cube.drag,
+    ));
+    group
+}
+
+/// The layout of each monitor: a ready-made one, or the editor's.
+fn zone_layout_options(shell: &Rc<Shell>) -> gtk::Box {
+    // Each monitor's connector, what to call it and its shape.
+    let monitors: Vec<(String, String, f64)> = crate::screen::monitors()
+        .iter()
+        .map(|m| {
+            let connector = m.connector().map(String::from).unwrap_or_default();
+            let model = m.model().map(String::from).unwrap_or_default();
+            let size = m.geometry();
+            let ratio = f64::from(size.width()) / f64::from(size.height().max(1));
+            (connector.clone(), format!("{model} ({connector})").trim().to_owned(), ratio)
+        })
+        .collect();
+    let monitors = Rc::new(monitors);
+    let chosen = Rc::new(Cell::new(0usize));
+    // Setting the rows from the config: not a change to save.
+    let loading = Rc::new(Cell::new(false));
+
+    let group = adw::PreferencesGroup::builder()
+        .title("Layout")
+        .description(
+            "Hold Shift while you drag a window and drop it on a zone. Drop it on the line \
+             between two to fill both.",
+        )
+        .build();
+    let names: Vec<&str> = monitors.iter().map(|m| m.1.as_str()).collect();
+    let monitor = adw::ComboRow::builder()
+        .title("Monitor")
+        .subtitle("Each one remembers its own layout")
+        .model(&gtk::StringList::new(&names))
+        .visible(monitors.len() > 1)
+        .build();
+    monitor.add_prefix(&widgets::icon("kairo-idle-screen", 22));
+    group.add(&monitor);
+    let kind = adw::ComboRow::builder()
+        .title("Layout")
+        .model(&gtk::StringList::new(&ZoneLayout::KINDS.map(|(_, name)| name)))
+        .build();
+    kind.add_prefix(&widgets::icon("kairo-window-zones", 22));
+    group.add(&kind);
+    let counts = ZoneLayout::COUNTS;
+    let count = adw::SpinRow::with_range(f64::from(*counts.start()), f64::from(*counts.end()), 1.0);
+    count.set_title("Zones");
+    count.add_prefix(&widgets::icon("kairo-utilities", 22));
+    group.add(&count);
+
+    let connector = {
+        let (monitors, chosen) = (monitors.clone(), chosen.clone());
+        move || monitors.get(chosen.get()).map(|m| m.0.clone()).unwrap_or_default()
+    };
+    // Changes the chosen monitor's layout and saves it.
+    let update = {
+        let (weak, connector) = (shell.weak(), connector.clone());
+        Rc::new(move |change: &dyn Fn(&mut ZoneLayout)| {
+            let Some(shell) = weak.upgrade() else { return };
+            change(shell.config.borrow_mut().window_zones.monitors.entry(connector()).or_default());
+            shell.save();
+        })
+    };
+
+    let editor = {
+        // Weak: the rows hold the editor through their own signals.
+        let (update, kind, count, loading) = (update.clone(), kind.downgrade(), count.downgrade(), loading.clone());
+        Editor::new(1.6, Vec::new(), move |zones| {
+            update(&|layout| {
+                layout.kind = "custom".to_owned();
+                layout.custom = zones.to_vec();
+            });
+            // Any edit makes the layout a custom one.
+            let (Some(kind), Some(count)) = (kind.upgrade(), count.upgrade()) else { return };
+            loading.set(true);
+            kind.set_selected(ZoneLayout::KINDS.len() as u32 - 1);
+            count.set_visible(false);
+            loading.set(false);
+        })
+    };
+    let show = {
+        let (weak, editor, monitors) = (shell.weak(), editor.clone(), monitors.clone());
+        let (kind, count, loading, chosen) = (kind.downgrade(), count.downgrade(), loading.clone(), chosen.clone());
+        Rc::new(move || {
+            let (Some(shell), Some(kind), Some(count)) = (weak.upgrade(), kind.upgrade(), count.upgrade()) else { return };
+            let layout = shell.config.borrow().window_zones.layout(&connector());
+            loading.set(true);
+            kind.set_selected(ZoneLayout::KINDS.iter().position(|(id, _)| *id == layout.kind).unwrap_or(0) as u32);
+            count.set_value(f64::from(layout.count));
+            count.set_visible(layout.kind != "custom");
+            loading.set(false);
+            if let Some((_, _, ratio)) = monitors.get(chosen.get()) {
+                editor.set_ratio(*ratio);
+            }
+            editor.show(layout.zones());
+        })
+    };
+    show();
+
+    let (s, c) = (show.clone(), chosen.clone());
+    monitor.connect_selected_notify(move |row| {
+        c.set(row.selected() as usize);
+        s();
+    });
+    let (s, u, l) = (show.clone(), update.clone(), loading.clone());
+    kind.connect_selected_notify(move |row| {
+        let Some((id, _)) = ZoneLayout::KINDS.get(row.selected() as usize).filter(|_| !l.get()) else { return };
+        u(&|layout| {
+            // A first custom layout starts from the one on screen.
+            if *id == "custom" && layout.custom.is_empty() {
+                layout.custom = layout.zones();
+            }
+            layout.kind = (*id).to_owned();
+        });
+        s();
+    });
+    let l = loading.clone();
+    count.connect_value_notify(move |row| {
+        if !l.get() {
+            update(&|layout| layout.count = row.value() as u32);
+            show();
+        }
+    });
+
+    let hint = widgets::wrapping_label(
+        "Click a zone to split it, or Shift+click to split it the other way. Drag a line to \
+         resize, and drag from one zone to another to merge them.",
+        &["page-subtitle"],
+    );
+    hint.set_hexpand(true);
+    let undo = gtk::Button::builder().label("Undo").valign(gtk::Align::Center).build();
+    let e = editor.clone();
+    undo.connect_clicked(move |_| e.undo());
+    let foot = gtk::Box::builder().spacing(16).build();
+    foot.append(&hint);
+    foot.append(&undo);
+
+    let body = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(16).build();
+    body.append(&group);
+    body.append(&editor.area);
+    body.append(&foot);
+    body
+}
+
+fn zone_snapping_options(shell: &Rc<Shell>) -> adw::PreferencesGroup {
+    let group = adw::PreferencesGroup::builder().title("Snapping").build();
+    let current = shell.config.borrow().window_zones.clone();
+    group.add(&switch_row(
+        shell.weak(),
+        "kairo-keyboard",
+        "Move windows with the keyboard",
+        "⊞ Win + Ctrl + an arrow moves the window in use to the next zone that way",
+        current.keyboard,
+        |c| &mut c.window_zones.keyboard,
+    ));
+    let gaps = WindowZonesConfig::GAPS;
+    let gap = adw::SpinRow::with_range(f64::from(*gaps.start()), f64::from(*gaps.end()), 2.0);
+    gap.set_title("Space around zones");
+    gap.set_subtitle("In pixels");
+    gap.set_value(f64::from(current.gap));
+    gap.add_prefix(&widgets::icon("kairo-general", 22));
+    let weak = shell.weak();
+    gap.connect_value_notify(move |row| {
+        if let Some(shell) = weak.upgrade() {
+            shell.config.borrow_mut().window_zones.gap = row.value() as u32;
+            shell.save();
+        }
+    });
+    group.add(&gap);
+    group
+}
+
+fn always_on_top_options(shell: &Rc<Shell>) -> adw::PreferencesGroup {
+    let group = adw::PreferencesGroup::builder()
+        .title("Border")
+        .description(
+            "Press the shortcut to pin the window you're using, and again to unpin it. \
+             GNOME can't keep a maximized window on top; it goes on top once you restore it.",
+        )
+        .build();
+    let current = shell.config.borrow().always_on_top.clone();
+    group.add(&switch_row(
+        shell.weak(),
+        "kairo-always-on-top",
+        "Show a border",
+        "Around pinned windows, so you can tell which they are",
+        current.border,
+        |c| &mut c.always_on_top.border,
+    ));
+
+    let button = gtk::ColorDialogButton::builder()
+        .dialog(&gtk::ColorDialog::builder().title("Border Color").with_alpha(false).build())
+        .rgba(&gtk::gdk::RGBA::parse(current.safe_color()).expect("safe_color is #RRGGBB"))
+        .valign(gtk::Align::Center)
+        .build();
+    let weak = shell.weak();
+    button.connect_rgba_notify(move |button| {
+        if let Some(shell) = weak.upgrade() {
+            let c = button.rgba();
+            let [r, g, b] = [c.red(), c.green(), c.blue()].map(|v| (v * 255.0).round() as u8);
+            shell.config.borrow_mut().always_on_top.color = format!("#{r:02X}{g:02X}{b:02X}");
+            shell.save();
+        }
+    });
+    let color = adw::ActionRow::builder().title("Color").activatable_widget(&button).build();
+    color.add_prefix(&widgets::icon("kairo-design", 22));
+    color.add_suffix(&button);
+    group.add(&color);
+
+    let range = AlwaysOnTopConfig::THICKNESS;
+    let thickness = adw::SpinRow::with_range(f64::from(*range.start()), f64::from(*range.end()), 1.0);
+    thickness.set_title("Thickness");
+    thickness.set_subtitle("In pixels");
+    thickness.set_value(f64::from(current.thickness));
+    thickness.add_prefix(&widgets::icon("kairo-general", 22));
+    let weak = shell.weak();
+    thickness.connect_value_notify(move |row| {
+        if let Some(shell) = weak.upgrade() {
+            shell.config.borrow_mut().always_on_top.thickness = row.value() as u32;
+            shell.save();
+        }
+    });
+    group.add(&thickness);
     group
 }
 
@@ -1416,7 +1713,11 @@ fn shortcut(shell: &Rc<Shell>, id: UtilityId) -> gtk::Box {
         .build();
     let shortcut_group = adw::PreferencesGroup::builder().title("Shortcut").build();
     let row = adw::ActionRow::builder()
-        .title(format!("Open {}", id.display_name()))
+        .title(if id == UtilityId::AlwaysOnTop {
+            "Pin or unpin the window in use".to_owned()
+        } else {
+            format!("Open {}", id.display_name())
+        })
         .subtitle("Click to change")
         .use_markup(false)
         .activatable(true)

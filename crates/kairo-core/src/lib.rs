@@ -30,11 +30,15 @@ pub enum UtilityId {
     VolumeBooster,
     ClosingEffect,
     Cat,
+    AlwaysOnTop,
+    WindowZones,
+    MagicLamp,
+    DesktopCube,
 }
 
 impl UtilityId {
     /// In order of importance: the hub lists them this way, everyday tools first.
-    pub const ALL: [UtilityId; 16] = [
+    pub const ALL: [UtilityId; 20] = [
         UtilityId::VoiceTyping,
         UtilityId::TextExtractor,
         UtilityId::Clipboard,
@@ -43,11 +47,15 @@ impl UtilityId {
         UtilityId::AppManager,
         UtilityId::ColorPicker,
         UtilityId::EmojiPicker,
+        UtilityId::WindowZones,
+        UtilityId::AlwaysOnTop,
         UtilityId::Draw,
         UtilityId::ScreenTime,
         UtilityId::PowerRename,
         UtilityId::Cat,
         UtilityId::VolumeBooster,
+        UtilityId::DesktopCube,
+        UtilityId::MagicLamp,
         UtilityId::ClosingEffect,
         UtilityId::IdleScreen,
         UtilityId::PasteFeedback,
@@ -71,6 +79,10 @@ impl UtilityId {
             UtilityId::VolumeBooster => "volume-booster",
             UtilityId::ClosingEffect => "closing-effect",
             UtilityId::Cat => "cat",
+            UtilityId::AlwaysOnTop => "always-on-top",
+            UtilityId::WindowZones => "window-zones",
+            UtilityId::MagicLamp => "magic-lamp",
+            UtilityId::DesktopCube => "desktop-cube",
         }
     }
 
@@ -92,6 +104,10 @@ impl UtilityId {
             UtilityId::VolumeBooster => "Volume Booster",
             UtilityId::ClosingEffect => "Closing Window Effect",
             UtilityId::Cat => "Kairo Cats",
+            UtilityId::AlwaysOnTop => "Always On Top",
+            UtilityId::WindowZones => "Window Zones",
+            UtilityId::MagicLamp => "Magic Lamp Effect",
+            UtilityId::DesktopCube => "Desktop Cube",
         }
     }
 
@@ -119,6 +135,10 @@ impl UtilityId {
             UtilityId::VolumeBooster => "Turn your speakers up past 100% when full volume isn't loud enough",
             UtilityId::ClosingEffect => "Windows burn, dissolve, pixelate, switch off like an old TV or glide away as they close",
             UtilityId::Cat => "A desktop companion: wise Madhav, chaotic Chiku, lazy Professor Whiskers or clingy Mochi",
+            UtilityId::AlwaysOnTop => "Pin a window above all others, with a border so you can tell which",
+            UtilityId::WindowZones => "Divide each screen into zones and snap windows into them with Shift and a drag",
+            UtilityId::MagicLamp => "Minimized windows pour into their dock icon, and back out when you restore them",
+            UtilityId::DesktopCube => "Workspaces become the sides of a 3D cube that turns as you switch",
         }
     }
 
@@ -135,14 +155,30 @@ impl UtilityId {
             UtilityId::ScreenTime => &[Capability::FocusTracking],
             UtilityId::IdleScreen => &[Capability::ScreenEffects],
             UtilityId::QuickLauncher | UtilityId::PowerRename | UtilityId::VoiceTyping | UtilityId::VolumeBooster => &[],
-            UtilityId::Notch | UtilityId::ClosingEffect | UtilityId::Cat => &[Capability::ScreenEffects],
+            UtilityId::Notch
+            | UtilityId::ClosingEffect
+            | UtilityId::Cat
+            | UtilityId::AlwaysOnTop
+            | UtilityId::WindowZones
+            | UtilityId::MagicLamp
+            | UtilityId::DesktopCube => {
+                &[Capability::ScreenEffects]
+            },
         }
     }
 
     /// Whether the utility is something you open (and so has a shortcut),
     /// rather than something that works in the background.
     pub fn is_launchable(self) -> bool {
-        !matches!(self, UtilityId::PasteFeedback | UtilityId::IdleScreen | UtilityId::ClosingEffect | UtilityId::Cat)
+        !matches!(
+            self,
+            UtilityId::PasteFeedback
+                | UtilityId::IdleScreen
+                | UtilityId::ClosingEffect
+                | UtilityId::Cat
+                | UtilityId::MagicLamp
+                | UtilityId::DesktopCube
+        )
     }
 
     /// Set aside: kept so existing config files still load, but hidden from

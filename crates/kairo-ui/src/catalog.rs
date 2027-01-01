@@ -62,6 +62,10 @@ pub fn icon(id: UtilityId) -> &'static str {
         UtilityId::VolumeBooster => "kairo-volume-booster",
         UtilityId::ClosingEffect => "kairo-closing-effect",
         UtilityId::Cat => "kairo-cat",
+        UtilityId::AlwaysOnTop => "kairo-always-on-top",
+        UtilityId::WindowZones => "kairo-window-zones",
+        UtilityId::MagicLamp => "kairo-magic-lamp",
+        UtilityId::DesktopCube => "kairo-desktop-cube",
     }
 }
 
@@ -72,12 +76,16 @@ pub fn category(id: UtilityId) -> Category {
         | UtilityId::Clipboard
         | UtilityId::TextExtractor
         | UtilityId::PasteFeedback
+        | UtilityId::AlwaysOnTop
+        | UtilityId::WindowZones
         | UtilityId::Draw => Category::Productivity,
         UtilityId::AppManager
         | UtilityId::ScreenTime
         | UtilityId::IdleScreen
         | UtilityId::VolumeBooster
         | UtilityId::ClosingEffect
+        | UtilityId::MagicLamp
+        | UtilityId::DesktopCube
         | UtilityId::Cat => Category::System,
         UtilityId::QuickLauncher | UtilityId::Notch | UtilityId::VoiceTyping => Category::Productivity,
         UtilityId::PowerRename => Category::Files,
@@ -100,7 +108,11 @@ pub fn optional_capabilities(id: UtilityId) -> &'static [Capability] {
         | UtilityId::Notch
         | UtilityId::VolumeBooster
         | UtilityId::ClosingEffect
-        | UtilityId::Cat => &[],
+        | UtilityId::Cat
+        | UtilityId::AlwaysOnTop
+        | UtilityId::WindowZones
+        | UtilityId::MagicLamp
+        | UtilityId::DesktopCube => &[],
     }
 }
 

@@ -106,6 +106,13 @@ pub async fn preview_cat(conn: &zbus::Connection, what: &str) -> zbus::Result<()
         .map(drop)
 }
 
+/// Always On Top: pins the focused window above all others, or unpins it.
+pub async fn toggle_always_on_top(conn: &zbus::Connection) -> zbus::Result<()> {
+    conn.call_method(Some("dev.kairo.Shell"), "/dev/kairo/Shell", Some("dev.kairo.Shell1"), "ToggleAlwaysOnTop", &())
+        .await
+        .map(drop)
+}
+
 /// Shows the Idle Screen until the next input.
 pub async fn preview_idle_screen(conn: &zbus::Connection) -> zbus::Result<()> {
     conn.call_method(

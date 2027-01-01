@@ -42,6 +42,14 @@
     <file>icons/scalable/actions/kairo-idle-screen.svg</file>
     <file>icons/scalable/actions/kairo-closing-effect.svg</file>
     <file>icons/scalable/actions/kairo-closing-effect-muted.svg</file>
+    <file>icons/scalable/actions/kairo-always-on-top.svg</file>
+    <file>icons/scalable/actions/kairo-always-on-top-muted.svg</file>
+    <file>icons/scalable/actions/kairo-window-zones.svg</file>
+    <file>icons/scalable/actions/kairo-window-zones-muted.svg</file>
+    <file>icons/scalable/actions/kairo-magic-lamp.svg</file>
+    <file>icons/scalable/actions/kairo-magic-lamp-muted.svg</file>
+    <file>icons/scalable/actions/kairo-desktop-cube.svg</file>
+    <file>icons/scalable/actions/kairo-desktop-cube-muted.svg</file>
     <file>icons/scalable/actions/kairo-cat.svg</file>
     <file>icons/scalable/actions/kairo-cat-muted.svg</file>
     <file>icons/scalable/actions/kairo-keyboard-muted.svg</file>

@@ -9,7 +9,7 @@ import { UtilityMedia, Gallery } from "@/components/UtilityMedia";
 export const metadata: Metadata = {
   title: "Features",
   description:
-    "All 15 Kairo utilities for Linux: voice to text, an app manager that finds leftovers, a notch, a clipboard manager, a quick launcher, screen drawing, OCR, and more. Free and lightweight.",
+    "All 19 Kairo utilities for Linux: voice to text, an app manager that finds leftovers, a notch, a clipboard manager, a quick launcher, screen drawing, OCR, and more. Free and lightweight.",
   alternates: { canonical: "/features" },
 };
 
@@ -46,7 +46,7 @@ export default function Features() {
           <p className="font-mono text-xs text-muted">
             <span className="text-teal">00</span> / features
           </p>
-          <CodeTitle as="h1" text="everything you need. already in kairo." sub="fifteen tools. one app." className="mt-4 max-w-3xl text-4xl leading-tight sm:text-6xl" />
+          <CodeTitle as="h1" text="everything you need. already in kairo." sub="nineteen tools. one app." className="mt-4 max-w-3xl text-4xl leading-tight sm:text-6xl" />
           <p className="mt-6 max-w-2xl text-lg text-soft">
             From everyday productivity to powerful desktop utilities, Kairo brings the tools you need together in one
             place. Built with Rust, offline-first, and free.

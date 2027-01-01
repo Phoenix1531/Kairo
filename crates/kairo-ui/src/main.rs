@@ -27,6 +27,7 @@ mod text_extractor;
 mod voice_typing;
 mod volume_booster;
 mod widgets;
+mod zone_editor;
 
 use adw::prelude::*;
 use gtk::{gio, glib};
@@ -85,6 +86,10 @@ pub fn implemented(id: UtilityId) -> bool {
             | UtilityId::VolumeBooster
             | UtilityId::ClosingEffect
             | UtilityId::Cat
+            | UtilityId::AlwaysOnTop
+            | UtilityId::WindowZones
+            | UtilityId::MagicLamp
+            | UtilityId::DesktopCube
     )
 }
 
@@ -97,9 +102,14 @@ pub fn launch(app: &adw::Application, id: UtilityId) {
         UtilityId::Clipboard => clipboard_history::present(app),
         UtilityId::TextExtractor => text_extractor::start(app),
         // Works in the background; "running" it opens its settings.
-        UtilityId::PasteFeedback | UtilityId::IdleScreen | UtilityId::ClosingEffect | UtilityId::Cat => {
-            shell::present_utility(app, id)
-        }
+        UtilityId::PasteFeedback
+        | UtilityId::IdleScreen
+        | UtilityId::ClosingEffect
+        | UtilityId::Cat
+        | UtilityId::MagicLamp
+        | UtilityId::DesktopCube => shell::present_utility(app, id),
+        // Its page is the layout editor.
+        UtilityId::WindowZones => shell::present_utility(app, id),
         UtilityId::Draw => draw::start(app),
         UtilityId::AppManager => app_manager::present(app),
         UtilityId::ScreenTime => screen_time::present(app),
@@ -108,7 +118,28 @@ pub fn launch(app: &adw::Application, id: UtilityId) {
         UtilityId::Notch => notch::present(app),
         UtilityId::VoiceTyping => voice_typing::present(app),
         UtilityId::VolumeBooster => volume_booster::present(app),
+        UtilityId::AlwaysOnTop => toggle_always_on_top(app),
     }
+}
+
+/// Kairo's GNOME extension does the pinning; no window opens here, so the
+/// one in use keeps the focus.
+fn toggle_always_on_top(app: &adw::Application) {
+    let app = app.clone();
+    let hold = app.hold();
+    glib::spawn_future_local(async move {
+        let _hold = hold;
+        let toggled = daemon::run_async(async {
+            let conn = zbus::Connection::session().await?;
+            kairo_platform::gnome_extension::toggle_always_on_top(&conn).await
+        })
+        .await;
+        if !matches!(toggled, Some(Ok(()))) {
+            let note = gio::Notification::new("Always On Top couldn't reach Kairo's GNOME extension");
+            note.set_body(Some("It may not be running this version yet. Log out and back in, then try again."));
+            app.send_notification(Some("always-on-top"), &note);
+        }
+    });
 }
 
 fn main() -> glib::ExitCode {

@@ -19,7 +19,7 @@ export default function Home() {
         <div className="mx-auto grid max-w-[1440px] items-center gap-10 px-4 pb-16 pt-16 sm:px-6 sm:pt-24 lg:grid-cols-[1fr_auto]">
           <div className="min-w-0">
             <p className="font-mono text-xs text-muted">
-              <span className="text-teal">●</span> kairo {version} · 15 tools · Rust · free · offline
+              <span className="text-teal">●</span> kairo {version} · 19 tools · Rust · free · offline
             </p>
             <CodeTitle
               as="h1"
@@ -66,7 +66,7 @@ export default function Home() {
       <Marquee items={utilities.map((u) => u.name.toLowerCase())} />
 
       {/* The toolkit, one unified section, flagships first */}
-      <Block n="01" label="the toolkit" title="it's all already in kairo." sub="fifteen tools. one app.">
+      <Block n="01" label="the toolkit" title="it's all already in kairo." sub="nineteen tools. one app.">
         <div className="mt-14 space-y-20">
           {flagship.map((u, i) =>
             u.slides ? (
@@ -217,7 +217,7 @@ export default function Home() {
           <CoffeeCard />
         </div>
         <div className="mt-24 text-center">
-          <CodeTitle text="more power, less fuss." sub="fifteen tools. zero subscriptions." className="text-4xl sm:text-6xl" />
+          <CodeTitle text="more power, less fuss." sub="nineteen tools. zero subscriptions." className="text-4xl sm:text-6xl" />
           <p className="mx-auto mt-6 max-w-xl text-soft">
             Built with Rust. Designed for Linux. Completely free. No subscriptions, no unnecessary background overhead , 
             just tools that make your desktop better.

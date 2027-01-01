@@ -222,6 +222,13 @@ fn unix_now() -> i64 {
         .map_or(0, |d| d.as_secs() as i64)
 }
 
+/// A Window Zones zone as D-Bus sends it.
+type Zone = (u32, u32, u32, u32);
+
+fn effect_ms(ms: u32) -> u32 {
+    ms.clamp(*kairo_config::EFFECT_MS.start(), *kairo_config::EFFECT_MS.end())
+}
+
 #[zbus::interface(name = "dev.kairo.Daemon1")]
 impl Daemon {
     async fn trigger(&self, utility: &str, activation_token: &str) -> fdo::Result<()> {
@@ -289,6 +296,18 @@ impl Daemon {
         }
         if let Err(e) = self.closing_effect_changed(&emitter).await {
             warn!("could not announce new closing effect settings: {e}");
+        }
+        if let Err(e) = self.always_on_top_changed(&emitter).await {
+            warn!("could not announce new always on top settings: {e}");
+        }
+        if let Err(e) = self.window_zones_changed(&emitter).await {
+            warn!("could not announce new window zones: {e}");
+        }
+        if let Err(e) = self.magic_lamp_changed(&emitter).await {
+            warn!("could not announce new magic lamp settings: {e}");
+        }
+        if let Err(e) = self.desktop_cube_changed(&emitter).await {
+            warn!("could not announce new desktop cube settings: {e}");
         }
         if let Err(e) = self.cat_changed(&emitter).await {
             warn!("could not announce new cat settings: {e}");
@@ -501,6 +520,51 @@ impl Daemon {
         let range = kairo_config::ClosingEffectConfig::DURATIONS_MS;
         let duration = effect.duration_ms.clamp(*range.start(), *range.end());
         (config.utility(UtilityId::ClosingEffect).enabled, effect.effect.clone(), duration)
+    }
+
+    /// Always On Top settings for the GNOME Shell extension: (on, show a
+    /// border, its color as #RRGGBB, its thickness in pixels).
+    #[zbus(property)]
+    async fn always_on_top(&self) -> (bool, bool, String, u32) {
+        let config = self.config.read().await;
+        let pin = &config.always_on_top;
+        let range = kairo_config::AlwaysOnTopConfig::THICKNESS;
+        let thickness = pin.thickness.clamp(*range.start(), *range.end());
+        (config.utility(UtilityId::AlwaysOnTop).enabled, pin.border, pin.safe_color(), thickness)
+    }
+
+    /// Window Zones for the GNOME Shell extension: (on, gap in pixels, arrow
+    /// keys move windows, each monitor's zones by connector, the zones of
+    /// every other monitor). Zones are (x, y, width, height) in 10,000ths.
+    #[zbus(property)]
+    async fn window_zones(&self) -> (bool, u32, bool, std::collections::HashMap<String, Vec<Zone>>, Vec<Zone>) {
+        let config = self.config.read().await;
+        let settings = &config.window_zones;
+        let range = kairo_config::zones::WindowZonesConfig::GAPS;
+        let zones = |layout: &kairo_config::zones::ZoneLayout| layout.zones().into_iter().map(|[x, y, w, h]| (x, y, w, h)).collect();
+        (
+            config.utility(UtilityId::WindowZones).enabled,
+            settings.gap.clamp(*range.start(), *range.end()),
+            settings.keyboard,
+            settings.monitors.iter().map(|(connector, layout)| (connector.clone(), zones(layout))).collect(),
+            zones(&kairo_config::zones::ZoneLayout::default()),
+        )
+    }
+
+    /// Magic Lamp settings for the GNOME Shell extension: (on, duration in ms).
+    #[zbus(property)]
+    async fn magic_lamp(&self) -> (bool, u32) {
+        let config = self.config.read().await;
+        (config.utility(UtilityId::MagicLamp).enabled, effect_ms(config.magic_lamp.duration_ms))
+    }
+
+    /// Desktop Cube settings for the GNOME Shell extension: (on, a turn's
+    /// duration in ms, in the overview too, dragging the top bar turns it).
+    #[zbus(property)]
+    async fn desktop_cube(&self) -> (bool, u32, bool, bool) {
+        let config = self.config.read().await;
+        let cube = &config.desktop_cube;
+        (config.utility(UtilityId::DesktopCube).enabled, effect_ms(cube.duration_ms), cube.overview, cube.drag)
     }
 
 

@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 /** The paths most likely to be what someone meant. */
 const routes = [
   { href: "/", label: "home", note: "the pitch" },
-  { href: "/features", label: "features", note: "all 15 tools" },
+  { href: "/features", label: "features", note: "all 19 tools" },
   { href: "/download", label: "download", note: "the .deb" },
   { href: "/about", label: "about", note: "why kairo" },
 ];
@@ -93,7 +93,7 @@ export default function NotFound() {
 
         {/* A small piece of the site's own humour. */}
         <p className="mt-12 font-mono text-xs text-faint">
-          tip: kairo has 15 tools that do exist. one of them probably does what you wanted.
+          tip: kairo has 19 tools that do exist. one of them probably does what you wanted.
         </p>
       </div>
     </section>

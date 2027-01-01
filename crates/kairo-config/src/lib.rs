@@ -2,6 +2,8 @@
 //!
 //! Every field has a default, so a missing or partial file is always valid.
 
+pub mod zones;
+
 use std::collections::BTreeMap;
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -10,6 +12,7 @@ use std::{fs, io};
 pub use kairo_color::Format as ColorFormat;
 use kairo_core::UtilityId;
 use serde::{Deserialize, Serialize};
+use zones::WindowZonesConfig;
 
 #[derive(Debug, thiserror::Error)]
 pub enum ConfigError {
@@ -54,6 +57,14 @@ pub struct Config {
     #[serde(rename = "closing-effect")]
     pub closing_effect: ClosingEffectConfig,
     pub cat: CatConfig,
+    #[serde(rename = "always-on-top")]
+    pub always_on_top: AlwaysOnTopConfig,
+    #[serde(rename = "window-zones")]
+    pub window_zones: WindowZonesConfig,
+    #[serde(rename = "magic-lamp")]
+    pub magic_lamp: MagicLampConfig,
+    #[serde(rename = "desktop-cube")]
+    pub desktop_cube: DesktopCubeConfig,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -160,6 +171,67 @@ impl Default for ClosingEffectConfig {
         Self { effect: "fire".to_owned(), duration_ms: 800 }
     }
 }
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct AlwaysOnTopConfig {
+    /// Draws a border around pinned windows.
+    pub border: bool,
+    /// The border's color, `#RRGGBB`.
+    pub color: String,
+    /// The border's thickness in pixels.
+    pub thickness: u32,
+}
+
+impl AlwaysOnTopConfig {
+    pub const THICKNESS: std::ops::RangeInclusive<u32> = 1..=12;
+
+    /// The color, falling back to the default for anything that isn't
+    /// `#RRGGBB`: it goes into GNOME Shell's style sheet language.
+    pub fn safe_color(&self) -> String {
+        let hex = self.color.strip_prefix('#').unwrap_or_default();
+        if hex.len() == 6 && hex.bytes().all(|b| b.is_ascii_hexdigit()) { self.color.clone() } else { Self::default().color }
+    }
+}
+
+impl Default for AlwaysOnTopConfig {
+    fn default() -> Self {
+        Self { border: true, color: "#A78BFA".to_owned(), thickness: 3 }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct MagicLampConfig {
+    /// How long the effect plays, in milliseconds.
+    pub duration_ms: u32,
+}
+
+impl Default for MagicLampConfig {
+    fn default() -> Self {
+        Self { duration_ms: 500 }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct DesktopCubeConfig {
+    /// How long a turn takes, in milliseconds.
+    pub duration_ms: u32,
+    /// The Activities overview shows the cube too.
+    pub overview: bool,
+    /// Dragging the top bar sideways turns the cube.
+    pub drag: bool,
+}
+
+impl Default for DesktopCubeConfig {
+    fn default() -> Self {
+        Self { duration_ms: 700, overview: true, drag: true }
+    }
+}
+
+/// The range kairod keeps Magic Lamp's and Desktop Cube's `duration_ms` in.
+pub const EFFECT_MS: std::ops::RangeInclusive<u32> = 200..=2000;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -483,6 +555,10 @@ impl Default for Config {
             voice_typing: VoiceTypingConfig::default(),
             closing_effect: ClosingEffectConfig::default(),
             cat: CatConfig::default(),
+            always_on_top: AlwaysOnTopConfig::default(),
+            window_zones: WindowZonesConfig::default(),
+            magic_lamp: MagicLampConfig::default(),
+            desktop_cube: DesktopCubeConfig::default(),
         }
     }
 }
@@ -509,11 +585,11 @@ impl UtilityConfig {
     fn default_for(id: UtilityId) -> Self {
         Self {
             // A fresh install turns on only the tools you summon and dismiss:
-            // the pickers, the launcher, OCR, Draw, Power Rename, the Volume
-            // Booster and the App Manager. Everything that reaches past its
+            // the pickers, the launcher, OCR, Draw, Always On Top, Power Rename,
+            // the Volume Booster and the App Manager. Everything that reaches past its
             // own window — Clipboard history, Voice Typing, the Notch, the
-            // Idle Screen, the Closing Window Effect, Screen Time — waits to
-            // be asked, so nothing background or global runs uninvited. The
+            // Idle Screen, the window effects, Window Zones, Screen Time — waits
+            // to be asked, so nothing background or global runs uninvited. The
             // hub's "All utilities" switch turns everything on at once.
             // Shelved utilities are off.
             enabled: Self::on_by_default(id),
@@ -529,6 +605,7 @@ impl UtilityConfig {
                 | UtilityId::EmojiPicker
                 | UtilityId::TextExtractor
                 | UtilityId::Draw
+                | UtilityId::AlwaysOnTop
                 | UtilityId::QuickLauncher
                 | UtilityId::PowerRename
                 | UtilityId::VolumeBooster
@@ -546,6 +623,10 @@ impl UtilityConfig {
             UtilityId::TextExtractor => Some("<Super><Shift>t"),
             UtilityId::PasteFeedback => None,
             UtilityId::Draw => Some("<Super><Shift>d"),
+            // As in PowerToys.
+            UtilityId::AlwaysOnTop => Some("<Super><Control>t"),
+            // PowerToys' Super+Shift+` is GNOME's "previous window of the app".
+            UtilityId::WindowZones => Some("<Super><Shift>z"),
             // Like Windows' Win+R "Run"; GNOME leaves it free.
             UtilityId::QuickLauncher => Some("<Super>r"),
             // Taken from GNOME's layout switching, which keeps its
@@ -556,6 +637,8 @@ impl UtilityConfig {
             | UtilityId::IdleScreen
             | UtilityId::ClosingEffect
             | UtilityId::Cat
+            | UtilityId::MagicLamp
+            | UtilityId::DesktopCube
             | UtilityId::PowerRename
             | UtilityId::Notch
             | UtilityId::VolumeBooster => None,
@@ -572,7 +655,14 @@ impl Config {
         self.utilities.get(&id).cloned().unwrap_or_else(|| UtilityConfig {
             enabled: !matches!(
                 id,
-                UtilityId::ScreenTime | UtilityId::IdleScreen | UtilityId::Notch | UtilityId::ClosingEffect | UtilityId::Cat
+                UtilityId::ScreenTime
+                    | UtilityId::IdleScreen
+                    | UtilityId::Notch
+                    | UtilityId::ClosingEffect
+                    | UtilityId::Cat
+                    | UtilityId::WindowZones
+                    | UtilityId::MagicLamp
+                    | UtilityId::DesktopCube
             ) && !id.is_shelved(),
             ..UtilityConfig::default_for(id)
         })
@@ -847,6 +937,7 @@ mod tests {
                 UtilityId::AppManager,
                 UtilityId::ColorPicker,
                 UtilityId::EmojiPicker,
+                UtilityId::AlwaysOnTop,
                 UtilityId::Draw,
                 UtilityId::PowerRename,
                 UtilityId::VolumeBooster,
@@ -861,8 +952,16 @@ mod tests {
             UtilityId::ClosingEffect,
             UtilityId::ScreenTime,
             UtilityId::Cat,
+            UtilityId::WindowZones,
+            UtilityId::MagicLamp,
+            UtilityId::DesktopCube,
         ] {
             assert!(!config.utility(id).enabled, "{id} should start off");
+        }
+        // Nor do they come on with an update.
+        let old: Config = toml::from_str("[utilities.clipboard]\nenabled = true\n").unwrap();
+        for id in [UtilityId::WindowZones, UtilityId::MagicLamp, UtilityId::DesktopCube] {
+            assert!(!old.utility(id).enabled, "{id} should start off after an update");
         }
     }
 
@@ -873,7 +972,7 @@ mod tests {
         assert!(!config.all_enabled());
         let (on, count) = config.enabled_count();
         assert_eq!(count, total);
-        assert_eq!(on, 8);
+        assert_eq!(on, 9);
         assert_eq!(config.set_all_enabled(true), total);
         assert!(config.all_enabled());
         assert_eq!(config.enabled_count(), (total, total));
@@ -908,6 +1007,36 @@ mod tests {
         assert_eq!(CatConfig::love_level(0), "New Friend");
         assert_eq!(CatConfig::love_level(80), "Best Friend");
         assert_eq!(CatConfig::love_level(5000), "Absolute Favourite");
+    }
+
+    #[test]
+    fn zone_layouts_survive_a_restart() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("config.toml");
+        let mut config = Config::default();
+        let custom = zones::ZoneLayout {
+            kind: "custom".into(),
+            count: 2,
+            custom: vec![[0, 0, 3000, 10_000], [3000, 0, 7000, 10_000]],
+        };
+        config.window_zones.monitors.insert("eDP-1".into(), custom.clone());
+        config.save_to(&path).unwrap();
+        let loaded = Config::load_from(&path).unwrap();
+        assert_eq!(loaded, config);
+        assert_eq!(loaded.window_zones.layout("eDP-1").zones(), custom.custom);
+        assert_eq!(loaded.window_zones.layout("HDMI-1"), zones::ZoneLayout::default());
+    }
+
+    #[test]
+    fn always_on_top_settings_fall_back_safely() {
+        let config: Config = toml::from_str("[always-on-top]\ncolor = \"#42C7B7\"\n").unwrap();
+        assert!(config.utility(UtilityId::AlwaysOnTop).enabled);
+        assert!(config.always_on_top.border);
+        assert_eq!(config.always_on_top.safe_color(), "#42C7B7");
+        for bad in ["", "42C7B7", "#42C7B", "#42C7B7; width: 9px", "#é42C7"] {
+            let cfg = AlwaysOnTopConfig { color: bad.into(), ..Default::default() };
+            assert_eq!(cfg.safe_color(), "#A78BFA", "{bad:?}");
+        }
     }
 
     #[test]

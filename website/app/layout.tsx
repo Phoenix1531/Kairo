@@ -10,9 +10,9 @@ const mono = JetBrains_Mono({ variable: "--font-jetbrains", subsets: ["latin"], 
 const sans = Inter({ variable: "--font-inter", subsets: ["latin"] });
 const display = Oxanium({ variable: "--font-oxanium", subsets: ["latin"], weight: "700" });
 
-const title = "Kairo – 15 Powerful Linux Desktop Productivity Tools";
+const title = "Kairo – 19 Powerful Linux Desktop Productivity Tools";
 const description =
-  "Discover Kairo, an all-in-one Linux desktop toolkit with 15 productivity utilities. Get voice typing, clipboard management, quick launchers, screen tools, and more. Completely free and lightweight.";
+  "Discover Kairo, an all-in-one Linux desktop toolkit with 19 productivity utilities. Get voice typing, clipboard management, quick launchers, screen tools, and more. Completely free and lightweight.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),

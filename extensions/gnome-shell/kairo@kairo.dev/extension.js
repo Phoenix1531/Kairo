@@ -22,7 +22,15 @@
 //   panel under the top bar (placement.js);
 // - replaces the clock with the Notch when it's on (notch.js, mpris.js);
 // - plays the Closing Window Effect as app windows close (closing_effect.js),
-//   following kairod's ClosingEffect property.
+//   following kairod's ClosingEffect property;
+// - serves dev.kairo.Shell1.ToggleAlwaysOnTop, which pins the focused window
+//   above the others (always_on_top.js), following kairod's AlwaysOnTop property;
+// - shows Window Zones while a window is dragged with Shift and puts windows
+//   in them (window_zones.js), following kairod's WindowZones property;
+// - pours minimized windows into their dock icon (magic_lamp.js), following
+//   kairod's MagicLamp property;
+// - turns workspaces into the sides of a cube (desktop_cube.js), following
+//   kairod's DesktopCube property.
 //
 // dev.kairo.Shell1 only answers kairo-ui: a silent screenshot or synthetic
 // keypress for any app on the session would undo protections GNOME has on
@@ -38,14 +46,18 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
+import {AlwaysOnTop} from './always_on_top.js';
 import {Cat} from './cat.js';
 import {ClosingEffect} from './closing_effect.js';
+import {DesktopCube} from './desktop_cube.js';
 import {Feedback} from './feedback.js';
 import {IdleScreen} from './idle_screen.js';
+import {MagicLamp} from './magic_lamp.js';
 import {Notch} from './notch.js';
 import {OverlayManager} from './overlay.js';
 import {Placement} from './placement.js';
 import {ScreenTime} from './screen_time.js';
+import {WindowZones} from './window_zones.js';
 
 const BUS_NAME = 'dev.kairo.Daemon';
 const OBJECT_PATH = '/dev/kairo/Daemon';
@@ -97,6 +109,8 @@ const SHELL_INTERFACE = `
       <arg type="b" name="on" direction="in"/>
       <arg type="b" name="registered" direction="out"/>
     </method>
+    <!-- Always On Top: pins the focused window above all others, or unpins it. -->
+    <method name="ToggleAlwaysOnTop"/>
   </interface>
 </node>`;
 const KAIRO_APP_ID = 'dev.kairo.Kairo';
@@ -137,6 +151,10 @@ export default class KairoExtension extends Extension {
         this._feedback = new Feedback();
         this._idleScreen = new IdleScreen();
         this._closingEffect = new ClosingEffect();
+        this._alwaysOnTop = new AlwaysOnTop();
+        this._windowZones = new WindowZones();
+        this._magicLamp = new MagicLamp();
+        this._desktopCube = new DesktopCube();
         this._overlays = new OverlayManager();
         this._placement = new Placement();
         this._screenTime = new ScreenTime((app, idleSecs) =>
@@ -155,6 +173,14 @@ export default class KairoExtension extends Extension {
                     this._idleScreen.apply(changed.IdleScreen.deepUnpack());
                 if (changed.ClosingEffect)
                     this._closingEffect.apply(changed.ClosingEffect.deepUnpack());
+                if (changed.AlwaysOnTop)
+                    this._alwaysOnTop.apply(changed.AlwaysOnTop.deepUnpack());
+                if (changed.WindowZones)
+                    this._windowZones.apply(changed.WindowZones.deepUnpack());
+                if (changed.MagicLamp)
+                    this._magicLamp.apply(changed.MagicLamp.deepUnpack());
+                if (changed.DesktopCube)
+                    this._desktopCube.apply(changed.DesktopCube.deepUnpack());
                 if (changed.Notch)
                     this._setNotch(changed.Notch.deepUnpack());
                 if (changed.Pomodoro)
@@ -194,8 +220,17 @@ export default class KairoExtension extends Extension {
         this._feedback.destroy();
         this._idleScreen.destroy();
         this._idleScreen = null;
+        this._desktopCube.destroy();
+        this._desktopCube = null;
+        // Before the closing effect, which patched the same function first.
+        this._magicLamp.destroy();
+        this._magicLamp = null;
         this._closingEffect.destroy();
         this._closingEffect = null;
+        this._alwaysOnTop.destroy();
+        this._alwaysOnTop = null;
+        this._windowZones.destroy();
+        this._windowZones = null;
         // Before the cancellable: its last report must still go out.
         this._screenTime.destroy();
         this._screenTime = null;
@@ -305,6 +340,13 @@ export default class KairoExtension extends Extension {
         invocation.return_value(null);
     }
 
+    async ToggleAlwaysOnTopAsync(_params, invocation) {
+        if (!await this._fromKairo(invocation))
+            return;
+        this._alwaysOnTop.toggle();
+        invocation.return_value(null);
+    }
+
     async RegisterOverlayGroupAsync([canvases, palette, anchor], invocation) {
         const pid = await this._fromKairo(invocation);
         if (!pid)
@@ -342,6 +384,18 @@ export default class KairoExtension extends Extension {
         this._call('org.freedesktop.DBus.Properties.Get',
             new GLib.Variant('(ss)', [INTERFACE, 'ClosingEffect']),
             reply => this._closingEffect?.apply(reply.deepUnpack()[0].deepUnpack()));
+        this._call('org.freedesktop.DBus.Properties.Get',
+            new GLib.Variant('(ss)', [INTERFACE, 'AlwaysOnTop']),
+            reply => this._alwaysOnTop?.apply(reply.deepUnpack()[0].deepUnpack()));
+        this._call('org.freedesktop.DBus.Properties.Get',
+            new GLib.Variant('(ss)', [INTERFACE, 'WindowZones']),
+            reply => this._windowZones?.apply(reply.deepUnpack()[0].deepUnpack()));
+        this._call('org.freedesktop.DBus.Properties.Get',
+            new GLib.Variant('(ss)', [INTERFACE, 'MagicLamp']),
+            reply => this._magicLamp?.apply(reply.deepUnpack()[0].deepUnpack()));
+        this._call('org.freedesktop.DBus.Properties.Get',
+            new GLib.Variant('(ss)', [INTERFACE, 'DesktopCube']),
+            reply => this._desktopCube?.apply(reply.deepUnpack()[0].deepUnpack()));
         this._call('org.freedesktop.DBus.Properties.Get',
             new GLib.Variant('(ss)', [INTERFACE, 'Notch']),
             reply => this._setNotch(reply.deepUnpack()[0].deepUnpack()));

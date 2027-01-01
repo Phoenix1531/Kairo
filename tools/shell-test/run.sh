@@ -54,6 +54,17 @@ if [ -z "${KAIRO_SHELL_TEST_INNER:-}" ]; then
         printf '\n[utilities.closing-effect]\nenabled = true\n\n[closing-effect]\neffect = "fire"\nduration_ms = 1200\n' \
             >>"$WORK/config/kairo/config.toml"
     fi
+    if [ "$SCENARIO" = window-zones ]; then
+        # The first monitor keeps the default layout, the second has its own.
+        printf '\n[utilities.window-zones]\nenabled = true\n\n[window-zones.monitors.Meta-1]\nkind = "custom"\ncustom = [[0, 0, 10000, 3000], [0, 3000, 4000, 7000], [4000, 3000, 6000, 7000]]\n' \
+            >>"$WORK/config/kairo/config.toml"
+    fi
+    if [ "$SCENARIO" = magic-lamp ]; then
+        printf '\n[utilities.magic-lamp]\nenabled = true\n\n[magic-lamp]\nduration_ms = 1200\n' >>"$WORK/config/kairo/config.toml"
+    fi
+    if [ "$SCENARIO" = desktop-cube ]; then
+        printf '\n[utilities.desktop-cube]\nenabled = true\n\n[desktop-cube]\nduration_ms = 1200\n' >>"$WORK/config/kairo/config.toml"
+    fi
     if [ "$SCENARIO" = voice ]; then
         # KAIRO_VOICE_WAV (a spoken 16-bit WAV) stands in for the microphone;
         # the user's downloaded Base model is borrowed, read-only.
@@ -68,7 +79,7 @@ if [ -z "${KAIRO_SHELL_TEST_INNER:-}" ]; then
     # Set before the bus starts: services it activates (kairod) inherit the
     # bus's environment, and must use the test's data, not the user's.
     export DCONF_PROFILE="$WORK/dconf-profile" XDG_DATA_HOME="$WORK/data" \
-        XDG_CONFIG_HOME="$WORK/config" KAIRO_TEST_SHOTS="$WORK/shots"
+        XDG_CONFIG_HOME="$WORK/config" KAIRO_TEST_SHOTS="$WORK/shots" KAIRO_TEST_UI="$ROOT/target/debug/kairo-ui"
     # The session's services inherit its output; send it to a file so this
     # returns as soon as the test ends rather than when the last one exits.
     KAIRO_SHELL_TEST_INNER=1 timeout 240 dbus-run-session -- "$0" "$SCENARIO" "$WORK" \
@@ -142,6 +153,10 @@ case "$SCENARIO" in
     closing)
         python3 -u "$HERE/closing-app.py" >"$WORK/app.log" 2>&1 &
         python3 -u "$HERE/closing-app.py" notch >"$WORK/notch-app.log" 2>&1 & ;;
+    window-zones)
+        python3 -u "$HERE/closing-app.py" >"$WORK/app.log" 2>&1 &
+        python3 -u "$HERE/text-app.py" >"$WORK/text-app.log" 2>&1 & ;;
+    always-on-top | magic-lamp | desktop-cube) python3 -u "$HERE/closing-app.py" >"$WORK/app.log" 2>&1 & ;;
     shortcut)
         KAIRO_NON_UNIQUE=1 KAIRO_HUB_PAGE=edit:clipboard \
             "$ROOT/target/debug/kairo-ui" >"$WORK/app.log" 2>&1 & ;;

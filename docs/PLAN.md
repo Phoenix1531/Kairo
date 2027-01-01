@@ -1,6 +1,6 @@
 # Kairo — Architecture & Delivery Plan
 
-Companion to `Kairo Product Requirements.md`. This document turns the PRD into an
+This document turns Kairo's product requirements (PRD) into an
 engineering plan: how Kairo is built in Rust, how it survives the Linux desktop
 fragmentation (X11 vs. Wayland, GNOME vs. KDE vs. wlroots), and in what order we
 ship.
@@ -271,6 +271,10 @@ as earlier ones land.
 | 6 | Voice Typing | Speak into any text box; offline speech-to-text with noise filtering | Microphone, input injection (shared with the pickers) | Large |
 | 7 | Volume Booster | Speakers past 100%, to 200%, through PipeWire's software gain (`wpctl`); turns on GNOME's over-amplification so its keys and slider don't pull it back | none | Small |
 | 8 | Closing Window Effect | Windows burn, dissolve, pixelate, switch off like a TV or glide away as they close | Shell-extension shaders on the window actor | Medium |
+| 9 | Always On Top | Pin a window above all others, with a border | Window layers and a border actor, in the Shell extension | Small |
+| 10 | Window Zones | Divide each monitor into zones and snap windows into them | Window placement and an overlay, in the Shell extension | Medium |
+| 11 | Magic Lamp Effect | Minimized windows pour into their dock icon and back | Shell-extension shader | Medium |
+| 12 | Desktop Cube | Workspaces as the sides of a turning cube | Shell-extension patches to the workspace animation and overview | Medium |
 
 #### 1. Unified App Manager
 - **What:** one view of every application however it was installed (apt,
@@ -563,7 +567,30 @@ as earlier ones land.
   (`tools/shell-test/run.sh closing …`): each effect attaches mid-close and
   every close completes.
 
-#### 9. All-utilities switch (enable/disable everything)
+#### 9. Always On Top, Window Zones, Magic Lamp, Desktop Cube
+- **What:** the first two are PowerToys' Always On Top and FancyZones, the
+  other two Compiz favourites. Each is a file in the extension
+  (`always_on_top.js`, `window_zones.js`, `magic_lamp.js`, `desktop_cube.js`)
+  that follows a kairod property of the same name and undoes itself when
+  turned off. References (Desktop Cube, Compiz's magic lamp) are GPL; the
+  code is Kairo's own.
+- **Zones:** layouts are in ten-thousandths of the work area, so one file
+  works at any size; `kairo-config/src/zones.rs` has the split, merge and
+  divider rules, tested there. The editor is `kairo-ui/src/zone_editor.rs`.
+- **Magic lamp:** hooks `_shouldAnimateActor` like the closing effect. A
+  canvas over the monitor holds a clone of the window, and the shader works
+  backwards from each pixel to the point of the window that lands there.
+  `Clutter.DeformEffect` would be the obvious tool, but draws nothing on
+  GNOME 46.
+- **Cube:** GNOME still does the switching; `MonitorGroup`'s progress setter
+  and `WorkspacesView`'s layout are patched to place each workspace with a
+  matrix that holds its own perspective, since the stage's is centered on all
+  monitors together and would shear each cube.
+- **Limits:** zones can't overlap. The cube needs workspaces side by side.
+  Tested headless on GNOME 46 (`tools/shell-test/`), at 100% and 200%, with
+  two monitors.
+
+#### 10. All-utilities switch (enable/disable everything)
 - **What:** one switch on the hub's Home page turns every Kairo utility on or
   off at once. Off stops all of Kairo in a click; on turns everything on and,
   if GNOME still needs to load the extension, offers to log out.
