@@ -12,6 +12,26 @@
  * `env.ASSETS.fetch(request)` is the supported way.
  */
 
+/** Part of a video. The asset handler only sends whole files, while the cache
+ *  answers Range requests (206), so the file goes through the cache. */
+async function range(request, env, url) {
+  const asset = await env.ASSETS.fetch(new Request(url));
+  if (!asset.ok) return asset;
+  // By ETag: a new version of the file is a new entry.
+  const key = `${url.origin}${url.pathname}?${encodeURIComponent(asset.headers.get("ETag") ?? "")}`;
+  const ask = () => caches.default.match(new Request(key, { headers: { Range: request.headers.get("Range") } }));
+  const hit = await ask();
+  if (hit) {
+    await asset.body?.cancel();
+    return hit;
+  }
+  const headers = new Headers(asset.headers);
+  headers.set("Cache-Control", "public, max-age=86400");
+  headers.set("Accept-Ranges", "bytes");
+  await caches.default.put(key, new Response(asset.body, { headers }));
+  return ask();
+}
+
 const worker = {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -21,6 +41,11 @@ const worker = {
     if (url.pathname === "/") {
       url.pathname = "/index.html";
       return env.ASSETS.fetch(new Request(url, request));
+    }
+
+    if (url.pathname.endsWith(".mp4") && request.headers.has("Range")) {
+      const part = await range(request, env, url);
+      if (part) return part;
     }
 
     // Everything else (html, images, fonts, chunks) is served by the assets

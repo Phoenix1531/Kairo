@@ -44,7 +44,8 @@ export default function Home() {
         </div>
         <div className="mx-auto grid max-w-[1440px] gap-5 px-4 pb-20 sm:px-6 lg:grid-cols-[2fr_1fr]">
           <Reveal>
-            <Shot src="/shots/notch.webp" alt="Kairo Notch open below the clock, showing notes, a Pomodoro timer and system stats" priority />
+            <Shot src="/demo.webp" film="/demo.mp4" alt="Kairo demo: all the tools at work, in two and a half minutes" />
+            <p className="mt-3 font-mono text-xs text-muted">sample data, waiting times cut</p>
           </Reveal>
           <Reveal delay={0.1}>
             <Terminal

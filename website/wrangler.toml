@@ -10,3 +10,6 @@ main = "worker.js"
 directory = "./out"
 binding = "ASSETS"
 not_found_handling = "404-page"
+# The asset handler ignores Range requests, which Safari needs to play a video
+# at all; worker.js answers them.
+run_worker_first = ["/*.mp4"]

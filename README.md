@@ -2,6 +2,10 @@
 
 **The Linux power toolkit.**
 
+<a href="https://getkairo.tech/demo.mp4"><img src="website/public/demo.webp" alt="Watch the Kairo demo (2:27)" width="100%"></a>
+
+<sub>Click to watch, with sound. Sample data, waiting times cut.</sub>
+
 A lightweight, powerful companion that helps you do more on Linux. 
 
 Kairo is a Linux-first productivity toolkit: everyday desktop utilities, each a
@@ -123,7 +127,7 @@ The version lives in exactly one place: `[workspace.package] version` in
 `Cargo.toml`. Everything else reads it from there.
 
 1. Bump `version` in `Cargo.toml`.
-2. Tag the commit (`git tag v0.1.4`) and push the tag.
+2. Tag the commit (`git tag v0.1.5`) and push the tag.
 
 Pushing the tag runs `.github/workflows/release.yml`, which builds the `.deb`,
 publishes it to the APT repository at apt.getkairo.tech and attaches it to a
