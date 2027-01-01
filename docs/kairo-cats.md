@@ -100,8 +100,9 @@ State files (in the Kairo data directory): `cat-greeted` and `cat-love-<characte
   - the pupils follow the pointer
   - all 8 events play their mapped reactions and lines
   - live switching between characters works
+  - every pixel of the cat is on screen, whole and sharp; `KAIRO_TEST_SCALE=2` runs it all at 200%, and then also changes the display scale to 100% and back while the cat is out
 
-  Last run: Madhav 17/17, Chiku 17/17, Professor 17/17, Mochi 18/18.
+  Last run: Madhav, Chiku and Professor 21/21, Mochi 22/22; at 200%, 27/27 and 28/28.
 
 ## Known gaps
 

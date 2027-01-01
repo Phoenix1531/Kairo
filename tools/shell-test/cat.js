@@ -2,11 +2,15 @@
 // madhav) drops in and greets you with its own lines; drags, drops and pets
 // get its own reactions; its pupils follow the pointer; random behaviour
 // never interrupts a drag; every system event plays its mapped reaction;
-// every animation the character names exists; and switching character works.
+// every animation the character names exists; switching character works; and
+// it's drawn whole and sharp at the display scale (KAIRO_TEST_SCALE) and after
+// that changes.
 import Clutter from 'gi://Clutter';
+import GdkPixbuf from 'gi://GdkPixbuf';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Shell from 'gi://Shell';
+import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
@@ -60,6 +64,72 @@ export default class Driver extends Extension {
         return test();
     }
 
+    // Sets every monitor's scale, as the Displays settings do.
+    async _setScale(scale) {
+        const call = (method, args) => new Promise((resolve, reject) => Gio.DBus.session.call(
+            'org.gnome.Mutter.DisplayConfig', '/org/gnome/Mutter/DisplayConfig', 'org.gnome.Mutter.DisplayConfig',
+            method, args, null, Gio.DBusCallFlags.NONE, -1, null, (bus, r) => {
+                try {
+                    resolve(bus.call_finish(r).recursiveUnpack());
+                } catch (e) {
+                    reject(e);
+                }
+            }));
+        const [serial, monitors, logical] = await call('GetCurrentState', null);
+        const mode = connector => monitors.find(m => m[0][0] === connector)[1].find(m => m[6]['is-current'])[0];
+        const config = logical.map(([x, y, , transform, primary, specs]) =>
+            [x, y, scale, transform, primary, specs.map(([connector]) => [connector, mode(connector), {}])]);
+        await call('ApplyMonitorsConfig', new GLib.Variant('(uua(iiduba(ssa{sv}))a{sv})', [serial, 1, config, {}]));
+    }
+
+    // Whether every opaque pixel of the frame is on screen as a solid block
+    // of `n` screen pixels (not cropped, shifted or blurred), pupils on top.
+    async _drawnWhole(cat, name) {
+        const n = 2 * St.ThemeContext.get_for_stage(global.stage).scale_factor;
+        // Held still while the screen is read.
+        GLib.source_remove(cat._tick);
+        cat._tick = cat._tickMs = 0;
+        await sleep(200);
+        await this._shot(name);
+        const screen = GdkPixbuf.Pixbuf.new_from_file(`${SHOTS}/${CHARACTER}-${name}.png`);
+        const strip = GdkPixbuf.Pixbuf.new_from_file(`${cat._dir}/cat/${cat._character}/${cat._anim}@1.png`);
+        const size = cat._meta.frame;
+        const pupils = cat._pupils.filter(p => p.visible);
+        const covers = (p, x, y) => x * n >= p.x && x * n < p.x + p.width && y * n >= p.y && y * n < p.y + p.height;
+        const reader = pixbuf => {
+            const [bytes, stride, channels] = [pixbuf.get_pixels(), pixbuf.rowstride, pixbuf.n_channels];
+            return (x, y) => bytes.subarray(y * stride + x * channels, y * stride + (x + 1) * channels);
+        };
+        const want = reader(strip), got = reader(screen);
+        let wrong = 0, seen = 0;
+        for (let y = 0; y < size; y++) {
+            for (let x = 0; x < size; x++) {
+                const [r, g, b, a] = want(cat._frame * size + x, y);
+                if (a < 255 || pupils.some(p => covers(p, x, y)))
+                    continue;
+                seen++;
+                const left = Math.round(cat._x) + (cat._facing > 0 ? x : size - 1 - x) * n;
+                const top = Math.round(cat._y) + y * n;
+                if ([0, n - 1].some(dy => [0, n - 1].some(dx => {
+                    const p = got(left + dx, top + dy);
+                    return Math.max(Math.abs(p[0] - r), Math.abs(p[1] - g), Math.abs(p[2] - b)) > 2;
+                })))
+                    wrong++;
+            }
+        }
+        // Each pupil's far corner, away from its shine.
+        const dark = pupils.filter(p => {
+            const x = p.x + p.width - 1;
+            const at = got(Math.round(cat._x) + (cat._facing > 0 ? x : cat._size - 1 - x),
+                Math.round(cat._y) + p.y + p.height - 1);
+            return [0x1A, 0x16, 0x20].every((v, i) => Math.abs(at[i] - v) <= 2);
+        });
+        this._check(`${name}-pupils`, pupils.length === 2 && dark.length === 2, `${dark.length} drawn`);
+        this._check(`${name}-whole`, seen && !wrong && cat._size === size * n,
+            `${seen - wrong}/${seen} pixels, ${cat._size} px wide`);
+        cat._reschedule();
+    }
+
     async _run() {
         Main.overview.hide();
         console.log('KAIROTEST waiting');
@@ -72,6 +142,7 @@ export default class Driver extends Extension {
         await this._until(() => (cat = ext?.stateObj?._cat)?._actor, 30000);
         if (!cat?._actor)
             throw new Error('no cat');
+        cat.systemEvent = () => {}; // not this computer's own load and battery
         // Every animation the character names exists in its sprites.
         const named = new Set(['idle', 'land', 'drag', 'walk', 'run', 'jump']);
         Object.values(c.moods).forEach(m => named.add(m.idle));
@@ -140,12 +211,27 @@ export default class Driver extends Extension {
         await sleep(600);
         const pupil = () => (cat._pupils[0].visible ? cat._pupils[0].x : null);
         this._move(5, cat._y);
-        await sleep(800);
+        await sleep(3000); // the Professor's eyes are slow
         const left = pupil();
         this._move(area.width - 5, cat._y);
-        await sleep(800);
+        await this._until(() => pupil() !== null && pupil() !== left, 5000);
         const right = pupil();
         this._check('eyes-follow', left !== null && right !== null && left !== right, `${left} vs ${right}`);
+
+        // Drawn whole at this display scale, and still after it changes (at
+        // 1, the test's monitors are too small to go to 2).
+        const scaleFactor = () => St.ThemeContext.get_for_stage(global.stage).scale_factor;
+        const scale = scaleFactor();
+        this._check('display-scale', scale === Number(GLib.getenv('KAIRO_TEST_SCALE') || 1), `${scale}`);
+        for (const [name, to] of [['6-scale', scale], ['7-rescaled', 1], ['8-scaled-back', scale]].slice(0, scale > 1 ? 3 : 1)) {
+            if (to !== scaleFactor())
+                await this._setScale(to);
+            await this._until(() => scaleFactor() === to, 5000);
+            cat._brain.settings.random = false; // it may be a new one
+            await this._until(() => cat._mode === 'idle' && cat._anim === 'idle' && !cat._bubble, 15000);
+            this._check(`${name}-stands`, scaleFactor() === to && standing(), `scale ${scaleFactor()}, ${cat._mode}`);
+            await this._drawnWhole(cat, name);
+        }
 
         // Every system event plays the character's mapped reaction.
         this._move(area.width - 5, area.y + 40);

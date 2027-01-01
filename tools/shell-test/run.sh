@@ -91,8 +91,13 @@ gsettings set org.gnome.desktop.background picture-options 'none'
 gsettings set org.gnome.desktop.background color-shading-type 'solid'
 gsettings set org.gnome.desktop.background primary-color '#000000'
 gsettings set org.gnome.desktop.interface enable-animations true
+# KAIRO_TEST_SCALE: the display scale, 1 (100%) or 2 (200%); the monitors get
+# as many more pixels, so the layout stays the same.
+SCALE=${KAIRO_TEST_SCALE:-1}
+gsettings set org.gnome.desktop.interface scaling-factor "$SCALE"
 # Two monitors: Draw on Screen must put a canvas on each.
-gnome-shell --headless --virtual-monitor 1280x800 --virtual-monitor 1024x768 --wayland --no-x11 \
+gnome-shell --headless --virtual-monitor $((1280 * SCALE))x$((800 * SCALE)) \
+    --virtual-monitor $((1024 * SCALE))x$((768 * SCALE)) --wayland --no-x11 \
     --wayland-display kairo-test-0 --sm-disable >"$WORK/shell.log" 2>&1 &
 SHELL_PID=$!
 for _ in $(seq 1 30); do

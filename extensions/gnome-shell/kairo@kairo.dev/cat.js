@@ -12,7 +12,8 @@
 // every window and know where the pointer and the windows are. Typing is
 // inferred without seeing a single key: input is active while the pointer
 // stays still. Sprites are tools/gen_cat.py's strips in cat/<character>/,
-// pre-scaled (St smooths scaled backgrounds, which blurs pixel art).
+// pre-scaled for each size and drawn with Cairo (St smooths scaled
+// backgrounds, which blurs pixel art).
 // Settings come from kairod's Cat property; the day's first greeting from
 // GreetToday, and Mochi's love meter from Love.
 
@@ -22,6 +23,7 @@ import GLib from 'gi://GLib';
 import Graphene from 'gi://Graphene';
 import Meta from 'gi://Meta';
 import St from 'gi://St';
+import Cairo from 'cairo';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
@@ -31,7 +33,7 @@ import {CHARACTERS} from './characters.js';
 // Ticks while something moves or animates quickly; slower while resting.
 const FAST_MS = 1000 / 12;
 const SLOW_MS = 1000 / 4;
-// Walking speed and gravity, in sprite pixels (times the scale).
+// Walking speed and gravity, in sprite pixels.
 const WALK_PX = 0.8;
 const RUN_PX = 2.4;
 const GRAVITY_PX = 0.6;
@@ -66,9 +68,20 @@ export class Cat {
         this._stillSince = 0;
         this._typingSince = 0;
         this._pupilAt = [[0, 0], [0, 0]];
+        // The display scale changed: the same cat, drawn for the new one.
+        // (One that's leaving in a _poof is replaced by one that fits.)
+        this._theme = St.ThemeContext.get_for_stage(global.stage);
+        this._themeId = this._theme.connect('notify::scale-factor', () => {
+            if (!this._actor || this._actor.get_transition('opacity'))
+                return;
+            const x = this._x;
+            this._hide();
+            this._show(this._character, this._scale, x);
+        });
     }
 
     destroy() {
+        this._theme.disconnect(this._themeId);
         this._hide();
     }
 
@@ -120,26 +133,33 @@ export class Cat {
         this._scale = scale;
         this._meta = JSON.parse(new TextDecoder().decode(
             GLib.file_get_contents(`${this._dir}/cat/${character}/cat.json`)[1]));
-        const size = this._meta.frame * scale;
+        // Screen pixels per sprite pixel: St scales lengths in CSS for the
+        // display, not an actor's own size and position.
+        const px = scale * this._theme.scale_factor;
+        this._px = px;
+        const size = this._meta.frame * px;
         this._size = size;
         this._actor = new St.Widget({
             width: size, height: size, reactive: true, track_hover: true,
             pivot_point: new Graphene.Point({x: 0.5, y: 1}),
         });
-        // Clipped: St paints the whole strip, not just the frame in view.
         this._sprite = new St.Widget({
-            width: size, height: size, clip_to_allocation: true,
+            width: size, height: size,
             pivot_point: new Graphene.Point({x: 0.5, y: 0.5}),
         });
+        // Under the pupils: a drawing area doesn't paint its own children.
+        this._canvas = new St.DrawingArea({width: size, height: size});
+        this._canvas.connect('repaint', () => this._paintFrame());
+        this._sprite.add_child(this._canvas);
         const [pw, ph] = this._meta.pupil;
         // Pupils with a shine (gen_cat.py draws the same in its sheets).
         this._pupils = [0, 1].map(() => {
             const pupil = new St.Widget({
-                width: pw * scale, height: ph * scale, visible: false,
+                width: pw * px, height: ph * px, visible: false,
                 style: 'background-color: #1A1620;',
             });
             pupil.add_child(new St.Widget({
-                width: 2 * scale, height: 2 * scale, style: 'background-color: #FFFFFF;',
+                width: 2 * px, height: 2 * px, style: 'background-color: #FFFFFF;',
             }));
             return pupil;
         });
@@ -157,9 +177,9 @@ export class Cat {
         this._prio = PRIORITY.idle;
         this._brain = new Behaviour(this, character, this._settings);
         // Drops in (near the pointer, or where the last cat was) and lands.
-        const px = x ?? global.get_pointer()[0] - size / 2;
-        const floor = this._floor(px + size / 2);
-        this._x = Math.min(Math.max(px, floor.x1), floor.x2);
+        const left = x ?? global.get_pointer()[0] - size / 2;
+        const floor = this._floor(left + size / 2);
+        this._x = Math.min(Math.max(left, floor.x1), floor.x2);
         this._y = Main.panel.height;
         this._surface = floor;
         this._fall();
@@ -288,7 +308,7 @@ export class Cat {
 
     _move(now) {
         if (this._mode === 'fall') {
-            this._vy += GRAVITY_PX * this._scale;
+            this._vy += GRAVITY_PX * this._px;
             this._y += this._vy;
             const landing = this._landing();
             if (this._y + this._size >= landing.y) {
@@ -319,7 +339,7 @@ export class Cat {
             this._y = this._surface.y - this._size;
         }
         if (this._mode === 'walk') {
-            this._x += this._speed * this._scale * this._facing;
+            this._x += this._speed * this._px * this._facing;
             if ((this._facing > 0 && this._x >= this._target) || (this._facing < 0 && this._x <= this._target))
                 this._finish();
         }
@@ -447,7 +467,7 @@ export class Cat {
             target = this._x + (Math.random() < 0.5 ? -reach : reach);
         }
         this._target = Math.min(Math.max(target, s.x1), s.x2);
-        if (Math.abs(this._target - this._x) < this._scale * 4)
+        if (Math.abs(this._target - this._x) < this._px * 4)
             return false;
         this._facing = this._target >= this._x ? 1 : -1;
         this._speed = action.move === 'run' ? RUN_PX : WALK_PX;
@@ -487,9 +507,8 @@ export class Cat {
         this._anim = name;
         this._frame = 0;
         this._frameAt = this.now();
-        this._spriteStyle = `background-image: url("file://${this._dir}/cat/${this._character}/${name}@${this._scale}.png");` +
-            'background-repeat: no-repeat;';
-        this._drawFrame();
+        this._strip = Cairo.ImageSurface.createFromPNG(`${this._dir}/cat/${this._character}/${name}@${this._scale}.png`);
+        this._canvas.queue_repaint();
     }
 
     _animate(now) {
@@ -497,7 +516,7 @@ export class Cat {
         if (now - this._frameAt >= 1000 / meta.fps) {
             this._frameAt = now;
             this._frame = meta.loop ? (this._frame + 1) % meta.frames : Math.min(this._frame + 1, meta.frames - 1);
-            this._drawFrame();
+            this._canvas.queue_repaint();
         }
         this._sprite.scale_x = this._facing;
         // Wakes when the pointer comes close (as one does), not every tick.
@@ -508,8 +527,13 @@ export class Cat {
         }
     }
 
-    _drawFrame() {
-        this._sprite.style = `${this._spriteStyle}background-position: ${-this._frame * this._size}px 0px;`;
+    _paintFrame() {
+        const cr = this._canvas.get_context();
+        cr.scale(this._theme.scale_factor, this._theme.scale_factor);
+        cr.setSourceSurface(this._strip, -this._frame * this._meta.frame * this._scale, 0);
+        cr.getSource().setFilter(Cairo.Filter.NEAREST);
+        cr.paint();
+        cr.$dispose();
     }
 
     // Pupils lean toward the pointer within each eye, each character in its
@@ -518,7 +542,7 @@ export class Cat {
         const sockets = this._meta.anims[this._anim].eyes[this._frame];
         const style = CHARACTERS[this._character].eyes;
         const [px, py] = global.get_pointer();
-        const s = this._scale;
+        const s = this._px;
         const [pw, ph] = this._meta.pupil;
         this._eyeTicks = (this._eyeTicks ?? 0) + 1;
         this._pupils.forEach((pupil, i) => {
@@ -616,7 +640,7 @@ export class Cat {
     _onDrag(event) {
         const [x, y] = event.get_coords();
         const p = this._press;
-        if (!p.moved && Math.hypot(x - p.x, y - p.y) < 6)
+        if (!p.moved && Math.hypot(x - p.x, y - p.y) < 6 * this._theme.scale_factor)
             return Clutter.EVENT_STOP;
         if (!p.moved) {
             p.moved = true;
@@ -737,8 +761,9 @@ export class Cat {
         const area = Main.layoutManager.getWorkAreaForMonitor(
             Math.max(Main.layoutManager.findIndexForActor(this._actor), 0));
         const [w, h] = [this._bubble.width, this._bubble.height];
-        const x = Math.min(Math.max(this._x + this._size / 2 - w / 2, area.x + 8), area.x + area.width - w - 8);
-        const y = Math.max(this._y - h - 4, area.y + 8);
+        const gap = 8 * this._theme.scale_factor;
+        const x = Math.min(Math.max(this._x + this._size / 2 - w / 2, area.x + gap), area.x + area.width - w - gap);
+        const y = Math.max(this._y - h - gap / 2, area.y + gap);
         this._bubble.set_position(Math.round(x), Math.round(y));
     }
 
