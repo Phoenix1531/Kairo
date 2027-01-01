@@ -160,6 +160,7 @@ export function CodeTitle({
 }) {
   const ref = useRef<HTMLHeadingElement>(null);
   const [shown, setShown] = useState(text);
+  const words = text.split(" ");
 
   useOnView(ref, () => {
     if (!motionAllowed()) return;
@@ -193,7 +194,11 @@ export function CodeTitle({
         {shown.split(" ").map((w, k) => (
           <Fragment key={k}>
             {k > 0 && " "}
-            <span className="inline-block whitespace-nowrap">{w}</span>
+            {/* The real word holds the space, so the glyphs' widths can't move the page. */}
+            <span className="inline-grid whitespace-nowrap">
+              {shown !== text && <span className="invisible [grid-area:1/1]">{words[k]}</span>}
+              <span className={shown === text ? "" : "w-0 [grid-area:1/1]"}>{w}</span>
+            </span>
           </Fragment>
         ))}
       </span>

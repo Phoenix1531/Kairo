@@ -33,7 +33,7 @@ const faqs: { q: string; a: React.ReactNode }[] = [
     q: "Does it run in the background? How heavy is it?",
     a: (
       <p>
-        A small background service listens for your shortcuts: about 8 MB of memory and no CPU while idle. Tool
+        A small background service listens for your shortcuts: about 10 MB of memory and no CPU while idle. Tool
         windows start when you press a shortcut and close a few minutes after you&apos;re done.
       </p>
     ),
@@ -42,8 +42,8 @@ const faqs: { q: string; a: React.ReactNode }[] = [
     q: "How do I update Kairo?",
     a: (
       <p>
-        You don&apos;t have to. Installing Kairo adds its update source, so new versions arrive through Ubuntu&apos;s
-        Software Updater with your other updates.
+        Installing Kairo adds its update source, so Kairo shows &ldquo;Update available&rdquo; when there&apos;s a new
+        version. Click it, and Ubuntu&apos;s Software Updater installs it once you approve.
       </p>
     ),
   },

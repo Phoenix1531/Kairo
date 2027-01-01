@@ -8,7 +8,7 @@ import { CodeTitle } from "@/components/code";
 
 export const metadata: Metadata = {
   title: "Download",
-  description: "Download Kairo for Ubuntu 24.04 or newer with GNOME. A free, lightweight Linux desktop toolkit, 15 tools, 32 MB, runs locally.",
+  description: `Download Kairo for Ubuntu 24.04 or newer with GNOME. A free, lightweight Linux desktop toolkit, 15 tools, ${download.size}, runs locally.`,
   alternates: { canonical: "/download" },
 };
 
@@ -49,7 +49,7 @@ export default function Download() {
             <p className="mb-3 font-mono text-xs text-muted">then, in the folder you downloaded it to:</p>
             <CopyCommand command={`sudo apt install ./${download.file}`} caret />
             <p className="mt-3 font-mono text-xs text-faint">
-              updates arrive by themselves, through ubuntu&apos;s software updater.
+              when there&apos;s a new version, kairo tells you and ubuntu&apos;s software updater installs it.
             </p>
           </div>
         )}

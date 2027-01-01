@@ -19,7 +19,7 @@ export function Nav() {
   const [open, setOpen] = useState(false);
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-bg/80 backdrop-blur-md">
-      <nav className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4 sm:px-6" aria-label="Main">
+      <nav className="mx-auto flex h-14 max-w-[1440px] items-center gap-4 px-4 sm:px-6" aria-label="Main">
         <Link href="/" className="flex items-center gap-2 font-mono text-sm font-semibold tracking-tight" onClick={() => setOpen(false)}>
           <Image src="/logo.svg" alt="" width={22} height={22} priority />
           kairo

@@ -16,7 +16,7 @@ export default function Home() {
       {/* Hero */}
       <section className="relative isolate overflow-hidden">
         <CodeBackground />
-        <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 pb-16 pt-16 sm:px-6 sm:pt-24 lg:grid-cols-[1fr_auto]">
+        <div className="mx-auto grid max-w-[1440px] items-center gap-10 px-4 pb-16 pt-16 sm:px-6 sm:pt-24 lg:grid-cols-[1fr_auto]">
           <div className="min-w-0">
             <p className="font-mono text-xs text-muted">
               <span className="text-teal">●</span> kairo {version} · 15 tools · Rust · free · offline
@@ -24,7 +24,7 @@ export default function Home() {
             <CodeTitle
               as="h1"
               text="Linux on steroids"
-              sub="the tools you wish linux came with."
+              sub="the tools linux forgot to ship."
               className="holo font-display! mt-5 max-w-4xl text-5xl uppercase leading-[0.95] tracking-tight sm:text-7xl lg:text-8xl"
               subClassName="font-mono! tracking-normal text-lg normal-case not-italic sm:text-xl"
             />
@@ -42,7 +42,7 @@ export default function Home() {
           </div>
           <Logo3D className="order-first mx-auto w-56 sm:w-72 lg:order-none lg:w-[440px]" />
         </div>
-        <div className="mx-auto grid max-w-6xl gap-5 px-4 pb-20 sm:px-6 lg:grid-cols-[2fr_1fr]">
+        <div className="mx-auto grid max-w-[1440px] gap-5 px-4 pb-20 sm:px-6 lg:grid-cols-[2fr_1fr]">
           <Reveal>
             <Shot src="/shots/notch.webp" alt="Kairo Notch open below the clock, showing notes, a Pomodoro timer and system stats" priority />
           </Reveal>
@@ -65,7 +65,7 @@ export default function Home() {
       <Marquee items={utilities.map((u) => u.name.toLowerCase())} />
 
       {/* The toolkit, one unified section, flagships first */}
-      <Block n="01" label="the toolkit" title="everything you need. already in kairo." sub="from everyday productivity to powerful desktop utilities, together in one place.">
+      <Block n="01" label="the toolkit" title="it's all already in kairo." sub="fifteen tools. one app.">
         <div className="mt-14 space-y-20">
           {flagship.map((u, i) =>
             u.slides ? (
@@ -73,26 +73,27 @@ export default function Home() {
               // and the panel is wide, so it does not belong in a column.
               <Reveal key={u.id}>
                 <article>
-                  <div className="max-w-2xl">
+                  <div className="max-w-3xl">
                     <p className="font-mono text-xs text-iris">
                       <span className="text-teal">01</span> / flagship
                     </p>
                     <CodeTitle as="h3" text={u.name.toLowerCase()} sub={u.tagline} className="mt-2 text-3xl sm:text-4xl" />
                     <p className="mt-4 leading-relaxed text-soft">{u.description}</p>
                   </div>
-                  <div className="mt-10 grid gap-10 lg:grid-cols-[1.15fr_1fr] lg:items-start">
+                  {/* The picture leads; the tools sit beside it as a rail. */}
+                  <div className="mt-10 grid gap-8 lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)] lg:gap-10">
                     <UtilityMedia u={u} />
                     <div>
                       <p className="font-mono text-xs uppercase tracking-[0.2em] text-faint">inside the notch</p>
-                      <ul className="mt-5 divide-y divide-line border-y border-line">
+                      <ul className="mt-4 divide-y divide-line border-y border-line">
                         {u.slides.map((s) => (
-                          <li key={s.name} className="py-3.5">
+                          <li key={s.name} className="py-3">
                             <p className="font-mono text-sm font-semibold">{s.name}</p>
-                            <p className="mt-1 text-sm leading-relaxed text-soft">{s.caption}</p>
+                            <p className="mt-0.5 text-[13px] leading-relaxed text-soft">{s.caption}</p>
                           </li>
                         ))}
                       </ul>
-                      <div className="mt-6">
+                      <div className="mt-5">
                         <span className="font-mono text-xs text-muted">{u.trigger}</span>
                       </div>
                     </div>
@@ -131,7 +132,7 @@ export default function Home() {
       </Block>
 
       {/* Remaining tools */}
-      <Block n="02" label="and there's more" title="the little things that make a big difference." sub="the shortcuts, helpers, and everyday utilities that make you wonder how you worked without them.">
+      <Block n="02" label="and there's more" title="the little things." sub="the ones you forget you have.">
         <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {rest.map((u) => (
             <Reveal key={u.id}>
@@ -155,8 +156,8 @@ export default function Home() {
       <Block
         n="03"
         label="performance"
-        title="powerful tools shouldn't slow down your desktop."
-        sub="built with rust to stay lightweight and efficient."
+        title="heavy on features, light on memory."
+        sub="rust under the hood. ~10 MB in the background."
       >
         <MemoryGauge mb={footprint.daemonMb} label={`${footprint.daemonMb} megabytes of background RAM`} />
 
@@ -177,9 +178,9 @@ export default function Home() {
         <p className="mt-6 max-w-2xl text-sm text-muted">
           The ~{footprint.daemonMb} MB is the background service only, it sits at <Counter to={footprint.idleCpu} suffix="%" /> CPU
           while it listens for your shortcuts. Tool windows start on your first shortcut, stay warm for a few minutes so the
-          next one is instant, then exit and give their memory back. The download is {footprint.debMb} MB
+          next one is instant, then exit and give their memory back. The download is {download.size}
           ({footprint.installedMb} MB installed, offline OCR included); OCR and voice load their models on top, only while they
-          run, and Voice Typing&apos;s model (32 or 67 MB) downloads once, only if you use it. Measured on a 2014 dual-core
+          run, and Voice Typing&apos;s model (32 to 67 MB) downloads once, only if you use it. Measured on a 2014 dual-core
           laptop running Ubuntu 24.04.
         </p>
       </Block>
@@ -202,20 +203,20 @@ export default function Home() {
       </Block>
 
       {/* FAQ */}
-      <Block id="faq" n="05" label="questions" title="before you install." sub="asked before anyone asked.">
+      <Block id="faq" n="05" label="questions" title="before you install." sub="straight answers.">
         <div className="mt-10">
           <Faq />
         </div>
       </Block>
 
       {/* Coffee + closing */}
-      <section className="mx-auto max-w-6xl px-4 pb-24 sm:px-6">
+      <section className="mx-auto max-w-[1440px] px-4 pb-24 sm:px-6">
         <div className="grid gap-5 lg:grid-cols-2">
           <StarCard />
           <CoffeeCard />
         </div>
         <div className="mt-24 text-center">
-          <CodeTitle text="your linux desktop can do more." sub="15 useful tools. one lightweight toolkit." className="text-4xl sm:text-6xl" />
+          <CodeTitle text="more power, less fuss." sub="fifteen tools. zero subscriptions." className="text-4xl sm:text-6xl" />
           <p className="mx-auto mt-6 max-w-xl text-soft">
             Built with Rust. Designed for Linux. Completely free. No subscriptions, no unnecessary background overhead , 
             just tools that make your desktop better.

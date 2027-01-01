@@ -36,7 +36,7 @@ export const utilities: Utility[] = [
     name: "Kairo Notch",
     tagline: "Your everyday tools, one click away.",
     description:
-      "The clock becomes a notch. Click it and six tools open right under the top bar: notes, a focus timer, music controls, live system stats, a speed test and the File Kit. No window to hunt for, no app to switch to — the panel is there when you want it and gone when you don't.",
+      "The clock becomes a notch. Click it and six tools open right under the top bar: notes, a focus timer, music controls, live system stats, a speed test and the File Kit. No window to hunt for, no app to switch to: the panel is there when you want it and gone when you don't.",
     points: ["Compact interface with six built-in tools", "Pomodoro counts down in the notch", "Controls any app's music", "Image & PDF compressor"],
     trigger: "click the clock",
     flagship: true,

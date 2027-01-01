@@ -42,11 +42,11 @@ export default function Features() {
     <div>
       <header className="relative isolate overflow-hidden">
         <CodeBackground />
-        <div className="mx-auto max-w-6xl px-4 pb-12 pt-16 sm:px-6 sm:pt-24">
+        <div className="mx-auto max-w-[1440px] px-4 pb-12 pt-16 sm:px-6 sm:pt-24">
           <p className="font-mono text-xs text-muted">
             <span className="text-teal">00</span> / features
           </p>
-          <CodeTitle as="h1" text="everything you need. already in kairo." sub="all fifteen tools, one lightweight toolkit." className="mt-4 max-w-3xl text-4xl leading-tight sm:text-6xl" />
+          <CodeTitle as="h1" text="everything you need. already in kairo." sub="fifteen tools. one app." className="mt-4 max-w-3xl text-4xl leading-tight sm:text-6xl" />
           <p className="mt-6 max-w-2xl text-lg text-soft">
             From everyday productivity to powerful desktop utilities, Kairo brings the tools you need together in one
             place. Built with Rust, offline-first, and free.
@@ -56,7 +56,7 @@ export default function Features() {
 
       {/* Quick jump to any tool */}
       <nav aria-label="Tools" className="sticky top-14 z-30 border-y border-line bg-bg/85 backdrop-blur-md">
-        <ul className="scroll-x mx-auto flex max-w-6xl gap-2 overflow-x-auto px-4 py-3 font-mono text-xs sm:px-6">
+        <ul className="scroll-x mx-auto flex max-w-[1440px] gap-2 overflow-x-auto px-4 py-3 font-mono text-xs sm:px-6">
           {utilities.map((u) => (
             <li key={u.id}>
               <a href={`#${u.id}`} className="inline-block whitespace-nowrap rounded-full border border-line px-3 py-1.5 text-soft transition-colors hover:border-iris/60 hover:text-ink">
@@ -68,7 +68,7 @@ export default function Features() {
       </nav>
 
       {/* Flagships */}
-      <section id="flagships" className="mx-auto max-w-6xl scroll-mt-28 px-4 py-20 sm:px-6">
+      <section id="flagships" className="mx-auto max-w-[1440px] scroll-mt-28 px-4 py-20 sm:px-6">
         <p className="font-mono text-xs uppercase tracking-[0.2em] text-faint">the flagships</p>
         <div className="mt-14 space-y-24">
           {flagship.map((u, i) => {
@@ -82,17 +82,17 @@ export default function Features() {
                   <Reveal>
                     <ToolCopy u={u} n={n} flagshipTier />
                   </Reveal>
-                  <div className="mt-10 grid gap-10 lg:grid-cols-[1.15fr_1fr] lg:items-start">
+                  <div className="mt-10 grid gap-8 lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)] lg:gap-10">
                     <Reveal delay={0.1}>
                       <UtilityMedia u={u} />
                     </Reveal>
                     <Reveal delay={0.15}>
                       <p className="font-mono text-xs uppercase tracking-[0.2em] text-faint">inside the notch</p>
-                      <ul className="mt-5 divide-y divide-line border-y border-line">
+                      <ul className="mt-4 divide-y divide-line border-y border-line">
                         {u.slides.map((s) => (
-                          <li key={s.name} className="py-3.5">
+                          <li key={s.name} className="py-3">
                             <p className="font-mono text-sm font-semibold">{s.name}</p>
-                            <p className="mt-1 text-sm leading-relaxed text-soft">{s.caption}</p>
+                            <p className="mt-0.5 text-[13px] leading-relaxed text-soft">{s.caption}</p>
                           </li>
                         ))}
                       </ul>
@@ -118,9 +118,9 @@ export default function Features() {
       </section>
 
       {/* The rest, in order */}
-      <section id="all-tools" className="mx-auto max-w-6xl scroll-mt-28 border-t border-line px-4 py-20 sm:px-6">
+      <section id="all-tools" className="mx-auto max-w-[1440px] scroll-mt-28 border-t border-line px-4 py-20 sm:px-6">
         <p className="font-mono text-xs uppercase tracking-[0.2em] text-faint">{rest.length} more tools</p>
-        <CodeTitle text="and everything else in the box." sub="the tools you'd otherwise install one by one." className="mt-4 max-w-3xl text-3xl leading-tight sm:text-5xl" />
+        <CodeTitle text="and the rest of the box." sub="the tools you'd otherwise install one by one." className="mt-4 max-w-3xl text-3xl leading-tight sm:text-5xl" />
         <div className="mt-16 space-y-24">
           {rest.map((u, i) => {
             const n = flagship.length + i + 1;
@@ -154,7 +154,7 @@ export default function Features() {
         </div>
       </section>
 
-      <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
+      <div className="mx-auto max-w-[1440px] px-4 py-20 sm:px-6">
         <CoffeeCard />
         <div className="mt-16 text-center">
           <PrimaryButton href="/download">download kairo</PrimaryButton>

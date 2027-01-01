@@ -34,7 +34,7 @@ export function Keys({ keys, active = false }: { keys: string[]; active?: boolea
 
 export function Section({ id, className = "", children }: { id?: string; className?: string; children: React.ReactNode }) {
   return (
-    <section id={id} className={`mx-auto max-w-6xl scroll-mt-20 px-4 py-20 sm:px-6 sm:py-28 ${className}`}>
+    <section id={id} className={`mx-auto max-w-[1440px] scroll-mt-20 px-4 py-20 sm:px-6 sm:py-28 ${className}`}>
       {children}
     </section>
   );
@@ -60,7 +60,7 @@ export function Block({
   children?: React.ReactNode;
 }) {
   return (
-    <section id={id} className="mx-auto max-w-6xl scroll-mt-20 border-t border-line px-4 py-20 sm:px-6 sm:py-28">
+    <section id={id} className="mx-auto max-w-[1440px] scroll-mt-20 border-t border-line px-4 py-20 sm:px-6 sm:py-28">
       <div className="grid gap-6 lg:grid-cols-[150px_1fr] lg:gap-10">
         <p className="font-mono text-xs leading-relaxed">
           <span className="text-teal">{n}</span>

@@ -6,7 +6,7 @@ import { version } from "./version";
 export { version };
 
 /** The live site, used for canonical URLs and Open Graph tags. */
-export const siteUrl = "https://kairo-website.arjun15310.workers.dev";
+export const siteUrl = "https://getkairo.tech";
 
 /** Switch `kind` to "store" (with the App Center URL) when Kairo is listed there. */
 export const download: { kind: "deb" | "store"; url: string; label: string; size: string; file: string } = {
@@ -23,8 +23,8 @@ export const coffeeUrl = "https://buymeacoffee.com/arjunkotha";
 
 /**
  * Measured 2026-11-27 on Ubuntu 24.04, GNOME 46, i5-4210U, release build:
- * kairod VmRSS 8.1 MB (0.7 MB private), 0.0% CPU idle; .deb 32,278,960
- * bytes; Installed-Size 86,404 KiB. Voice models download separately.
+ * kairod VmRSS 8.1 MB (0.7 MB private), 0.0% CPU idle; Installed-Size
+ * 86,404 KiB. Voice models download separately.
  *
  * daemonMb is the figure shown on the site: the idle background service sits
  * at roughly 8 MB, presented as a round "~10 MB" so the claim stays a safe
@@ -34,7 +34,6 @@ export const coffeeUrl = "https://buymeacoffee.com/arjunkotha";
 export const footprint = {
   daemonMb: 10,
   idleCpu: 0,
-  debMb: 32,
   installedMb: 86,
 };
 
