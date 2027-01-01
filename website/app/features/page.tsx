@@ -108,7 +108,7 @@ export default function Features() {
                   <ToolCopy u={u} n={n} flagshipTier />
                 </Reveal>
                 {u.shot && <Reveal delay={0.1} className={flip ? "lg:order-1" : ""}>
-                  <Shot src={u.shot} alt={`${u.name} in Kairo`} video={u.effects?.[0].video} />
+                  <Shot src={u.shot} alt={`${u.name} in Kairo`} video={u.video} />
                 </Reveal>}
                 <Gallery u={u} />
               </article>
@@ -131,7 +131,7 @@ export default function Features() {
                   <ToolCopy u={u} n={n} flagshipTier={false} />
                 </Reveal>
                 {u.shot && <Reveal delay={0.1} className={flip ? "lg:order-1" : ""}>
-                  <Shot src={u.shot} alt={`${u.name} in Kairo`} video={u.effects?.[0].video} />
+                  <Shot src={u.shot} alt={`${u.name} in Kairo`} video={u.video} />
                 </Reveal>}
                 {u.effects && (
                   <Reveal className="lg:col-span-2">

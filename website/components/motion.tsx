@@ -179,10 +179,19 @@ export function LoopVideo({ src, poster, label, className = "" }: { src: string;
   useEffect(() => {
     const video = ref.current;
     if (!video) return;
-    const sync = () => (motionAllowed() ? video.play().catch(() => {}) : video.pause());
-    sync();
+    // Loads and plays only while it's on screen: a page holds a dozen of these.
+    let seen = false;
+    const sync = () => (seen && motionAllowed() ? video.play().catch(() => {}) : video.pause());
+    const observer = new IntersectionObserver(([entry]) => {
+      seen = entry.isIntersecting;
+      sync();
+    });
+    observer.observe(video);
     window.addEventListener("motionchange", sync);
-    return () => window.removeEventListener("motionchange", sync);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("motionchange", sync);
+    };
   }, []);
-  return <video ref={ref} src={src} poster={poster} aria-label={label} muted loop playsInline preload="metadata" className={className} />;
+  return <video ref={ref} src={src} poster={poster} aria-label={label} muted loop playsInline preload="none" className={className} />;
 }

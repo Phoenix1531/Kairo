@@ -21,8 +21,10 @@ export type Utility = {
   beta?: boolean;
   /** Omitted until there's a screenshot. */
   shot?: string;
-  /** Looping clips of each variant (an .mp4 with its poster beside it as
-   *  .webp); the first stands in for the screenshot on the features page. */
+  /** A looping clip shown instead of `shot`, which is its poster: the same
+   *  file name, .mp4 and .webp. */
+  video?: string;
+  /** Looping clips of each variant, an .mp4 with its poster beside it. */
   effects?: { name: string; video: string }[];
   /** Screenshots of each section, shown as a slideshow instead of `shot`. */
   slides?: { name: string; caption: string; src: string }[];
@@ -71,6 +73,7 @@ export const utilities: Utility[] = [
     keys: ["Super", "Space"],
     flagship: true,
     shot: "/shots/voice-typing.webp",
+    video: "/shots/voice-typing.mp4",
   },
   {
     id: "cat",
@@ -82,7 +85,7 @@ export const utilities: Utility[] = [
     trigger: "always around (off until you turn it on)",
     flagship: true,
     shot: "/shots/kairo-cat.webp",
-    effects: [{ name: "Chiku", video: "/shots/kairo-cat.mp4" }],
+    video: "/shots/kairo-cat.mp4",
     gallery: [
       { name: "Madhav", title: "The wise one", img: "/shots/cats/madhav.png", line: "Calm, gentle and a little philosophical. Meditates, plays his flute and reminds you to take a break." },
       { name: "Professor Whiskers", title: "The lazy intellectual", img: "/shots/cats/professor.png", line: "Would rather be asleep. Reads upside down, judges your CPU usage and dozes off mid-sentence." },
@@ -98,6 +101,7 @@ export const utilities: Utility[] = [
     points: ["12*4 answers as you type", "> htop runs in a terminal", "Files and folders in your home"],
     keys: ["Super", "R"],
     shot: "/shots/quick-launcher.webp",
+    video: "/shots/quick-launcher.mp4",
   },
   {
     id: "clipboard",
@@ -108,6 +112,7 @@ export const utilities: Utility[] = [
     points: ["Skips password-manager copies", "Images and files, not just text", "Ignore list per app"],
     keys: ["Super", "V"],
     shot: "/shots/clipboard.webp",
+    video: "/shots/clipboard.mp4",
   },
   {
     id: "draw",
@@ -118,6 +123,7 @@ export const utilities: Utility[] = [
     points: ["Stylus pressure", "Pen, highlighter, eraser", "Copy or save with the drawing"],
     keys: ["Super", "Shift", "D"],
     shot: "/shots/draw.webp",
+    video: "/shots/draw.mp4",
   },
   {
     id: "text-extractor",
@@ -128,6 +134,7 @@ export const utilities: Utility[] = [
     points: ["Offline OCR, tuned for screens", "Keeps code indentation", "Nothing is uploaded"],
     keys: ["Super", "Shift", "T"],
     shot: "/shots/text-extractor.webp",
+    video: "/shots/text-extractor.mp4",
   },
   {
     id: "power-rename",
@@ -138,6 +145,7 @@ export const utilities: Utility[] = [
     points: ["Live preview", "Regex, numbering, dates", "One-step undo"],
     trigger: "Files → right-click → Scripts",
     shot: "/shots/power-rename.webp",
+    video: "/shots/power-rename.mp4",
   },
   {
     id: "color-picker",
@@ -148,6 +156,7 @@ export const utilities: Utility[] = [
     points: ["Loupe with pixel grid", "Sharp on HiDPI and fractional scaling", "History of picks"],
     keys: ["Super", "Shift", "C"],
     shot: "/shots/color-picker.webp",
+    video: "/shots/color-picker.mp4",
   },
   {
     id: "screen-time",
@@ -178,6 +187,7 @@ export const utilities: Utility[] = [
     points: ["Five styles", "Steps aside for media", "First key still reaches your app"],
     trigger: "after a few idle minutes",
     shot: "/shots/idle-screen.webp",
+    video: "/shots/idle-screen.mp4",
   },
   {
     id: "always-on-top",
@@ -188,6 +198,7 @@ export const utilities: Utility[] = [
     points: ["One shortcut to pin and unpin", "Border color and thickness", "Pin as many as you like"],
     keys: ["Super", "Ctrl", "T"],
     shot: "/shots/always-on-top.webp",
+    video: "/shots/always-on-top.mp4",
   },
   {
     id: "window-zones",
@@ -198,6 +209,7 @@ export const utilities: Utility[] = [
     points: ["A layout for each monitor", "Drop between two zones to fill both", "Move between zones with Super + Ctrl + arrows", "Visual layout editor"],
     keys: ["Shift", "drag"],
     shot: "/shots/window-zones.webp",
+    video: "/shots/window-zones.mp4",
   },
   {
     id: "desktop-cube",
@@ -208,6 +220,7 @@ export const utilities: Utility[] = [
     points: ["Turns with shortcuts, swipes and drags", "Folds the overview too", "Adjustable speed"],
     trigger: "as you switch workspaces",
     shot: "/shots/desktop-cube.webp",
+    video: "/shots/desktop-cube.mp4",
   },
   {
     id: "magic-lamp",
@@ -218,6 +231,7 @@ export const utilities: Utility[] = [
     points: ["Minimize and restore", "Follows the dock", "Adjustable speed"],
     trigger: "as you minimize",
     shot: "/shots/magic-lamp.webp",
+    video: "/shots/magic-lamp.mp4",
   },
   {
     id: "closing-effect",
@@ -228,6 +242,7 @@ export const utilities: Utility[] = [
     points: ["Five effects", "Four speeds", "Dialogs and menus stay as they are"],
     trigger: "as windows close",
     shot: "/shots/closing-effect.webp",
+    video: "/shots/closing-effect.mp4",
     effects: [
       { name: "fire", video: "/shots/closing-effect/fire.mp4" },
       { name: "dissolve", video: "/shots/closing-effect/dissolve.mp4" },
@@ -245,6 +260,7 @@ export const utilities: Utility[] = [
     points: ["Skin tones remembered", "Arrows, maths, currency", "Inserts where you were"],
     keys: ["Ctrl", "."],
     shot: "/shots/emoji-picker.webp",
+    video: "/shots/emoji-picker.mp4",
   },
 ];
 

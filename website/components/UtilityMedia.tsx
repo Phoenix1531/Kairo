@@ -6,7 +6,7 @@ import { Slideshow } from "./Slideshow";
 /** A utility's picture: its slideshow, its clip, or its screenshot. */
 export function UtilityMedia({ u }: { u: Utility }) {
   if (u.slides) return <Slideshow slides={u.slides} label={u.name} />;
-  return u.shot ? <Shot src={u.shot} alt={`${u.name} in Kairo`} video={u.effects?.[0].video} /> : null;
+  return u.shot ? <Shot src={u.shot} alt={`${u.name} in Kairo`} video={u.video} /> : null;
 }
 
 /** The cards under a utility, such as the other cats. */

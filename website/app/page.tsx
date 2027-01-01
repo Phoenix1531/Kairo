@@ -2,7 +2,7 @@ import Link from "next/link";
 import { flagship, rest, utilities } from "@/content/utilities";
 import { download, footprint, version } from "@/content/site";
 import { Block, Keys, CoffeeCard, StarCard, StarButton, PrimaryButton, GhostButton } from "@/components/ui";
-import { Reveal, ShortcutTicker, Marquee, Counter } from "@/components/motion";
+import { LoopVideo, Reveal, ShortcutTicker, Marquee, Counter } from "@/components/motion";
 import { CodeBackground, CodeTitle, Terminal } from "@/components/code";
 import { MemoryGauge } from "@/components/MemoryGauge";
 import { Shot } from "@/components/Shot";
@@ -139,8 +139,12 @@ export default function Home() {
             <Reveal key={u.id}>
               <Link href={`/features#${u.id}`} className="group flex h-full flex-col rounded-2xl border border-line bg-card p-4 transition-colors hover:border-iris/50">
                 <div className="overflow-hidden rounded-lg border border-line">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={u.shot} alt={`${u.name} in Kairo`} loading="lazy" className="aspect-[16/10] w-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.03]" />
+                  {u.video ? (
+                    <LoopVideo src={u.video} poster={u.shot!} label={`${u.name} in Kairo`} className="aspect-[16/10] w-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.03]" />
+                  ) : (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={u.shot} alt={`${u.name} in Kairo`} loading="lazy" className="aspect-[16/10] w-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.03]" />
+                  )}
                 </div>
                 <div className="px-1 pb-1 pt-4">
                   <p className="font-mono text-[11px] text-muted">{u.keys ? u.keys.join(" + ") : u.trigger}</p>
